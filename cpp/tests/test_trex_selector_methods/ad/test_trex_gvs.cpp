@@ -7,17 +7,21 @@
 
 // Eigen include
 #include <Eigen/Dense>
+#include <Eigen/Sparse>
 
 // std includes
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 // project trex includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
+#include <trex_selector_methods/ad/trex_da/trex_da.hpp>
 #include <trex_selector_methods/ad/trex_gvs/trex_gvs.hpp>
+#include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
 
 // project utils includes
 #include <utils/datageneration/utils_datagen.hpp>
@@ -175,10 +179,66 @@ TEST_F(TRexGVSTest, Validation_ThrowsOnInvalidGVSParameters) {
     EXPECT_THROW(TRexGVSSelector(X_map, y_map, gvs_params),
                  std::invalid_argument);
 
+    // An id beyond p - 1 is a gap, refused before a vector of ids as long as the id is built
+    gvs_params.prior_groups = {0, 0, 0, 0, 0, 1, 1, 1, 1, Eigen::Index{1} << 40};
+    try {
+        TRexGVSSelector selector(X_map, y_map, gvs_params);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_NE(std::string(e.what()).find("TRexGVSSelector: the group ids of prior_groups must run from 0 to "
+                                             "M - 1 without gaps. Got: id = 1099511627776"),
+                  std::string::npos) << e.what();
+    }
+
     // Right length, contiguous
     gvs_params.prior_groups = {
         0, 0, 0, 0, 0, 1, 1, 1, 1, 1};
     EXPECT_NO_THROW(TRexGVSSelector(X_map, y_map, gvs_params));
+}
+
+
+/** @brief A selector that clusters the columns refuses a design of one column at construction, with its own
+ *  name and before X is touched: T-Rex+GVS without prior_groups, T-Rex+DA with BT, and T-Rex+Tikhonov with
+ *  cluster_dummies and without prior_groups. With prior_groups GVS takes the column. */
+TEST(TRexClusteringSelectors, OneColumnIsRefusedWhereTheColumnsAreClustered) {
+    namespace da = trex::trex_selector_methods::ad::trex_da;
+    namespace tik = trex::trex_selector_methods::ad::trex_tikhonov;
+    Eigen::MatrixXd X = 2.0 * Eigen::MatrixXd::Random(20, 1) + Eigen::MatrixXd::Constant(20, 1, 3.0);
+    Eigen::VectorXd y = X.col(0) + Eigen::VectorXd::Random(20);
+    const Eigen::MatrixXd X0 = X;
+    Eigen::Map<Eigen::MatrixXd> Xm(X.data(), 20, 1);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), 20);
+    auto refusal = [&](auto build) -> std::string {
+        try {
+            build();
+        } catch (const std::invalid_argument& e) {
+            return e.what();
+        }
+        return "no refusal";
+    };
+
+    TRexGVSControl gvs_ctrl;
+    gvs_ctrl.verbose = false;
+    EXPECT_EQ(refusal([&] { TRexGVSSelector s(Xm, ym, gvs_ctrl); }),
+              "TRexGVSSelector: without prior_groups the selector clusters the columns, which needs at least 2 of "
+              "them. Got: p = 1");
+    da::TRexDAControl da_ctrl;
+    da_ctrl.da_method = da::DAMethod::BT;
+    da_ctrl.verbose = false;
+    EXPECT_EQ(refusal([&] { da::TRexDASelector s(Xm, ym, da_ctrl); }),
+              "TRexDASelector: da_method = BT clusters the columns, which needs at least 2 of them. Got: p = 1");
+    tik::TRexTikhonovControl tik_ctrl;
+    Eigen::SparseMatrix<double> K(1, 1);
+    K.setIdentity();
+    tik_ctrl.tikhonov_K = K;
+    tik_ctrl.verbose = false;
+    EXPECT_EQ(refusal([&] { tik::TRexTikhonovSelector s(Xm, ym, tik_ctrl); }),
+              "TRexTikhonovSelector: cluster_dummies without prior_groups clusters the columns, which needs at least "
+              "2 of them. Got: p = 1");
+    EXPECT_TRUE((X.array() == X0.array()).all()) << "a refused selector touched X";
+
+    gvs_ctrl.prior_groups = {0};
+    EXPECT_NO_THROW({ TRexGVSSelector s(Xm, ym, gvs_ctrl); });
 }
 
 

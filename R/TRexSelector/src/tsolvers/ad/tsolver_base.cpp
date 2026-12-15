@@ -68,6 +68,10 @@ TSolverBase::TSolverBase(
     dummy_start_idx_ = p_original_;
 
     // Validation
+    if (X.rows() == 0 || X.cols() == 0) {
+        throw std::invalid_argument(
+            concat_msg("T-solver: X must have at least one row and one column. Got: ", X.rows(), " x ", X.cols()));
+    }
     if (X.rows() != y.size()) {
         throw std::invalid_argument(
             concat_msg("T-solver: y must have one entry per row of X. Got: ", y.size(), " entries and ",
@@ -131,9 +135,14 @@ void TSolverBase::preprocess() {
     //    transformation is not idempotent, it moves the data by rounding and
     //    downstream near-ties resolve differently. Readers (normalize = false,
     //    intercept = false) never reach this function and never claim.
-    claim_x_ = bufreg::BufferClaim(X_->data(), writer_claim_message("X"));
+    //    A value that is not finite would turn its whole column into NaN, so it is refused first.
+    refuse_non_finite("X", *X_);
+    if (D_.has_value() && num_dummies_ > 0) { refuse_non_finite("D", *D_); }
+    claim_x_ = bufreg::BufferClaim(X_->data(), static_cast<std::size_t>(X_->size()) * sizeof(double),
+                                   writer_claim_message("X"));
     if (D_.has_value() && num_dummies_ > 0) {
-        claim_d_ = bufreg::BufferClaim(D_->data(), writer_claim_message("D"));
+        claim_d_ = bufreg::BufferClaim(D_->data(), static_cast<std::size_t>(D_->size()) * sizeof(double),
+                                       writer_claim_message("D"));
     }
 
     // 1.-5. The shared standardization, on the caller's buffers
@@ -305,18 +314,36 @@ void TSolverBase::restore(Eigen::Map<Eigen::MatrixXd>& X,
     // and centers only the internal copy, so the caller's y buffer was never
     // preprocessed in place — adding mu_y_ back would corrupt it.
     write_back_owned_buffers();
+    gave_back_ = true;
 }
 
 
 std::string TSolverBase::writer_claim_message(const char* which) const {
     return concat_msg(
         message_tag(), ": the input matrix ", which,
-        " is already held by another live T-solver or T-Rex selector that "
-        "preprocessed it in place. A second in-place preprocessing is not "
+        " is already held by another live T-solver or T-Rex selector or by a "
+        "PCA that preprocessed it in place, also through a view that shares its "
+        "memory. A second in-place preprocessing is not "
         "idempotent (it moves the data by rounding) and would corrupt both. "
         "Pre-scale once in front and construct the solvers with normalize = "
         "false and intercept = false (readers never claim a buffer), or "
         "restore() the previous solver, or let it go out of scope first.");
+}
+
+
+void TSolverBase::refuse_non_finite(const char* which, const Eigen::Ref<const Eigen::MatrixXd>& M) const {
+    for (Eigen::Index j = 0; j < M.cols(); ++j) {
+        if (M.col(j).allFinite()) { continue; }
+        for (Eigen::Index i = 0; i < M.rows(); ++i) {
+            if (!std::isfinite(M(i, j))) {
+                throw std::invalid_argument(concat_msg(
+                    message_tag(), ": ", which, "(", i, ", ", j, ") is not finite (NaN or Inf; 0-based indices). "
+                    "A writer standardizes ", which, " in place, which turns that column into NaN: clean or impute "
+                    "column ", j, " before constructing the solver, or construct a reader (normalize = false, "
+                    "intercept = false)."));
+            }
+        }
+    }
 }
 
 
@@ -789,9 +816,10 @@ Eigen::VectorXd TSolverBase::get_beta(int step) const {
             concat_msg(message_tag(), ": get_beta(): no path is available.")
         );
     }
+    // -1 reads the last step; another negative step is no step of the path
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
-    if (use_step >= betaPathSparse_.size()) {
+    if (step < -1 || use_step >= betaPathSparse_.size()) {
         throw std::out_of_range(
             concat_msg(message_tag(), ": get_beta(): step must be in [0, ", betaPathSparse_.size() - 1,
                       "]. Got: ", step)
@@ -819,7 +847,23 @@ void TSolverBase::scale_coefficients(Eigen::VectorXd& coef) const {
 
 double TSolverBase::get_intercept(int step) const {
     if (!intercept_) return 0.0;
-    Eigen::VectorXd beta_orig = get_beta(step);
+    // get_beta() checks the step for every solver; its refusal names this method
+    const auto renamed = [](const std::exception& e) {
+        std::string text = e.what();
+        const std::string from = ": get_beta(): ";
+        if (const auto at = text.find(from); at != std::string::npos) {
+            text.replace(at, from.size(), ": get_intercept(): ");
+        }
+        return text;
+    };
+    Eigen::VectorXd beta_orig;
+    try {
+        beta_orig = get_beta(step);
+    } catch (const std::out_of_range& e) {
+        throw std::out_of_range(renamed(e));
+    } catch (const std::logic_error& e) {
+        throw std::logic_error(renamed(e));
+    }
 
     double intercept = mu_y_;
     if (meansx_.size() > 0) { intercept -= meansx_.dot(beta_orig.head(p_original_)); }
@@ -937,6 +981,12 @@ void TSolverBase::log_info(const std::string& msg) const { log_msg("[Info] " + m
 // ============================================================================
 
 void TSolverBase::validate_connected() const {
+    if (gave_back_) {
+        throw std::logic_error(
+            concat_msg(message_tag(), ": execute_step(): restore() gave X and D back, and the state of the solver "
+                       "fits them standardized. Construct a new solver, or reconnect() it to matrices in that state.")
+        );
+    }
     if (!is_connected_ || !X_.has_value()) {
         throw std::logic_error(
             concat_msg(message_tag(), ": the solver is not connected to a design matrix. Call reconnect().")
@@ -997,6 +1047,7 @@ void TSolverBase::reconnect(Eigen::Map<Eigen::MatrixXd>& X, Eigen::Map<Eigen::Ma
     X_.emplace(X);
     D_.emplace(D);
     is_connected_ = true;
+    gave_back_ = false;   // the caller vouches for the state of the new matrices
     log_info(
         concat_msg("[", solver_type_to_string(), "] reconnect successful: Unified space ready.")
     );

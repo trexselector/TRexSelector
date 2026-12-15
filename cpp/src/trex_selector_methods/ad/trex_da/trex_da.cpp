@@ -80,6 +80,12 @@ void resolve_and_validate_da_control(TRexDAControl& da_control, std::size_t p) {
 
     // Supplied groups set PRIOR_GROUPS above, so the method without groups
     // was chosen by hand.
+    // BT cuts a hierarchical clustering of the columns, which needs two of them
+    if (da_control.da_method == DAMethod::BT && p < 2) {
+        throw std::invalid_argument(
+            who + "da_method = BT clusters the columns, which needs at least 2 of them. Got: p = " +
+            std::to_string(p));
+    }
     if (da_control.da_method == DAMethod::PRIOR_GROUPS &&
         da_control.prior_groups.empty()) {
         throw std::invalid_argument(

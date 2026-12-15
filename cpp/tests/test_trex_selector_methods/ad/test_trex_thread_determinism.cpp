@@ -26,6 +26,8 @@
 #include <Eigen/Sparse>
 
 #include <cstddef>
+#include <random>
+#include <utility>
 #include <vector>
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
@@ -35,6 +37,7 @@
 #include <trex_selector_methods/ad/trex_biobank_screening/trex_biobank_screening.hpp>
 #include <trex_selector_methods/ad/trex_spca/trex_spca.hpp>
 #include <trex_selector_methods/ad/trex_tikhonov/trex_tikhonov.hpp>
+#include <trex_selector_methods/ad/trex_utils/trex_cluster_dummies.hpp>
 
 #include <utils/datageneration/utils_datagen.hpp>
 #include <utils/openmp/utils_openmp.hpp>
@@ -288,6 +291,45 @@ TEST(TRexThreadDeterminismTest, TikhonovSelector) {
         },
         expectSameSelection);
 }
+
+
+#ifndef EIGEN_USE_BLAS
+/** @brief The Cholesky factor and one dummy layer of a cluster of 300 columns are the same for every Eigen
+ *  thread count. Eigen splits the depth of a product by the team size, which changed the last bits from a
+ *  cluster of about 200 columns on. Live only where Eigen runs its own products (a build without a BLAS). */
+TEST(TRexThreadDeterminismTest, ClusterDummiesForEveryEigenThreadCount) {
+    namespace cdum = trex::trex_selector_methods::ad::utils::cluster_dummies;
+    const int previous = Eigen::nbThreads();
+    Eigen::setNbThreads(4);
+    const bool live = Eigen::nbThreads() == 4;
+    Eigen::setNbThreads(previous);
+    if (!live) { GTEST_SKIP() << "Eigen's thread count is not live in this build"; }
+
+    const Eigen::Index n = 100, size = 300;
+    std::mt19937 gen(7);
+    std::normal_distribution<double> N01(0.0, 1.0);
+    // one common factor: the columns of the cluster are correlated, the covariance stays positive definite
+    const Eigen::VectorXd factor = Eigen::VectorXd::NullaryExpr(n, [&](Eigen::Index) { return N01(gen); });
+    Eigen::MatrixXd X = Eigen::MatrixXd::NullaryExpr(n, size, [&](Eigen::Index, Eigen::Index) { return N01(gen); });
+    X = 0.6 * X + factor * Eigen::RowVectorXd::Ones(size);
+    Eigen::Map<Eigen::MatrixXd> Xm(X.data(), n, size);
+    std::vector<std::vector<Eigen::Index>> clusters(1);
+    for (Eigen::Index j = 0; j < size; ++j) { clusters[0].push_back(j); }
+
+    auto draw = [&](int threads) {
+        Eigen::setNbThreads(threads);
+        const std::vector<Eigen::MatrixXd> L = cdum::build_cluster_choleskys(Xm, clusters, n, "test");
+        std::mt19937 rng = cdum::make_layer_stream(7u, 0u, 1u);
+        Eigen::MatrixXd layer = cdum::draw_cluster_dummy_layer(n, size, clusters, L, rng);
+        Eigen::setNbThreads(previous);
+        return std::make_pair(L[0], layer);
+    };
+    const auto one = draw(1);
+    const auto four = draw(4);
+    expectBitwiseEqual(one.first, four.first, "Cholesky factor");
+    expectBitwiseEqual(one.second, four.second, "dummy layer");
+}
+#endif  // EIGEN_USE_BLAS
 
 // ========================================================================================
 } /* End of namespace trex::test::trex_selector_methods::ad::trex_core */

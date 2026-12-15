@@ -9,7 +9,6 @@
 # ==================================================================================
 target_sources(trex_tsolvers PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/solver_preprocessing.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/buffer_registry.cpp
 )
 # ==================================================================================
 

@@ -146,6 +146,9 @@ protected:
     }
 
 public:
+    /** @brief The class of the solver in its archive (TSolverBase::archive_class()). */
+    const char* archive_class() const noexcept override { return "TSolverTIKNET"; }
+
     // ============================================================================
     // Constructors / Destructors
     // ============================================================================
@@ -235,6 +238,33 @@ public:
     friend class cereal::access;
 
     /**
+     * @brief Refuse the stored K of a file unless its triplets fit: three equal lengths, an empty K or a
+     * p x p one, and every index inside it.
+     *
+     * @throws cereal::Exception, which load() reports as a damaged file.
+     */
+    void check_loaded_K(std::size_t K_dim, const std::vector<int>& K_rows, const std::vector<int>& K_cols,
+                        std::size_t entries) const {
+        const std::string shape = std::to_string(K_dim) + " x " + std::to_string(K_dim);
+        if (K_rows.size() != entries || K_cols.size() != entries) {
+            throw cereal::Exception("the Tikhonov matrix K holds " + std::to_string(K_rows.size()) +
+                                    " row indices, " + std::to_string(K_cols.size()) + " column indices and " +
+                                    std::to_string(entries) + " values.");
+        }
+        if (K_dim == 0 ? entries != 0 : K_dim != p_original_) {
+            throw cereal::Exception("the Tikhonov matrix K is " + shape + " with " + std::to_string(entries) +
+                                    " entries, and the solver has p = " + std::to_string(p_original_) + ".");
+        }
+        for (std::size_t t = 0; t < entries; ++t) {
+            if (K_rows[t] < 0 || K_cols[t] < 0 || static_cast<std::size_t>(K_rows[t]) >= K_dim ||
+                static_cast<std::size_t>(K_cols[t]) >= K_dim) {
+                throw cereal::Exception("the Tikhonov matrix K has an entry at (" + std::to_string(K_rows[t]) +
+                                        ", " + std::to_string(K_cols[t]) + ") outside its " + shape + ".");
+            }
+        }
+    }
+
+    /**
      * @brief Serialize all internal T-TIKNET solver state except input
      * matrices. K passes through triplets (portable, no Eigen-sparse
      * adapter); the per-step direction sums are transient.
@@ -267,6 +297,9 @@ public:
             CEREAL_NVP(folded_s_),
             CEREAL_NVP(ks_)
         );
+
+        // A damaged file is refused before an index reaches setFromTriplets() (no-op on save).
+        if constexpr (Archive::is_loading::value) { check_loaded_K(K_dim, K_rows, K_cols, K_vals.size()); }
 
         // Rebuild sparse K from the (de)serialized triplets (no-op on save).
         if (K_dim > 0) {

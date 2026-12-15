@@ -65,6 +65,9 @@ namespace trex::tsolvers::ad::linear_model::omp_based {
  */
 class TSolverOOLS : public tsolvers::ad::linear_model::omp_based::TSolverOMP {
 public:
+    /** @brief The class of the solver in its archive (TSolverBase::archive_class()). */
+    const char* archive_class() const noexcept override { return "TSolverOOLS"; }
+
     // ==========================================================================
     // Constructor/Destructor
     // ==========================================================================

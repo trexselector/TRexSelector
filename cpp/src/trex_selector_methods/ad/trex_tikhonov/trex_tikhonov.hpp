@@ -606,7 +606,9 @@ public:
      *  K_GC = blockdiag(I_{p_m} - 1_m 1_m^T / p_m) from a 0-based
      *  contiguous group assignment (length p; singleton groups contribute
      *  nothing). The GROUP_CENTERING penalty, as the solver and the CV
-     *  tuners consume it. */
+     *  tuners consume it.
+     *  @throws std::invalid_argument for an id outside [0, p - 1] or a gap
+     *          in the ids, as the selector refuses its prior_groups. */
     static Eigen::SparseMatrix<double> build_group_centering_K(
         const std::vector<Eigen::Index>& prior_groups);
 

@@ -91,6 +91,7 @@ target_sources(trex_utils PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>
         $<INSTALL_INTERFACE:${TREX_INSTALL_INCLUDE_ROOT}>
     FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/buffer_registry.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/datageneration/utils_datagen.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/datageneration/utils_dummygen.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/datageneration/utils_noisegen.hpp
@@ -120,6 +121,7 @@ target_sources(trex_utils PUBLIC
 # 4c. Source Files (.cpp - private)
 # ==================================================================================
 target_sources(trex_utils PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/buffer_registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/physical_memory.cpp
 )
 # ==================================================================================

@@ -156,6 +156,12 @@ void load(Archive &ar, Eigen::SparseMatrix<Scalar> &sm) {
         Eigen::Index row, col;
         Scalar value;
         ar(row, col, value);
+        // A damaged index would reach setFromTriplets(), which does not check it
+        if (row < 0 || col < 0 || static_cast<std::size_t>(row) >= rows || static_cast<std::size_t>(col) >= cols) {
+            throw cereal::Exception("an entry of a sparse matrix of " + std::to_string(rows) + " x " +
+                                    std::to_string(cols) + " lies at (" + std::to_string(row) + ", " +
+                                    std::to_string(col) + ").");
+        }
         triplets.emplace_back(row, col, value);
     }
     sm.setFromTriplets(triplets.begin(), triplets.end());

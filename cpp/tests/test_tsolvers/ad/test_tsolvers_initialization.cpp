@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <limits>
 #include <cmath>
+#include <string>
 
 // Eigen includes
 #include <Eigen/Dense>
@@ -147,6 +148,73 @@ TEST_F(TSolverInitTest, RestoreReversesPreprocessing) {
     EXPECT_TRUE(X.isApprox(X0, 1e-9)) << "X not restored";
     EXPECT_TRUE(D.isApprox(D0, 1e-9)) << "D not restored";
     EXPECT_TRUE(y.isApprox(y0, 1e-9)) << "y not restored";
+}
+
+/** @brief After restore() wrote X and D back, the state of the solver fits them standardized: a step
+ *  refuses, the path stays readable, and reconnect() to matrices in that state lets the solver run on. */
+TEST_F(TSolverInitTest, AStepAfterRestoreRefusesUntilReconnect) {
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    TSolverLARS solver(X_map, D_map, y_map);
+    solver.execute_step(2, true);
+    Eigen::MatrixXd X_std = X, D_std = D;   // the standardized state of the run
+    const Eigen::VectorXd beta = solver.get_beta(-1);
+    solver.restore(X_map, D_map, y_map);
+    try {
+        solver.execute_step(4, true);
+        FAIL() << "expected std::logic_error";
+    } catch (const std::logic_error& e) {
+        EXPECT_STREQ(e.what(), "TLARS: execute_step(): restore() gave X and D back, and the state of the solver "
+                               "fits them standardized. Construct a new solver, or reconnect() it to matrices in "
+                               "that state.");
+    }
+    EXPECT_TRUE(solver.get_beta(-1).isApprox(beta, 0.0));
+
+    Eigen::Map<Eigen::MatrixXd> X_std_map(X_std.data(), X_std.rows(), X_std.cols());
+    Eigen::Map<Eigen::MatrixXd> D_std_map(D_std.data(), D_std.rows(), D_std.cols());
+    solver.reconnect(X_std_map, D_std_map);
+    EXPECT_NO_THROW(solver.execute_step(4, true));
+}
+
+/** @brief A design without rows or columns is refused at construction, and a writer refuses an entry of X or
+ *  D that is not finite before it writes: the centering would turn the whole column into NaN. */
+TEST_F(TSolverInitTest, AnEmptyDesignAndANonFiniteEntryOfAWriterAreRefused) {
+    Eigen::MatrixXd none(200, 0);
+    Eigen::Map<Eigen::MatrixXd> none_map(none.data(), 200, 0);
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    try {
+        TSolverLARS solver(none_map, D_map, y_map);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "T-solver: X must have at least one row and one column. Got: 200 x 0");
+    }
+
+    X(5, 2) = std::numeric_limits<double>::infinity();
+    const Eigen::MatrixXd X0 = X, D0 = D;
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    try {
+        TSolverLARS solver(X_map, D_map, y_map);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_STREQ(e.what(), "TLARS: X(5, 2) is not finite (NaN or Inf; 0-based indices). A writer standardizes "
+                               "X in place, which turns that column into NaN: clean or impute column 2 before "
+                               "constructing the solver, or construct a reader (normalize = false, intercept = "
+                               "false).");
+    }
+    EXPECT_TRUE((X.array() == X0.array()).all()) << "a refused writer wrote X";
+
+    X(5, 2) = 1.0;
+    D(0, 1) = std::numeric_limits<double>::infinity();
+    try {
+        TSolverLARS solver(X_map, D_map, y_map);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_NE(std::string(e.what()).find("TLARS: D(0, 1) is not finite"), std::string::npos) << e.what();
+    }
+    EXPECT_EQ(X(0, 0), X0(0, 0));
 }
 
 /** @brief The default tie seed is fixed: two solvers built with default

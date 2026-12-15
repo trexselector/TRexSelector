@@ -16,6 +16,7 @@
 #include <algorithm>
 
 #include <ml_methods/scaler_methods/data_transformer.hpp>
+#include <utils/buffer_registry.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 // ===================================================================================
@@ -109,6 +110,13 @@ void DataTransformer::transform_inplace(Eigen::Map<Eigen::MatrixXd>& X) const {
             std::to_string(scales_.size()) + " columns of the fit. Got: " +
             std::to_string(X.cols()));
     }
+    if (::trex::utils::buffer_registry::is_claimed(
+            X.data(), static_cast<std::size_t>(X.size()) * sizeof(double))) {
+        throw std::logic_error(
+            get_name() + ": transform_inplace(): X is held by a live T-Rex selector or T-solver or by a PCA, "
+            "which preprocessed it in place, so a write into it would corrupt both. Transform a copy, or "
+            "restore() that object first.");
+    }
 
     // Degenerate columns need no special-casing: their scale factor is 1.0,
     // so they are centered like every other column and never divided.
@@ -143,6 +151,13 @@ void DataTransformer::inverse_transform_inplace(
             get_name() + ": inverse_transform_inplace(): X_scaled must have the " +
             std::to_string(scales_.size()) + " columns of the fit. Got: " +
             std::to_string(X_scaled.cols()));
+    }
+    if (::trex::utils::buffer_registry::is_claimed(
+            X_scaled.data(), static_cast<std::size_t>(X_scaled.size()) * sizeof(double))) {
+        throw std::logic_error(
+            get_name() + ": inverse_transform_inplace(): X_scaled is held by a live T-Rex selector or T-solver or "
+            "by a PCA, which preprocessed it in place, so a write into it would corrupt both. Transform a copy, "
+            "or restore() that object first.");
     }
 
     [[maybe_unused]] const int nt = trex::utils::openmp::threads_for(

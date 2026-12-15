@@ -10,12 +10,16 @@
 
 // std includes
 #include <algorithm>
+#include <filesystem>
 #include <limits>
 #include <optional>
+#include <random>
+#include <string>
 #include <vector>
 
 // project trex includes
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
+#include <trex_selector_methods/ad/trex_utils/trex_temp_dir_manager.hpp>
 
 // project utils includes
 #include <utils/datageneration/utils_datagen.hpp>
@@ -436,6 +440,40 @@ TEST(TRexCoreTest, DataIntegrity_XRestoredOnDestruction) {
 
     EXPECT_TRUE(X.isApprox(X_copy, 1e-12))
         << "X was not restored by TRexSelector destructor.";
+}
+
+
+/** @brief A constructor that throws after the normalization gives X back and releases its claim: the
+ *         memory-mapped dummy files cannot be created in a temporary directory that vanished after the
+ *         setter checked it. */
+TEST(TRexCoreTest, DataIntegrity_XRestoredWhenTheConstructorThrows) {
+    namespace fs = std::filesystem;
+    namespace txfs = trex::trex_selector_methods::ad::utils::filesystem;
+    Eigen::MatrixXd X = 3.0 * Eigen::MatrixXd::Random(30, 10) + Eigen::MatrixXd::Constant(30, 10, 5.0);
+    Eigen::VectorXd y = Eigen::VectorXd::Random(30);
+    const Eigen::MatrixXd X_copy = X;
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+
+    std::random_device rd;
+    const fs::path gone = fs::temp_directory_path() /
+                          ("trex_core_ctor_test_" + std::to_string(rd()) + "_" + std::to_string(rd()));
+    ASSERT_TRUE(fs::create_directory(gone));
+    txfs::TempDirManager::set_custom_temp_dir(gone.string());
+    fs::remove(gone);
+
+    TRexControl trex_ctrl;
+    trex_ctrl.K = 3;
+    trex_ctrl.max_dummy_multiplier = 2;
+    trex_ctrl.seed = 42;
+    trex_ctrl.verbose = false;
+    trex_ctrl.use_memory_mapping = true;
+    EXPECT_THROW(TRexSelector(X_map, y_map, trex_ctrl), std::runtime_error);
+    txfs::TempDirManager::set_custom_temp_dir("");
+
+    EXPECT_TRUE(X.isApprox(X_copy, 1e-12)) << "X stayed standardized after the constructor threw.";
+    trex_ctrl.use_memory_mapping = false;
+    EXPECT_NO_THROW(TRexSelector(X_map, y_map, trex_ctrl)) << "the claim of X was not released.";
 }
 
 

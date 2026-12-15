@@ -130,14 +130,20 @@ public:
         // 2. Initialize memory-mapped files on disk
         namespace fs = std::filesystem;
 
-        for (std::size_t i = 0; i < num_files; ++i) {
-            fs::path file_path = fs::path(temp_dir_) / ("D_" + std::to_string(i) + ".bin");
+        // A file that fails leaves no directory behind: the files made so far go with it
+        try {
+            for (std::size_t i = 0; i < num_files; ++i) {
+                fs::path file_path = fs::path(temp_dir_) / ("D_" + std::to_string(i) + ".bin");
 
-            // Instantiate the matrix in ReadWrite mode so it can be populated
-            D_memmaps_.push_back(std::make_unique<mm::MemoryMappedMatrix<double>>(
-                file_path.string(), n_, max_dummies_,
-                mm::AccessMode::READ_WRITE
-            ));
+                // Instantiate the matrix in ReadWrite mode so it can be populated
+                D_memmaps_.push_back(std::make_unique<mm::MemoryMappedMatrix<double>>(
+                    file_path.string(), n_, max_dummies_,
+                    mm::AccessMode::READ_WRITE
+                ));
+            }
+        } catch (...) {
+            internal_cleanup(false);
+            throw;
         }
 
         initialized_ = true;
@@ -217,8 +223,8 @@ private:
         // 1. Release file handles (unmaps memory via MemoryMappedMatrix destructors)
         D_memmaps_.clear();
 
-        // 2. Delegate folder deletion to the shared TempDirManager
-        if (initialized_ && !temp_dir_.empty()) {
+        // 2. Delegate folder deletion to the shared TempDirManager (the directory is owned from create() on)
+        if (!temp_dir_.empty()) {
             txfs::TempDirManager::remove(temp_dir_, throw_on_error);
         }
 

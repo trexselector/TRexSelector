@@ -42,6 +42,8 @@
 
 // tsolvers includes
 #include <tsolvers/ad/linear_model/lars_based/tsolver_lars.hpp>
+#include <tsolvers/ad/linear_model/lars_based/tsolver_lasso.hpp>
+#include <tsolvers/ad/linear_model/omp_based/tsolver_ncgmp.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_enet_aug.hpp>
 #include <tsolvers/ad/linear_model/lars_based/tsolver_ienet_aug.hpp>
 #include <tsolvers/ad/linear_model/omp_based/tsolver_omp.hpp>
@@ -1363,6 +1365,53 @@ TEST(TSolverDamagedFileTest, LengthBeyondTheFileIsRefusedBeforeTheAllocation) {
         EXPECT_NE(msg.find("a length of " + std::to_string(length) + " elements exceeds"), std::string::npos)
             << msg;
     }
+}
+
+/** @brief A file starts with a marker and the class of the solver: a file of another class is refused by the
+ *  static load() and by a load into a built object (the route of the R binding). A file of 1.0.3, without the
+ *  head, loads as before. The class of NCGMP is the same for both of its variants. */
+TEST(TSolverArchiveClassTest, AFileOfAnotherClassIsRefusedAndAFileOfAnEarlierVersionLoads) {
+    const trex::utils::logging::ScopedWarningsOff quiet(true);
+    const RawData raw = make_raw(40, 8, 8, 95);
+    const TempDir tmp;
+    Owned d(raw);
+    trex::tsolvers::ad::TSolverOptions reader;
+    reader.normalize = false;
+    reader.intercept = false;
+    TSolverLARS lars(d.Xm, d.Dm, d.ym, reader);
+    lars.execute_step(3, true);
+    const fs::path file = tmp.file("lars.bin");
+    const std::string bytes = saved_bytes(lars, file);
+
+    try {
+        (void)TSolverLASSO::load(file.string(), d.Xm, d.Dm);
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        EXPECT_NE(std::string(e.what()).find(": load(): the file holds a 'TSolverLARS' and not a 'TSolverLASSO'."),
+                  std::string::npos) << e.what();
+    }
+    TSolverLASSO built(d.Xm, d.Dm, d.ym, reader);
+    EXPECT_THROW(load_in_place(built, file), std::runtime_error);
+
+    // The layout of 1.0.3: the byte-order mark, then the step, without the marker and the class
+    std::uint64_t length = 0;
+    std::memcpy(&length, bytes.data() + 9, sizeof(length));
+    const std::string legacy = bytes.substr(0, 1) + bytes.substr(17 + static_cast<std::size_t>(length));
+    const fs::path old_file = tmp.file("lars_1_0_3.bin");
+    write_bytes(old_file, legacy);
+    const TSolverLARS back = TSolverLARS::load(old_file.string(), d.Xm, d.Dm);
+    EXPECT_EQ(back.get_actions(), lars.get_actions());
+
+    trex::tsolvers::ad::TSolverOptions corrective = reader;
+    corrective.ncgmp_variant = trex::tsolvers::ad::NCGMPVariant::FULLY_CORRECTIVE;
+    trex::tsolvers::ad::linear_model::omp_based::TSolverNCGMP ncgmp(d.Xm, d.Dm, d.ym, corrective);
+    ncgmp.execute_step(3, true);
+    const fs::path ncgmp_file = tmp.file("ncgmp.bin");
+    ncgmp.save(ncgmp_file.string());
+    const auto ncgmp_back =
+        trex::tsolvers::ad::linear_model::omp_based::TSolverNCGMP::load(ncgmp_file.string(), d.Xm, d.Dm);
+    EXPECT_EQ(ncgmp_back.get_actions(), ncgmp.get_actions());
+    EXPECT_EQ(ncgmp_back.solver_type_to_string(), "TNCGMP_FullyCorrective");
 }
 
 /** @brief A file cut anywhere, the empty file included, is refused with the solver and the file named. */

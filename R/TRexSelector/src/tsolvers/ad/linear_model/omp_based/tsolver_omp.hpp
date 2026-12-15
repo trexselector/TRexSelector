@@ -93,6 +93,9 @@ protected:
                 SolverTypeOMPBased algorithm_type);
 
 public:
+    /** @brief The class of the solver in its archive (TSolverBase::archive_class()). */
+    const char* archive_class() const noexcept override { return "TSolverOMP"; }
+
     // ==========================================================================
     // Constructor/Destructor
     // ==========================================================================

@@ -103,6 +103,16 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::from_matrix(
             "MemoryMappedMatrix: from_matrix(): the matrix has no entries (" + std::to_string(data.rows()) +
             " x " + std::to_string(data.cols()) + ").");
     }
+    // An existing file is replaced, not resized in place: a live mapping of it keeps its own bytes
+    namespace fs = std::filesystem;
+    if (fs::exists(filename)) {
+        std::error_code ec;
+        fs::remove(filename, ec);
+        if (ec) {
+            throw std::runtime_error(
+                "MemoryMappedMatrix: from_matrix(): could not replace '" + filename + "': " + ec.message());
+        }
+    }
     return MemoryMappedMatrix(data, filename);
 }
 
@@ -123,17 +133,30 @@ void MemoryMappedMatrix<Scalar>::initialize() {
     // Overflow-checked BEFORE the file is touched: a wrapped product would
     // create a too-small file that the Map still claims to cover, and every
     // later in-bounds-looking access would fault.
+    if (rows_ == 0 || cols_ == 0) {
+        throw std::invalid_argument("MemoryMappedMatrix: rows and cols must be >= 1. Got: " +
+                                    std::to_string(rows_) + " x " + std::to_string(cols_) + ".");
+    }
     const std::size_t required_bytes = trex::utils::checked_arith::checked_bytes(
         rows_, cols_, sizeof(Scalar), "MemoryMappedMatrix");
     namespace fs = std::filesystem;
 
     // 1. Handle File Creation / Resizing Explicitly
     if (mode_ == AccessMode::READ_WRITE) {
-        // The file is sparse, so a full disk only shows at a mapped write (SIGBUS);
-        // check the growth against the free space of its volume first
         std::error_code ec_size;
         const std::uintmax_t existing_bytes =
             fs::exists(filename_) ? fs::file_size(filename_, ec_size) : 0;
+        // An open keeps a file that exists as it is: only a new or an empty file is sized
+        if (!ec_size && existing_bytes != 0 && existing_bytes != required_bytes) {
+            throw std::runtime_error(
+                "MemoryMappedMatrix: the file '" + filename_ + "' has " + std::to_string(existing_bytes) +
+                " bytes, and the " + std::to_string(rows_) + " x " + std::to_string(cols_) + " matrix needs " +
+                std::to_string(required_bytes) + ". An open keeps the file as it is: give its own rows and cols, "
+                "or replace it with create() and overwrite (mem_create() in R, MemoryMappedMatrix.create() in "
+                "Python).");
+        }
+        // The file is sparse, so a full disk only shows at a mapped write (SIGBUS);
+        // check the growth against the free space of its volume first
         if (!ec_size && required_bytes > existing_bytes) {
             trex::utils::disk_space::require_free_space(
                 fs::path(filename_).parent_path(), required_bytes - existing_bytes,

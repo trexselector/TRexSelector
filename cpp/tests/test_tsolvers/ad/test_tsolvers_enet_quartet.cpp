@@ -38,6 +38,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -1618,6 +1619,22 @@ std::string file_bytes(const std::filesystem::path& file) {
 }
 
 /**
+ * @brief The bytes of an archive without the head that a save writes since 1.1.0, the marker 0x5452455854534F4C and
+ *        the class name with its 8-byte length, so in the layout of the versions before. The byte-order mark of the
+ *        portable archive stays first. An archive without the head comes back as it is.
+ */
+std::string without_archive_head(const std::string& bytes) {
+    constexpr std::uint64_t kMarker = 0x5452455854534F4CULL;
+    std::uint64_t marker = 0;
+    if (bytes.size() < 17) { return bytes; }
+    std::memcpy(&marker, bytes.data() + 1, sizeof(marker));
+    if (marker != kMarker) { return bytes; }
+    std::uint64_t length = 0;
+    std::memcpy(&length, bytes.data() + 9, sizeof(length));
+    return bytes.substr(0, 1) + bytes.substr(17 + static_cast<std::size_t>(length));
+}
+
+/**
  * @brief The bytes of an archive without the text of the tie rng and its 8-byte length. Each standard library
  *        writes std::mt19937 in a form of its own (libc++ 624 words, libstdc++ 625), so only the other bytes are
  *        the same on every platform. Empty when the archive holds no such text.
@@ -2030,7 +2047,7 @@ TEST(TSolverENETQuartet, LegacyTENETArchives) {
             const std::filesystem::path again = tmp.file(name + ".bin");
             loaded.save(again.string());
             const std::string archived = file_bytes(file);
-            const std::string resaved = file_bytes(again);
+            const std::string resaved = without_archive_head(file_bytes(again));   // a save writes the head
             const std::string portable = without_rng_text(archived);
             ASSERT_FALSE(portable.empty()) << "no rng text in the archive";
             EXPECT_TRUE(without_rng_text(resaved) == portable) << "a save changes the bytes of the archive";
@@ -2159,6 +2176,12 @@ TEST(TSolverENETQuartet, TENETArchiveWithoutTheCurrentLambda1IsRefused) {
         const double d1 = std::sqrt(lambda2), d2 = 1.0 / std::sqrt(1.0 + lambda2), l1norm = 0.0;
         archive(lasso);
         archive(lambda2, d1, d2, l1norm);
+    }
+    // In the released layout, without the head and its class name, as a TENET archive of 1.0.3 begins
+    {
+        const std::string legacy = without_archive_head(file_bytes(file));
+        std::ofstream os(file, std::ios::binary | std::ios::trunc);
+        os << legacy;
     }
     try {
         (void)TSolverENET::load(file.string(), d.Xm, d.Dm);

@@ -96,8 +96,8 @@ public:
      *        squared condition number, so on ill-conditioned tall designs the
      *        SVD route is the more accurate one). Memory O(n^2) instead of
      *        O(n p): the route for p >> n.
-     * @param n_threads Thread budget of the Eigen products of fit() (>= 1); the
-     *        library's default budget unless given.
+     * @param n_threads Thread budget (>= 1), the library's default unless given. A fit runs at one
+     *        Eigen thread, so its numbers are the same for every budget.
      *
      * @throws std::invalid_argument if n_threads < 1.
      */
@@ -109,8 +109,8 @@ public:
     /** @brief Switch the fold engine; takes effect at the next fit(). */
     void set_low_memory(bool low_memory) noexcept { low_memory_ = low_memory; }
 
-    /** @brief Set the thread budget of the Eigen products of fit() (>= 1);
-     *  the library's default budget unless set. */
+    /** @brief Set the thread budget (>= 1), the library's default unless set. A fit runs its products at
+     *  one Eigen thread, so its numbers are the same for every budget: the budget changes nothing. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
@@ -119,7 +119,7 @@ public:
         n_threads_ = n_threads;
     }
 
-    /** @brief The thread budget of the Eigen products of fit(). */
+    /** @brief The thread budget that set_num_threads() stored. A fit runs at one Eigen thread. */
     int get_num_threads() const noexcept { return n_threads_; }
 
     /** @brief Whether the kernel (no gathered fold) engine is selected. */
@@ -152,8 +152,9 @@ public:
                  double lambda_ratio   = 1000.0,
                  unsigned int seed     = 0) {
 
-        // Eigen's products run on this object's budget for the scope of the fit
-        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
+        // One Eigen thread: Eigen splits a product by the team size, and the CV numbers are the same for
+        // every budget (measured: the budget gave no speed-up here)
+        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(1);
 
         if (X.rows() != y.size()) {
             throw std::invalid_argument(
@@ -186,6 +187,7 @@ public:
                 "RidgeCV: fit(): lambda_ratio must be > 0. Got: " + ::trex::utils::text::number(lambda_ratio));
         }
 
+        fitted_ = false;   // a fit that throws leaves no indices of an earlier fit
 
         // ---- Build lambda grid from full-data preprocessing (no full SVD) ------
         //

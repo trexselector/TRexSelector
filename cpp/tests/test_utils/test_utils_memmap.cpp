@@ -13,7 +13,10 @@
 #include <utils/serialization/utils_cereal_eigen.hpp>
 
 // std includes
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <random>
 #include <sstream>
 #include <stdexcept>
@@ -70,6 +73,40 @@ TEST(MemMapTest, WriteAndRead) {
 
     // Cleanup
     std::filesystem::remove(temp_file);
+}
+
+
+/** @brief A sparse matrix in an archive whose entry lies outside the matrix is refused at the load, before
+ *  the entry reaches setFromTriplets(). The column of the last entry stands in the 8 bytes before its value. */
+TEST(SparseArchiveTest, AnEntryOutsideTheMatrixIsRefused) {
+    Eigen::SparseMatrix<double> sm(3, 3);
+    sm.insert(0, 0) = 1.5;
+    sm.insert(1, 1) = 2.5;
+    sm.insert(2, 2) = 7.25;
+    sm.makeCompressed();
+    std::stringstream out;
+    {
+        cereal::PortableBinaryOutputArchive archive(out);
+        archive(sm);
+    }
+    std::string bytes = out.str();
+    const double last = 7.25;
+    std::string value(sizeof(double), '\0');
+    std::memcpy(value.data(), &last, sizeof(double));
+    const std::size_t at = bytes.find(value);
+    ASSERT_NE(at, std::string::npos);
+    const std::int64_t far = 100000;
+    std::memcpy(bytes.data() + at - sizeof(std::int64_t), &far, sizeof(std::int64_t));
+
+    std::stringstream in(bytes);
+    cereal::PortableBinaryInputArchive archive(in);
+    Eigen::SparseMatrix<double> back;
+    try {
+        archive(back);
+        FAIL() << "expected cereal::Exception";
+    } catch (const cereal::Exception& e) {
+        EXPECT_EQ(std::string(e.what()), "an entry of a sparse matrix of 3 x 3 lies at (2, 100000).");
+    }
 }
 
 
@@ -311,6 +348,54 @@ TEST(MemMapTest, CreateGivesZerosAndRefusesAnExistingFile) {
         EXPECT_TRUE(mm.get_map() == Eigen::MatrixXd::Zero(5, 2));
     }
     EXPECT_EQ(std::filesystem::file_size(file), 10u * sizeof(double));
+}
+
+
+/** @brief The constructor opens a file that holds data as it is: another shape, a larger one or a zero
+ *  dimension is refused and the file keeps its bytes. A new or an empty file is sized. from_matrix()
+ *  replaces a file, so a mapping that is still open keeps its own bytes. */
+TEST(MemMapTest, AnOpenKeepsAFileThatHoldsDataAsItIs) {
+    using trex::utils::memmap::AccessMode;
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("open_as_it_is");
+    const std::string file = folder.file("data.bin");
+    const Eigen::MatrixXd data = counting_matrix();
+    { auto mm = MemoryMappedMatrix<double>::from_matrix(data, file); }
+
+    try {
+        MemoryMappedMatrix<double> wrong(file, 2, 3);
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        EXPECT_EQ(std::string(e.what()),
+                  "MemoryMappedMatrix: the file '" + file + "' has 96 bytes, and the 2 x 3 matrix needs 48. An open "
+                  "keeps the file as it is: give its own rows and cols, or replace it with create() and overwrite "
+                  "(mem_create() in R, MemoryMappedMatrix.create() in Python).");
+    }
+    EXPECT_THROW(MemoryMappedMatrix<double>(file, 100, 100), std::runtime_error);
+    EXPECT_THROW(MemoryMappedMatrix<double>(file, 0, 3), std::invalid_argument);
+    EXPECT_EQ(std::filesystem::file_size(file), 12u * sizeof(double));
+    {
+        MemoryMappedMatrix<double> reader(file, 3, 4, AccessMode::READ_ONLY);
+        EXPECT_TRUE(reader.get_reader_map() == data);
+    }
+
+    // An empty file, as a temporary file starts, is sized to the matrix
+    const std::string empty = folder.file("empty.bin");
+    { std::ofstream touch(empty, std::ios::binary); }
+    {
+        MemoryMappedMatrix<double> fresh(empty, 3, 4);
+        EXPECT_TRUE(fresh.get_map() == Eigen::MatrixXd::Zero(3, 4));
+    }
+    EXPECT_EQ(std::filesystem::file_size(empty), 12u * sizeof(double));
+
+#ifndef _WIN32
+    // A second from_matrix() on a mapped file replaces the file: the first mapping keeps its bytes
+    auto first = MemoryMappedMatrix<double>::from_matrix(data, file);
+    auto second = MemoryMappedMatrix<double>::from_matrix(Eigen::MatrixXd::Constant(2, 3, 1.5), file);
+    EXPECT_EQ(first(2, 3), 12.0);
+    EXPECT_TRUE(second.get_map() == Eigen::MatrixXd::Constant(2, 3, 1.5));
+    EXPECT_EQ(std::filesystem::file_size(file), 6u * sizeof(double));
+#endif
 }
 
 

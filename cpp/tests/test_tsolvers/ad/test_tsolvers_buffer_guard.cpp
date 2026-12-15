@@ -52,6 +52,8 @@
 
 // ml_methods includes
 #include <ml_methods/scaler_methods/lp_norm_scaler.hpp>
+#include <ml_methods/scaler_methods/z_score_scaler.hpp>
+#include <ml_methods/pca/pca.hpp>
 
 // utils includes
 #include <utils/datageneration/utils_datagen.hpp>
@@ -585,6 +587,79 @@ TEST_F(TSolverBufferGuardTest, PreScaledSharedBufferCheckpointRoundTripIsBitIden
     EXPECT_TRUE(X.isApprox(X0, 1e-12));
     EXPECT_TRUE(D.isApprox(D0, 1e-12));
     fs::remove(checkpoint);
+}
+
+
+/** @brief A claim is the address range of a matrix: a second writer on a view that shares memory with a
+ *  claimed one is refused, a view beside it is not, and a claim of zero bytes claims nothing. */
+TEST(BufferRegistryRanges, OverlappingViewsMeetAndAdjacentOnesDoNot) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(40, 30) + Eigen::MatrixXd::Constant(40, 30, 2.0);
+    Eigen::VectorXd y = X.col(3) + Eigen::VectorXd::Random(40);
+    const Eigen::MatrixXd X0 = X;
+    Eigen::Map<Eigen::MatrixXd> left(X.data(), 40, 20);            // columns 0 to 19
+    Eigen::Map<Eigen::MatrixXd> overlap(X.data() + 10 * 40, 40, 20);   // columns 10 to 29
+    Eigen::Map<Eigen::MatrixXd> beside(X.data() + 20 * 40, 40, 10);    // columns 20 to 29
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), 40);
+    TRexControl ctrl;
+    ctrl.K = 3;
+    ctrl.max_dummy_multiplier = 2;
+    ctrl.seed = 1;
+    ctrl.verbose = false;
+    {
+        TRexSelector first(left, ym, ctrl);
+        try {
+            TRexSelector second(overlap, ym, ctrl);
+            FAIL() << "expected std::logic_error";
+        } catch (const std::logic_error& e) {
+            EXPECT_EQ(std::string(e.what()).rfind("TRexSelector: the input matrix X is already held by another "
+                                                  "live T-Rex selector or T-solver", 0), 0u) << e.what();
+        }
+        EXPECT_NO_THROW({ TRexSelector third(beside, ym, ctrl); });
+    }
+    EXPECT_TRUE(X.isApprox(X0, 1e-12));
+
+    bufreg::claim_or_throw(X.data(), 0, "zero bytes");
+    EXPECT_FALSE(bufreg::is_claimed(X.data(), 8));
+    bufreg::claim_or_throw(X.data(), 0, "zero bytes again");   // nothing was claimed, so nothing collides
+}
+
+
+/** @brief The in-place writers of the ML methods meet the claims: a scaler refuses to transform a design
+ *  that a live selector holds, a PCA that centers it is refused, and a selector is refused on a design that a
+ *  PCA holds. Once the holder is gone, each runs. */
+TEST(BufferRegistryRanges, TheInPlaceMlWritersMeetTheClaims) {
+    using trex::ml_methods::pca::PCA;
+    using trex::ml_methods::scaler_methods::ZScoreScaler;
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(40, 12) + Eigen::MatrixXd::Constant(40, 12, 2.0);
+    Eigen::VectorXd y = X.col(2) + Eigen::VectorXd::Random(40);
+    Eigen::Map<Eigen::MatrixXd> Xm(X.data(), 40, 12);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), 40);
+    TRexControl ctrl;
+    ctrl.K = 3;
+    ctrl.max_dummy_multiplier = 2;
+    ctrl.seed = 1;
+    ctrl.verbose = false;
+
+    ZScoreScaler scaler;
+    scaler.fit(Xm);
+    PCA pca;
+    {
+        TRexSelector holder(Xm, ym, ctrl);
+        try {
+            scaler.transform_inplace(Xm);
+            FAIL() << "expected std::logic_error";
+        } catch (const std::logic_error& e) {
+            EXPECT_EQ(std::string(e.what()).rfind("ZScoreScaler: transform_inplace(): X is held by a live T-Rex "
+                                                  "selector or T-solver or by a PCA", 0), 0u) << e.what();
+        }
+        EXPECT_THROW(scaler.inverse_transform_inplace(Xm), std::logic_error);
+        EXPECT_THROW((void)pca.fit(Xm, 2), std::logic_error);
+    }
+    (void)pca.fit(Xm, 2);   // the selector gave X back, so the PCA centers it and holds it
+    EXPECT_THROW({ TRexSelector refused(Xm, ym, ctrl); }, std::logic_error);
+    pca.restore();
+    EXPECT_NO_THROW({ TRexSelector runs(Xm, ym, ctrl); });
+    EXPECT_NO_THROW(scaler.transform_inplace(Xm));
 }
 
 // ========================================================================================

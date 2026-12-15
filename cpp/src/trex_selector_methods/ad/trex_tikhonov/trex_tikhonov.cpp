@@ -199,6 +199,11 @@ void resolve_and_validate_tikhonov_control(TRexTikhonovControl& tikhonov_control
                                   "TRexTikhonovSelector");
         // The clustering runs only without supplied groups.
         if (tikhonov_control.prior_groups.empty()) {
+            if (p < 2) {
+                throw std::invalid_argument(
+                    "TRexTikhonovSelector: cluster_dummies without prior_groups clusters the columns, which needs at "
+                    "least 2 of them. Got: p = " + std::to_string(p));
+            }
             if (!(tikhonov_control.corr_max >= 0.0 && tikhonov_control.corr_max <= 1.0)) {
                 throw std::invalid_argument(
                     "TRexTikhonovSelector: corr_max must be in [0, 1]. Got: " +
@@ -332,8 +337,10 @@ Eigen::SparseMatrix<double> TRexTikhonovSelector::build_group_centering_K(
     const std::vector<Eigen::Index>& prior_groups)
 {
     const auto p = static_cast<Eigen::Index>(prior_groups.size());
+    // A public entry: an id outside [0, p - 1] would index past the column lists
+    cdum::validate_prior_groups(prior_groups, prior_groups.size(), "build_group_centering_K");
 
-    // Per-group column lists (ids validated by the caller / constructor).
+    // Per-group column lists of the validated ids.
     Eigen::Index M = 0;
     for (const Eigen::Index g : prior_groups) { M = std::max(M, g + 1); }
     std::vector<std::vector<Eigen::Index>> cols(static_cast<std::size_t>(M));

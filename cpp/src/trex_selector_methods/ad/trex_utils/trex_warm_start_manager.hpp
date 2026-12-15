@@ -137,11 +137,10 @@ public:
     void initialize_temp_directory() {
         if (initialized_) return;
 
-        // Example: Require 5GB of free space for solver checkpoints. Adjust as needed.
-        constexpr std::uintmax_t MIN_SPACE_REQUIRED = 5ULL * 1024 * 1024 * 1024;
-
+        // The checkpoints are ordinary files, not memory-mapped ones: a write on a full disk throws in the
+        // archive, so no fixed amount of free space is asked for here
         temp_dir_ = txfs::TempDirManager::create(
-            "trex_warmstart_", MIN_SPACE_REQUIRED,
+            "trex_warmstart_", 0,
             "WarmStartManager: the serialized solver checkpoints",
             "Free disk space or point the temporary directory to a larger volume."
         );

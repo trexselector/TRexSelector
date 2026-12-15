@@ -9,6 +9,7 @@
 // ===================================================================================
 
 // std includes
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -255,45 +256,24 @@ void resolve_and_validate_gvs_control(TRexGVSControl& gvs_control, std::size_t n
             ::trex::utils::text::number(gvs_control.cv_dfmax_ratio));
     }
 
+    // Without prior_groups the selector clusters the columns, which needs two of them
+    if (gvs_control.prior_groups.empty() && p < 2) {
+        throw std::invalid_argument(
+            who + "without prior_groups the selector clusters the columns, which needs at least 2 of them. Got: "
+            "p = " + std::to_string(p));
+    }
     // Validate prior_groups (length p, 0-based, contiguous in [0, M-1]).
     if (!gvs_control.prior_groups.empty()) {
-        if (gvs_control.prior_groups.size() != p) {
-            throw std::invalid_argument(
-                who + "prior_groups must have one entry per predictor. Got: " +
-                std::to_string(gvs_control.prior_groups.size()) + " entries and " + std::to_string(p) +
-                " predictors.");
-        }
-
-        Eigen::Index max_id = -1;
-        for (auto id : gvs_control.prior_groups) {
-            if (id < 0) {
-                throw std::invalid_argument(
-                    who + "the group ids of prior_groups must run from 0 to M - 1 without gaps. Got: id = " +
-                    std::to_string(id));
-            }
-            if (id > max_id) max_id = id;
-        }
-
-        // check: every id in [0, max_id] must appear at least once.
-        std::vector<bool> seen(static_cast<std::size_t>(max_id + 1), false);
-        for (auto id : gvs_control.prior_groups) {
-            seen[static_cast<std::size_t>(id)] = true;
-        }
-        for (std::size_t m = 0; m < seen.size(); ++m) {
-            if (!seen[m]) {
-                throw std::invalid_argument(
-                    who + "the group ids of prior_groups must run from 0 to M - 1 without gaps. The id " +
-                    std::to_string(m) + " is missing.");
-            }
-        }
+        cdum::validate_prior_groups(gvs_control.prior_groups, p, selector);
+        // the ids run from 0 to M - 1 without gaps, so the largest is M - 1
+        const auto num_groups = static_cast<std::size_t>(
+            *std::max_element(gvs_control.prior_groups.begin(), gvs_control.prior_groups.end()) + 1);
 
         // check: every label in group_labels (if provided) they must correspond to a cluster ID.
-        if (!gvs_control.group_labels.empty() &&
-            gvs_control.group_labels.size() !=
-                static_cast<std::size_t>(max_id + 1)) {
+        if (!gvs_control.group_labels.empty() && gvs_control.group_labels.size() != num_groups) {
             throw std::invalid_argument(
                 who + "group_labels must have one entry per group. Got: " +
-                std::to_string(gvs_control.group_labels.size()) + " entries and " + std::to_string(max_id + 1) +
+                std::to_string(gvs_control.group_labels.size()) + " entries and " + std::to_string(num_groups) +
                 " groups.");
         }
     }

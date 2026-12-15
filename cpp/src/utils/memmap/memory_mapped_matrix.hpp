@@ -104,11 +104,19 @@ public:
     /**
      * @brief Constructor to create or open a memory-mapped matrix.
      *
+     * @details A file that exists is opened as it is and must have
+     *  rows x cols x sizeof(Scalar) bytes. READ_WRITE creates a missing
+     *  file and sizes a new or empty one, and never cuts or grows a file
+     *  that holds data: create() with overwrite replaces such a file.
+     *
      * @param filename The path to the memory-mapped file.
      * @param rows Number of rows in the matrix.
      * @param cols Number of columns in the matrix.
      * @param mode Access mode (READ_ONLY or READ_WRITE).
      *
+     * @throws std::invalid_argument if rows or cols is 0.
+     * @throws std::runtime_error if a file that exists, and is not empty,
+     *         has another size, or a READ_ONLY file does not exist.
      */
     MemoryMappedMatrix(
         const std::string& filename,

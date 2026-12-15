@@ -19,6 +19,8 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 // Cereal includes
@@ -459,6 +461,45 @@ TEST(TSolverGettersTest, TENETWithZeroLambda2MatchesTLASSO) {
     EXPECT_TRUE(tenet.get_beta(-1).isApprox(tlasso.get_beta(-1), 1e-9))
         << "max abs diff: "
         << (tenet.get_beta(-1) - tlasso.get_beta(-1)).cwiseAbs().maxCoeff();
+}
+
+/** @brief -1 reads the last step and another negative step is refused, by get_beta() and by get_intercept(),
+ *  which names itself in its refusal, also for the twin that hands the step to its inner solver. */
+TEST(TSolverGettersTest, ANegativeStepOtherThanMinusOneIsRefused) {
+    Eigen::MatrixXd X = Eigen::MatrixXd::Random(40, 6) + Eigen::MatrixXd::Constant(40, 6, 2.0);
+    Eigen::MatrixXd D = Eigen::MatrixXd::Random(40, 6);
+    Eigen::VectorXd y = X.col(0) + 0.1 * Eigen::VectorXd::Random(40);
+    Eigen::Map<Eigen::MatrixXd> Xm(X.data(), 40, 6), Dm(D.data(), 40, 6);
+    Eigen::Map<Eigen::VectorXd> ym(y.data(), 40);
+    TSolverLARS lars(Xm, Dm, ym);
+    lars.execute_step(3, true);
+    EXPECT_TRUE(lars.get_beta(-1).isApprox(lars.get_beta(static_cast<int>(lars.get_num_steps())), 0.0));
+    try {
+        (void)lars.get_beta(-2);
+        FAIL() << "expected std::out_of_range";
+    } catch (const std::out_of_range& e) {
+        EXPECT_EQ(std::string(e.what()).rfind("TLARS: get_beta(): step must be in [0, ", 0), 0u) << e.what();
+    }
+    try {
+        (void)lars.get_intercept(9999);
+        FAIL() << "expected std::out_of_range";
+    } catch (const std::out_of_range& e) {
+        EXPECT_EQ(std::string(e.what()).rfind("TLARS: get_intercept(): step must be in [0, ", 0), 0u) << e.what();
+    }
+    lars.restore(Xm, Dm, ym);
+
+    Eigen::MatrixXd X2 = X, D2 = D;
+    Eigen::Map<Eigen::MatrixXd> X2m(X2.data(), 40, 6), D2m(D2.data(), 40, 6);
+    TSolverENETAug aug(X2m, D2m, ym, trex::tsolvers::ad::TSolverOptions{.lambda2 = 0.5});
+    aug.execute_step(3, true);
+    EXPECT_THROW((void)aug.get_beta(-2), std::out_of_range);
+    try {
+        (void)aug.get_intercept(-5);
+        FAIL() << "expected std::out_of_range";
+    } catch (const std::out_of_range& e) {
+        EXPECT_NE(std::string(e.what()).find(": get_intercept(): step must be in [0, "), std::string::npos)
+            << e.what();
+    }
 }
 
 // ========================================================================================

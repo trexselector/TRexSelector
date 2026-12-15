@@ -327,6 +327,11 @@ void decenter_y(Eigen::VectorXd& y, const NormalizationParams& params) {
 NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                   const Eigen::Ref<const Eigen::VectorXd>& y,
                                   ScalingMode scaling_mode, double eps, int n_threads) {
+    // the mean of an empty y would read past its end
+    if (X.rows() == 0 || X.cols() == 0) {
+        throw std::invalid_argument("normalize_design: X must have at least one row and one column. Got: " +
+                                    std::to_string(X.rows()) + " x " + std::to_string(X.cols()));
+    }
     if (X.rows() != y.size()) {
         std::ostringstream msg;
         msg.imbue(std::locale::classic());

@@ -23,6 +23,7 @@
 #include <Eigen/Dense>
 
 // utils includes
+#include <utils/buffer_registry.hpp>
 #include <utils/openmp/utils_eigen_threads.hpp>
 
 // ml_methods includes
@@ -159,9 +160,13 @@ public:
      * @brief A PCA on a const matrix, without preprocessing and without a write.
      *
      * @deprecated Use PCA(false, false) and fit_read_only(X, M). This form stays
-     *             for one release: fit() without arguments fits it.
+     *             for one release: fit() without arguments returns its result.
      *
-     * @param X Input data matrix (n x p), read only; must outlive fit().
+     * @details The SVD runs here, because for a layout that Eigen::Ref converts
+     *          (a row-major matrix, an expression) the data of X is a copy that
+     *          dies with this call. The object counts as fitted from fit() on.
+     *
+     * @param X Input data matrix (n x p), read only.
      * @param M Number of principal components, M <= min(n, p).
      */
     [[deprecated("Use PCA(false, false) and fit_read_only(X, M)")]]
@@ -171,6 +176,9 @@ public:
         out.bind_(X.data(), nullptr, X.outerStride(), X.rows(), X.cols(), M);
         out.means_ = Eigen::RowVectorXd::Zero(out.p_);
         out.norms_ = Eigen::RowVectorXd::Ones(out.p_);
+        (void)out.compute_();
+        out.fitted_ = false;
+        out.deferred_fit_ = true;
         return out;
     }
 
@@ -213,11 +221,12 @@ public:
           n_(other.n_), p_(other.p_), M_(other.M_),
           center_(other.center_), normalize_(other.normalize_),
           is_centered_(other.is_centered_), is_normalized_(other.is_normalized_),
-          fitted_(other.fitted_), n_threads_(other.n_threads_),
+          fitted_(other.fitted_), deferred_fit_(other.deferred_fit_), n_threads_(other.n_threads_),
           means_(std::move(other.means_)), norms_(std::move(other.norms_)),
           loadings_(std::move(other.loadings_)),
           explained_variance_(std::move(other.explained_variance_)),
-          scores_(std::move(other.scores_))
+          scores_(std::move(other.scores_)),
+          claim_(std::move(other.claim_))
     {
         other.disarm_();
     }
@@ -231,11 +240,12 @@ public:
             n_ = other.n_; p_ = other.p_; M_ = other.M_;
             center_ = other.center_; normalize_ = other.normalize_;
             is_centered_ = other.is_centered_; is_normalized_ = other.is_normalized_;
-            fitted_ = other.fitted_; n_threads_ = other.n_threads_;
+            fitted_ = other.fitted_; deferred_fit_ = other.deferred_fit_; n_threads_ = other.n_threads_;
             means_ = std::move(other.means_); norms_ = std::move(other.norms_);
             loadings_ = std::move(other.loadings_);
             explained_variance_ = std::move(other.explained_variance_);
             scores_ = std::move(other.scores_);
+            claim_ = std::move(other.claim_);
             other.disarm_();
         }
         return *this;
@@ -314,6 +324,11 @@ public:
         if (fitted_) {
             throw std::logic_error(
                 "PCA: fit() called on an already-fitted instance.");
+        }
+        if (deferred_fit_) {   // read_only() ran the SVD while its X lived
+            deferred_fit_ = false;
+            fitted_ = true;
+            return stored_result_();
         }
         if (data_ptr_ == nullptr) {
             throw std::logic_error("PCA: fit() has no data. Use fit(X, M).");
@@ -468,6 +483,9 @@ private:
     /** @brief True after the SVD of the bound data ran. */
     bool fitted_;
 
+    /** @brief True between read_only(), which ran the SVD, and the fit() that returns its result. */
+    bool deferred_fit_ = false;
+
     /** @brief Thread budget of the Eigen products of fit() and transform() (>= 1). */
     int n_threads_ = 1;
 
@@ -511,6 +529,7 @@ private:
         is_centered_ = false;
         is_normalized_ = false;
         fitted_ = false;
+        deferred_fit_ = false;
         means_.resize(0);
         norms_.resize(0);
         loadings_.resize(0, 0);
@@ -537,7 +556,11 @@ private:
         data_ptr_           = nullptr;  // release stale pointer
 
         scores_ = svd_res.U * svd_res.S.asDiagonal();
+        return stored_result_();
+    }
 
+    /** @brief The stored loadings, scores and explained variance as a PCAResult. */
+    PCAResult stored_result_() const {
         PCAResult result;
         result.V                  = loadings_;
         result.Z                  = scores_;
@@ -563,6 +586,7 @@ private:
             X.rowwise() += means_;
             is_centered_ = false;
         }
+        claim_.release();
     }
 
     /** @brief Drop the buffer and the write-back duty (moved-from state). */
@@ -571,6 +595,7 @@ private:
         writable_ptr_ = nullptr;
         is_centered_ = false;
         is_normalized_ = false;
+        deferred_fit_ = false;
     }
 
     /**
@@ -582,6 +607,15 @@ private:
      * @param X Data matrix to preprocess, the buffer that bind_() took.
      */
     void preprocess_(Eigen::Ref<Eigen::MatrixXd> X) {
+        // A writer claims the range of X, as the T-solvers and the selectors do, before the first write
+        if (center_ || normalize_) {
+            const auto bytes = static_cast<std::size_t>(
+                (X.cols() > 0 ? (X.cols() - 1) * X.outerStride() + X.rows() : 0)) * sizeof(double);
+            claim_ = ::trex::utils::buffer_registry::BufferClaim(X.data(), bytes,
+                "PCA: fit(): the input matrix X is already held by another live T-Rex selector or T-solver or "
+                "by a PCA, which preprocesses X in place, also through a view that shares its memory. Center and "
+                "normalize a copy, or restore() that object first.");
+        }
         if (center_) {
             means_ = X.colwise().mean();
             X.rowwise() -= means_;
@@ -612,6 +646,9 @@ private:
 
     /** @brief Principal component scores of the fitted X (n x M). */
     Eigen::MatrixXd scores_;
+
+    /** @brief The claim on the range of X while the in-place preprocessing is in effect. */
+    ::trex::utils::buffer_registry::BufferClaim claim_;
 };
 
 // ===================================================================================

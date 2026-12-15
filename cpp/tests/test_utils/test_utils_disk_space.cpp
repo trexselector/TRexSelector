@@ -230,5 +230,16 @@ TEST(DiskSpace, MemmapManagerChecksWorstCaseBeforeCreating) {
     EXPECT_TRUE(fs::is_empty(base.path()));
 }
 
+/** @brief A dummy file that fails after the directory was created takes the directory with it: a matrix
+ *  without rows is refused by the memory-mapped matrix, inside the loop over the files. */
+TEST(DiskSpace, MemmapManagerRemovesItsDirectoryWhenAFileFails) {
+    namespace mmm = trex::trex_selector_methods::ad::utils::memmap_manager;
+    const PrivateTempDir base(true);
+    mmm::MemmapManager manager(0, 5, 3, false, false);
+    EXPECT_THROW(manager.initialize(), std::invalid_argument);
+    EXPECT_FALSE(manager.is_initialized());
+    EXPECT_TRUE(fs::is_empty(base.path()));
+}
+
 // ========================================================================================
 } /* End of namespace trex::test::utils::disk_space */

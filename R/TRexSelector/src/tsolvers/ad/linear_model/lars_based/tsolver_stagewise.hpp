@@ -85,6 +85,9 @@ protected:
     std::vector<std::size_t> nnls_dropped_step_;
 
 public:
+    /** @brief The class of the solver in its archive (TSolverBase::archive_class()). */
+    const char* archive_class() const noexcept override { return "TSolverStagewise"; }
+
     // ========================================================================
     // Constructor/Destructor
     // ========================================================================

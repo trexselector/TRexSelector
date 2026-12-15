@@ -489,9 +489,10 @@ Eigen::VectorXd TSolverENET::get_beta(int step) const {
     if (betaPathSparse_.empty()) {
         throw std::logic_error(concat_msg(message_tag(), ": get_beta(): no path is available."));
     }
+    // -1 reads the last step; another negative step is no step of the path
     std::size_t use_step = (step < 0) ? betaPathSparse_.size() - 1
                                       : static_cast<std::size_t>(step);
-    if (use_step >= betaPathSparse_.size()) {
+    if (step < -1 || use_step >= betaPathSparse_.size()) {
         throw std::out_of_range(
             concat_msg(message_tag(), ": get_beta(): step must be in [0, ", betaPathSparse_.size() - 1,
                       "]. Got: ", step)

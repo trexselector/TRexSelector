@@ -20,7 +20,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <random>
 #include <string>
@@ -395,6 +398,56 @@ TEST_F(TSolverTikTest, SerializeLoadContinueMatchesContinuous_TIKNET) {
                 trex::tsolvers::ad::TSolverOptions{.lambda2 = 2.0});
         },
         "tiknet");
+}
+
+
+/** @brief A file whose stored K has an index outside K is refused as damaged, before the index reaches
+ *  setFromTriplets(). The column indices of K are found by their bytes: a length of 4, then 0, 1, 2, 3. */
+TEST(TSolverTikLoad, ADamagedIndexOfKIsRefused) {
+    Eigen::MatrixXd Xc = Eigen::MatrixXd::Random(30, 4);
+    Eigen::MatrixXd Dc = Eigen::MatrixXd::Random(30, 4);
+    Eigen::VectorXd yc = Xc.col(0) + 0.1 * Eigen::VectorXd::Random(30);
+    Eigen::Map<Eigen::MatrixXd> X(Xc.data(), 30, 4);
+    Eigen::Map<Eigen::MatrixXd> D(Dc.data(), 30, 4);
+    Eigen::Map<Eigen::VectorXd> y(yc.data(), 30);
+    Eigen::SparseMatrix<double> K(4, 4);
+    for (int j = 0; j < 4; ++j) { K.insert(j, j) = 1.0; }
+    K.makeCompressed();
+
+    const std::string file = ::testing::TempDir() + "tik_damaged_K.bin";
+    {
+        TSolverTIKNET saver(X, D, y, K, trex::tsolvers::ad::TSolverOptions{.lambda2 = 1.0});
+        saver.execute_step(1, true);
+        saver.save(file);
+    }
+    std::string bytes;
+    {
+        std::ifstream in(file, std::ios::binary);
+        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    std::string indices(8 + 16, '\0');
+    const std::uint64_t four = 4;
+    std::memcpy(indices.data(), &four, 8);
+    for (std::int32_t v = 0; v < 4; ++v) { std::memcpy(indices.data() + 8 + 4 * v, &v, 4); }
+    const std::size_t rows_at = bytes.find(indices);
+    const std::size_t cols_at = bytes.find(indices, rows_at + 1);
+    ASSERT_NE(cols_at, std::string::npos);
+    const std::int32_t far = 100000;
+    std::memcpy(bytes.data() + cols_at + 8 + 12, &far, 4);
+    {
+        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        out << bytes;
+    }
+
+    try {
+        (void)TSolverTIKNET::load(file, X, D);
+        FAIL() << "expected std::runtime_error";
+    } catch (const std::runtime_error& e) {
+        EXPECT_NE(std::string(e.what()).find("the file is damaged or is no file of this kind: the Tikhonov matrix "
+                                             "K has an entry at (3, 100000) outside its 4 x 4."),
+                  std::string::npos) << e.what();
+    }
+    std::filesystem::remove(file);
 }
 
 

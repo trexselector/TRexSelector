@@ -60,6 +60,9 @@ protected:
     double rho_{0.3};
 
 public:
+    /** @brief The class of the solver in its archive (TSolverBase::archive_class()). */
+    const char* archive_class() const noexcept override { return "TSolverAFS"; }
+
     // ==========================================================================
     // Constructor/Destructor
     // ==========================================================================

@@ -14,6 +14,8 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 #include <cereal/archives/portable_binary.hpp>
 
 #include <ml_methods/scaler_methods/z_score_scaler.hpp>
@@ -514,6 +516,52 @@ TEST(StandardizationTest, SaveLoadFileRoundTripAndTypeMismatch) {
         std::remove(cut_path.c_str());
     }
 
+    std::remove(path.c_str());
+}
+
+
+/**
+ * @brief A file with centers and scales of other lengths, or a dropped column beyond them, is refused as
+ *        damaged, and the refused load leaves a fitted scaler as it was. The files follow the field order of
+ *        the archive: the type name, centers, scales, the two flags, the dropped columns, fitted.
+ */
+TEST(StandardizationTest, ADamagedFileIsRefusedAndChangesNothing) {
+    Eigen::MatrixXd data(4, 2);
+    data << 1.0, 4.0, 2.0, 6.0, 3.0, 8.0, 6.0, 12.0;
+    Eigen::Map<Eigen::MatrixXd> map_data(data.data(), data.rows(), data.cols());
+    ZScoreScaler kept(true, true);
+    kept.fit(map_data);
+    const Eigen::VectorXd centers_before = kept.get_centers();
+
+    auto write = [](const std::string& path, const Eigen::VectorXd& centers, const Eigen::VectorXd& scales,
+                    const std::vector<std::size_t>& dropped) {
+        std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
+        cereal::PortableBinaryOutputArchive archive(ofs);
+        const std::string type_name = "ZScoreScaler";
+        const bool center = true, scale = true, fitted = true;
+        archive(type_name, centers, scales, center, scale, dropped, fitted);
+    };
+    const std::string path = ::testing::TempDir() + "trex_zscore_scaler_damaged.bin";
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"lengths", "it holds 2 centers and 5 scales."},
+        {"dropped", "it holds the dropped column 7 of 2 columns."}};
+    for (const auto& [name, text] : cases) {
+        SCOPED_TRACE(name);
+        if (name == "lengths") {
+            write(path, Eigen::VectorXd::Ones(2), Eigen::VectorXd::Ones(5), {});
+        } else {
+            write(path, Eigen::VectorXd::Ones(2), Eigen::VectorXd::Ones(2), {7});
+        }
+        try {
+            kept.load(path);
+            ADD_FAILURE() << "a damaged file loaded";
+        } catch (const std::runtime_error& e) {
+            EXPECT_EQ(std::string(e.what()), "ZScoreScaler: load() of '" + path + "': the file is damaged or is "
+                                             "no file of this kind: " + text);
+        }
+        EXPECT_TRUE(kept.is_fitted());
+        EXPECT_EQ(kept.get_centers(), centers_before);
+    }
     std::remove(path.c_str());
 }
 

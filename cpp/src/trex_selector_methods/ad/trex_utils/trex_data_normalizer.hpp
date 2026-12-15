@@ -295,8 +295,8 @@ struct NormalizedDesign {
  *
  * @return The normalized copies and their parameters.
  *
- * @throws std::invalid_argument if X and y differ in their number of rows, on a
- *         non-finite entry or a dead column.
+ * @throws std::invalid_argument if X has no row or no column, if X and y differ
+ *         in their number of rows, on a non-finite entry or a dead column.
  */
 NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                   const Eigen::Ref<const Eigen::VectorXd>& y,

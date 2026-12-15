@@ -13,6 +13,7 @@
 // ===================================================================================
 
 // std includes
+#include <cstdint>
 #include <fstream>
 #include <optional>
 #include <limits>
@@ -292,6 +293,10 @@ protected:
      *  responsibility to write back. */
     mutable MoveResetFlag holds_preprocessed_{};
 
+    /** @brief True after restore() wrote X and D back: the state of the solver fits the
+     *  standardized data, so a step refuses until reconnect() binds matrices again. */
+    mutable bool gave_back_{false};
+
     // ==========================================================================
     // Dummy Tracking for FDR
     // ==========================================================================
@@ -485,9 +490,10 @@ public:
     // ==========================================================================
     // Unified Public API
     // ==========================================================================
-    /** @brief Return the estimated regression coefficients at a given step.
+    /** @brief Return the estimated regression coefficients at a given step: 0 to the last step, or -1 for
+     *  the last step.
      *  @throws std::logic_error before the first step, when the solver has no path.
-     *  @throws std::out_of_range for a step outside the path. */
+     *  @throws std::out_of_range for a step outside the path, and for a negative step other than -1. */
     virtual Eigen::VectorXd get_beta(int step = -1) const;
 
     /** @brief Old name of get_beta(), kept for one release. It is final,
@@ -496,7 +502,9 @@ public:
     [[deprecated("Use get_beta()")]]
     virtual Eigen::VectorXd getBeta(int step = -1) const final { return get_beta(step); }
 
-    /** @brief Return the estimated intercept at a given step. */
+    /** @brief Return the estimated intercept at a given step, the steps as get_beta() takes them; 0 for a
+     *  solver without an intercept.
+     *  @throws std::logic_error and std::out_of_range as get_beta(), with the name of this method. */
     virtual double get_intercept(int step = -1) const;
 
     /** @brief Old name of get_intercept(), kept for one release. It is final,
@@ -560,7 +568,9 @@ public:
      *          reader that expects the buffers in the state they were saved
      *          in (keep the writer that saved it alive, or pre-scale once in
      *          front and run readers). y is never written: the constructor centers an internal
-     *          copy.
+     *          copy. The path stays readable after a write-back, and execute_step()
+     *          throws std::logic_error until reconnect() binds matrices in the state
+     *          of the solver, because that state fits X and D standardized.
      *
      * @param X Reference to the design matrix (n x p), un-preprocessed in place.
      * @param D Reference to the dummy matrix (n x num_dummies), un-preprocessed in place.
@@ -1026,6 +1036,14 @@ protected:
      *  before the tag of the solver is known. */
     static constexpr const char* kSharedCheckOwner = "T-solver";
 
+    /** @brief The first field of an archive since 1.1.0, before the class of the solver. A file of an earlier
+     *  version starts with its step, which never takes this value. */
+    static constexpr std::uint64_t kArchiveMarker = 0x5452455854534F4CULL;
+
+    /** @brief The class of the solver in its archive, the same for every option and state of the object:
+     *  load() refuses a file of another class. Every concrete solver names its own class. */
+    virtual const char* archive_class() const noexcept = 0;
+
     /** @brief Budget from an option value: a value below 1 throws (through
      *  concat_msg, so the bindings see the message).
      *  @param n_threads The value of the option or of the setter.
@@ -1088,6 +1106,12 @@ protected:
 
     /** @brief The message a second writer receives for a claimed X or D. */
     std::string writer_claim_message(const char* which) const;
+
+    /** @brief Throw std::invalid_argument for the first entry of X or D that is not finite: a writer
+     *  standardizes in place, and such an entry turns its whole column into NaN.
+     *  @param which "X" or "D", the name in the text.
+     *  @param M The matrix of the caller. */
+    void refuse_non_finite(const char* which, const Eigen::Ref<const Eigen::MatrixXd>& M) const;
 
     /** @brief After preprocess_mat_statistics(): warn when the statistics say
      *  the columns were already centered and unit-norm, i.e. the buffer was
@@ -1222,8 +1246,9 @@ protected:
      *
      * @param archive Output/input archive object.
      *
-     * @throws std::runtime_error on load if the text of the tie-break engine does not read with this C++ standard
-     *  library (read_rng_state()), the text of a library of the other form (class note) or a damaged one.
+     * @throws std::runtime_error on load if the file holds a solver of another class (archive_class()), or if
+     *  the text of the tie-break engine does not read with this C++ standard library (read_rng_state()), the
+     *  text of a library of the other form (class note) or a damaged one.
      *
      * @note X_ and D_ are not serialized and must be reconnected after deserialization.
      * @note A load through cereal into a built solver is not atomic: a throw can leave fields of the file in it.
@@ -1243,9 +1268,32 @@ protected:
         rng_out << rng_;
         std::string rng_state = rng_out.str();
 
+        // The head of the archive: a marker and the class of the solver, so that a file of another class is
+        // refused. A file of 1.0.3 and 2.0.3 starts with the step instead, a value no step reaches.
+        if constexpr (Archive::is_loading::value) {
+            std::uint64_t head = 0;
+            archive(cereal::make_nvp("archive_marker", head));
+            if (head == kArchiveMarker) {
+                std::string stored_class;
+                archive(cereal::make_nvp("archive_class", stored_class));
+                if (stored_class != archive_class()) {
+                    throw std::runtime_error(concat_msg(message_tag(), ": load(): the file holds a '", stored_class,
+                                                        "' and not a '", archive_class(), "'."));
+                }
+                archive(CEREAL_NVP(currentStep_));
+            } else {
+                currentStep_ = static_cast<std::size_t>(head);
+            }
+        } else {
+            std::uint64_t head = kArchiveMarker;
+            std::string own_class = archive_class();
+            archive(cereal::make_nvp("archive_marker", head), cereal::make_nvp("archive_class", own_class),
+                    CEREAL_NVP(currentStep_));
+        }
+
         archive(
             // Step tracking
-            CEREAL_NVP(currentStep_), CEREAL_NVP(maxSteps_),
+            CEREAL_NVP(maxSteps_),
 
             // Solution path (sparse; beta_pos_ is rebuilt below)
             CEREAL_NVP(betaPathSparse_),

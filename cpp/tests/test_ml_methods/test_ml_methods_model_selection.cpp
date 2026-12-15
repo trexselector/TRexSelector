@@ -447,6 +447,84 @@ TEST(EnetCvCcdTest, ValidationThrows) {
     EXPECT_THROW(cv.get_cv_1se(), std::logic_error);
 }
 
+
+/** @brief A refit that throws after its checks leaves no fit behind: the getters refuse as before a first
+ *  fit, so no index of the earlier fit reads a new, shorter grid. A refit that its checks refuse changes
+ *  nothing. ElasticNetCV refuses a training fold below two rows before it fits. */
+TEST(ModelSelectionRefit, ARefitThatThrowsLeavesNoEarlierFit) {
+    Eigen::MatrixXd X = random_matrix(30, 6, 41);
+    Eigen::VectorXd y = X * random_vector(6, 42) + 0.3 * random_vector(30, 43);
+    // y orthogonal to every centered column: the grid anchor is degenerate, a throw after the checks
+    Eigen::MatrixXd X_orth(4, 2);
+    X_orth.col(0) << 1.0, 1.0, -1.0, -1.0;
+    X_orth.col(1) << 1.0, -1.0, -1.0, 1.0;
+    Eigen::VectorXd y_orth(4);
+    y_orth << 1.0, -1.0, 1.0, -1.0;
+
+    RidgeCV ridge;
+    ridge.fit(X, y, 5, 50);
+    EXPECT_THROW(ridge.fit(X_orth, y_orth, 2, 3), std::runtime_error);
+    EXPECT_THROW(ridge.get_cv_min(), std::logic_error);
+
+    ElasticNet path;
+    path.fit(X, y, 0.5);
+    EXPECT_THROW(path.fit(X_orth, y_orth, 0.5), std::runtime_error);
+    EXPECT_THROW(path.get_coef(), std::logic_error);
+
+    ElasticNetCV enet;
+    enet.fit(X, y, 0.5, 5, 40);
+    const double kept = enet.get_cv_min();
+    try {
+        enet.fit(X.topRows(3), y.head(3), 0.5, 2);
+        FAIL() << "expected std::invalid_argument";
+    } catch (const std::invalid_argument& e) {
+        EXPECT_EQ(std::string(e.what()), "ElasticNetCV: fit(): the smallest training fold, n - ceil(n / n_folds) "
+                                         "rows, must have >= 2 rows. Got: n = 3, n_folds = 2, so 1.");
+    }
+    EXPECT_EQ(enet.get_cv_min(), kept);   // refused by the checks: the earlier fit stands
+    EXPECT_THROW(enet.fit(X_orth, y_orth, 0.5, 2, 3), std::runtime_error);
+    EXPECT_THROW(enet.get_cv_min(), std::logic_error);
+
+    Eigen::VectorXi groups(6);
+    groups << 0, 0, 1, 1, 2, 2;
+    Eigen::VectorXi gap = groups;
+    gap(5) = 4;                              // ids {0, 1, 4}: a throw after the common checks
+    tikhonov_cv_svd tik;
+    tik.fit(X, y, groups, 5, 20, 1e4, 3);
+    EXPECT_THROW(tik.fit(X, y, gap, 5, 20, 1e4, 3), std::invalid_argument);
+    EXPECT_THROW(tik.get_cv_min(), std::logic_error);
+
+    ienet_cv_ccd ien;
+    ien.fit(X, y, groups, 5, 10, 1e3, 30, -1.0, 9);
+    EXPECT_THROW(ien.fit(X, y, groups, /*n_folds=*/1), std::invalid_argument);
+    EXPECT_THROW(ien.get_cv_min(), std::logic_error);
+}
+
+#ifndef EIGEN_USE_BLAS
+/** @brief The CV errors of RidgeCV and ElasticNetCV are the same for every thread budget: a fit runs its
+ *  products at one Eigen thread. With the budget as the Eigen team they differed in the last bit at these
+ *  sizes. Live only where Eigen runs its own products (a build without a BLAS). */
+TEST(ModelSelectionThreads, TheCvErrorsAreTheSameForEveryBudget) {
+    const int previous = Eigen::nbThreads();
+    Eigen::setNbThreads(4);
+    const bool live = Eigen::nbThreads() == 4;
+    Eigen::setNbThreads(previous);
+    if (!live) { GTEST_SKIP() << "Eigen's thread count is not live in this build"; }
+
+    // At this size the CV errors of the budgets 1 and 4 differed in 21 (RidgeCV) and 8 (ElasticNetCV) entries
+    const Eigen::MatrixXd X = random_matrix(200, 200, 51);
+    const Eigen::VectorXd y = X.col(0) - X.col(5) + random_vector(200, 52);
+    RidgeCV ridge1(false, 1), ridge4(false, 4);
+    ridge1.fit(X, y, 5, 50);
+    ridge4.fit(X, y, 5, 50);
+    EXPECT_TRUE((ridge1.get_cv_mse().array() == ridge4.get_cv_mse().array()).all());
+    ElasticNetCV enet1(false, 1), enet4(false, 4);
+    enet1.fit(X, y, 0.0, 5, 50);
+    enet4.fit(X, y, 0.0, 5, 50);
+    EXPECT_TRUE((enet1.get_cv_mse().array() == enet4.get_cv_mse().array()).all());
+}
+#endif  // EIGEN_USE_BLAS
+
 namespace {
 
 /** @brief The call stops with std::logic_error and exactly this text. */

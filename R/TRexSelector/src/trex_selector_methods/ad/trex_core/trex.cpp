@@ -60,14 +60,14 @@ namespace {
 
 namespace bufreg = trex::tsolvers::ad::solver_utils::buffer_registry;
 
-void claim_buffer_or_throw(const void* ptr, const std::string& selector) {
-    bufreg::claim_or_throw(ptr,
+void claim_buffer_or_throw(const void* ptr, std::size_t bytes, const std::string& selector) {
+    bufreg::claim_or_throw(ptr, bytes,
         selector + ": the input matrix X is already held by another live "
-        "T-Rex selector or T-solver, which preprocesses X in place. Constructing "
-        "a second one on the same matrix would corrupt both. Give each its own "
-        "copy of X, restore() the solver first, or run them one at a time "
-        "(construct, select, and let each go out of scope before creating the "
-        "next).");
+        "T-Rex selector or T-solver or by a PCA, which preprocesses X in place, "
+        "also through a view that shares its memory. Constructing a second one "
+        "on the same matrix would corrupt both. Give each its own copy of X, "
+        "restore() the solver first, or run them one at a time (construct, "
+        "select, and let each go out of scope before creating the next).");
 }
 
 void release_buffer(const void* ptr) { bufreg::release(ptr); }
@@ -161,14 +161,22 @@ TRexSelector::TRexSelector(
     // -----------------------------------------------------
     // Claim X's buffer BEFORE mutating it: throws if another live selector
     // already holds this matrix normalized. Released when X is denormalized
-    // (end of select() or destructor). The scope guard releases the claim if
-    // any later construction step throws, so a failed constructor never leaks.
-    claim_buffer_or_throw(X_->data(), selector_name_);
+    // (end of select() or destructor). No destructor runs for a constructor
+    // that throws, so the scope guard gives X back and releases the claim.
+    claim_buffer_or_throw(X_->data(), static_cast<std::size_t>(X_->size()) * sizeof(double),
+                          selector_name_);
     struct ClaimGuard {
-        const void* ptr;
+        TRexSelector& selector;
         bool armed = true;
-        ~ClaimGuard() { if (armed) { release_buffer(ptr); } }
-    } claim_guard{X_->data()};
+        ~ClaimGuard() {
+            if (!armed) { return; }
+            if (selector.X_is_normalized_) {
+                selector.denormalize_and_release_X();   // the path of the destructor
+            } else {
+                release_buffer(selector.X_->data());
+            }
+        }
+    } claim_guard{*this};
 
     eps_ = trex_control_.solver_params.tol;
     // Under ScalingMode::NONE both calls leave the data untouched and store

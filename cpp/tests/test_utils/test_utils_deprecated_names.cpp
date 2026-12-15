@@ -423,6 +423,17 @@ TEST(DeprecatedNamesTest, OldCallShapeOfThePCA) {
         PCA plain(/*center=*/false, /*normalize=*/false);
         const PCAResult r2 = plain.fit(X_plain, 3);
         EXPECT_EQ((r.V - r2.V).cwiseAbs().maxCoeff(), 0.0);
+
+        // A row-major matrix reaches the factory as a copy inside the Eigen::Ref, which dies with the call:
+        // the factory fits at once, and fit() returns the values of the column-major matrix.
+        const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> X_rows = X0;
+        PCA ro_rows = PCA::read_only(X_rows, 3);
+        EXPECT_THROW(ro_rows.get_loadings(), std::logic_error);   // fitted from fit() on, as before
+        const PCAResult r_rows = ro_rows.fit();
+        EXPECT_EQ((r_rows.V - r2.V).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_EQ((r_rows.Z - r2.Z).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_EQ((r_rows.explained_variance - r2.explained_variance).cwiseAbs().maxCoeff(), 0.0);
+        EXPECT_THROW(ro_rows.fit(), std::logic_error);   // the old fit() runs once
     }
     EXPECT_EQ((X_ro - X0).cwiseAbs().maxCoeff(), 0.0);
 }

@@ -10,6 +10,55 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: The library gives the data back on any failure, checks what it reads, and gives equal bits on any thread count
+
+- The C++ part of the cure of the thorough check of the release candidate (notes/research/release_check/:
+  BRIEF.md, the reports A/ to E/ of five agents on b62681f1, FINDINGS.md with my verification, STATE.md). His
+  word of 2026-12-15: all 17 majors and all 30 minors now, five commits under one round. On B9, C9 and D3 his
+  choice of the three designs.
+- A1: a selector constructor that throws after the normalization, for the memory-mapped dummies without disk
+  space or temporary directory, left the X of the caller standardized (in R the matrix of the user). The guard
+  of the claim gives X back now. A6, A7: `build_group_centering_K()` indexed its column lists by an unchecked
+  id, so a negative id from Python wrote before the buffer. It checks its ids now, and the check of
+  `prior_groups` refuses an id beyond p - 1 before a vector of that size is built. T-Rex+GVS takes the same
+  check.
+- B1: the deprecated `PCA::read_only()` kept the data pointer of a converted `Eigen::Ref`, a dangling pointer
+  for a row-major matrix. It fits while X lives, and `fit()` returns the result. B3: a refit of a CV class
+  that threw left the indices of the earlier fit on the new grid. Each fit resets first, and ElasticNetCV
+  refuses a training fold below two rows. B4: a READ_WRITE open cut or grew an existing file to the given
+  size. It refuses a file that holds data of another size, and `from_matrix()` replaces a file, so a mapping
+  that is open keeps its bytes. B5, B6: the TIKNET load, the generic sparse load and the scaler load check the
+  lengths and indices of a file before they commit it, and a refused scaler load changes nothing.
+- B9 (his choice, one Eigen thread): the four CV classes and their fold fits run their products at one Eigen
+  thread, because Eigen splits the depth of a product by the team size. Measured before: a budget of 8 gave
+  no speed-up (RidgeCV 130.7 s, ElasticNetCV 5.7 s at n = 1,000, p = 4,000). X1: the cluster dummies of
+  T-Rex+GVS and T-Rex+Tikhonov and their Cholesky factors run at one Eigen thread, because a cluster of about
+  200 columns changed in the last bits with the thread count in a build without a BLAS (the wheels), against
+  guide page 13.
+- C3, C4, C12: `normalize_design()` read the mean of an empty y (a crash), it refuses an empty design now, and
+  so do the T-solvers. A writer refuses an entry of X or D that is not finite before it writes, which turned
+  the whole column into NaN. C5, D5: a claim is the address range of a matrix, so overlapping views meet, and
+  the registry lives in utils (the old header forwards). A PCA claims the X it centers, and the in-place
+  transforms of the scalers refuse a claimed matrix.
+- C9 (his choice): a file of a T-solver starts with a marker and the name of its class, and `load()` refuses
+  a file of another class. A file of 1.0.3 starts with its step and loads as before.
+- A2: a step after `restore()` throws until `reconnect()`. A3: the selectors that cluster the columns refuse
+  p < 2 at construction. A4: the checkpoints of the warm starts ask for no fixed 5 GiB. A5: the memory-mapped
+  manager removes its directory when a file fails. D13: `get_beta()` refuses a negative step other than -1,
+  and `get_intercept()` names itself in its refusals.
+- Tests for each point. The ones of X1 and B9 run in builds without a BLAS (CI, the local release-noblas) and
+  fail without the fix. The vendored copy of the R package, with the registry under utils/.
+- Round ba on the working tree of the five commits (2026-12-15, 18:36 to 19:27, build_2026-12-15g, logs in
+  notes/tools/platform/logs_round_ba_worktree_b62681f1_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round az before it (17:40)
+  was red from one cause: a text of `data_transformer.cpp` was wrapped after the last vendoring, so the
+  vendor check failed and the CRAN check stopped without a tarball. A fresh vendoring with green reruns of
+  the vendor check, the CRAN check and R-devel came first, then round ba on his word.
+
 #### Fix: R refuses a logical where a number belongs, and verbose lines print their real numbers in every locale
 
 - Points K1 to K5 of notes/research/harmony_audit/OPEN_POINTS.md, from the light agent check of the push of

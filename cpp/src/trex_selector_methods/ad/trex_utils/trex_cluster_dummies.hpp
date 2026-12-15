@@ -59,6 +59,9 @@
 // Eigen includes
 #include <Eigen/Dense>
 
+// Project utils includes
+#include <utils/openmp/utils_eigen_threads.hpp>
+
 // ===================================================================================
 
 // Embedded into namespace trex::trex_selector_methods::ad::utils::cluster_dummies
@@ -118,8 +121,8 @@ inline std::mt19937 make_layer_stream(std::uint64_t base_seed,
  * @param p            Number of variables.
  * @param class_tag    Prefix for exception messages (e.g. "TRexTikhonovSelector").
  *
- * @throws std::invalid_argument on length mismatch, negative IDs, or a
- *         missing ID in [0, max_id].
+ * @throws std::invalid_argument on length mismatch, an ID outside [0, p - 1],
+ *         or a missing ID in [0, max_id].
  */
 inline void validate_prior_groups(const std::vector<Eigen::Index>& prior_groups,
                                 std::size_t p,
@@ -133,9 +136,10 @@ inline void validate_prior_groups(const std::vector<Eigen::Index>& prior_groups,
             std::to_string(prior_groups.size()) + " entries and " + std::to_string(p) + " predictors.");
     }
 
+    // p entries fill at most the ids 0 to p - 1, so an id beyond is a gap, refused before the vector of ids
     Eigen::Index max_id = -1;
     for (auto id : prior_groups) {
-        if (id < 0) {
+        if (id < 0 || static_cast<std::size_t>(id) >= p) {
             throw std::invalid_argument(
                 class_tag + ": the group ids of prior_groups must run from 0 to M - 1 without gaps. Got: id = " +
                 std::to_string(id));
@@ -212,6 +216,9 @@ inline std::vector<Eigen::MatrixXd> build_cluster_choleskys(
     std::size_t n,
     const std::string& class_tag)
 {
+    // One Eigen thread: a blocked factorization splits its products by the team size, and the dummies of an
+    // experiment do not depend on the thread count
+    ::trex::utils::openmp::EigenThreadBudgetGuard one_eigen_thread(1);
     const std::size_t M = clusters_list.size();
     const double inv_nm1 =
         1.0 / static_cast<double>(static_cast<Eigen::Index>(n) - 1);
@@ -281,6 +288,9 @@ inline Eigen::MatrixXd draw_cluster_dummy_layer(
 
     Eigen::MatrixXd layer = Eigen::MatrixXd::Zero(n_rows, p_idx);
     std::normal_distribution<double> N01(0.0, 1.0);
+    // One Eigen thread: Eigen splits the depth of a product by the team size, so a cluster of about 200
+    // columns would give other last bits for another thread count
+    ::trex::utils::openmp::EigenThreadBudgetGuard one_eigen_thread(1);
 
     for (std::size_t m = 0; m < clusters_list.size(); ++m) {
 

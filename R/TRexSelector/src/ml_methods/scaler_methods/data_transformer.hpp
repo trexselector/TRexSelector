@@ -13,6 +13,7 @@
 
 // std includes
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -337,8 +338,12 @@ public:
      * @brief Load the transformer state from a binary file.
      *
      * @param filename Path to input file.
+     * @details A load that throws leaves the scaler as it was.
+     *
      * @throws std::runtime_error if the file cannot be opened, the stored type
-     *         does not match, or the loaded state is not fitted.
+     *         does not match, the file is damaged (centers and scales of other
+     *         lengths, a dropped index beyond them), or the loaded state is not
+     *         fitted.
      */
     void load(const std::string& filename) {
         std::ifstream ifs(filename, std::ios::binary);
@@ -346,19 +351,32 @@ public:
             throw std::runtime_error(
                 get_name() + ": load(): cannot open '" + filename + "' for reading.");
         }
-        trex::utils::serialization::load_checked(
-            ifs, get_name() + ": load() of '" + filename + "'", [this](auto& archive) {
-                std::string type_name;
-                archive(CEREAL_NVP(type_name));
-                if (type_name != get_name()) {
-                    throw std::runtime_error(
-                        get_name() + ": load(): the file holds a '" + type_name +
-                        "' and not a '" + get_name() + "'.");
-                }
-                serialize_from(archive);
-            });
-        if (!is_fitted()) {
-            throw std::runtime_error(get_name() + ": load(): the file holds a scaler that is not fitted.");
+        // The state before the load, read back when the load throws
+        std::stringstream before;
+        {
+            cereal::PortableBinaryOutputArchive snapshot(before);
+            serialize_to(snapshot);
+        }
+        try {
+            trex::utils::serialization::load_checked(
+                ifs, get_name() + ": load() of '" + filename + "'", [this](auto& archive) {
+                    std::string type_name;
+                    archive(CEREAL_NVP(type_name));
+                    if (type_name != get_name()) {
+                        throw std::runtime_error(
+                            get_name() + ": load(): the file holds a '" + type_name +
+                            "' and not a '" + get_name() + "'.");
+                    }
+                    serialize_from(archive);
+                    check_loaded_lengths_();
+                });
+            if (!is_fitted()) {
+                throw std::runtime_error(get_name() + ": load(): the file holds a scaler that is not fitted.");
+            }
+        } catch (...) {
+            trex::utils::serialization::load_checked(
+                before, get_name() + ": load()", [this](auto& archive) { serialize_from(archive); });
+            throw;
         }
     }
 
@@ -373,6 +391,22 @@ protected:
 
     /** @brief Read the full (base + derived) state from an input archive. */
     virtual void serialize_from(trex::utils::serialization::CheckedInputArchive& archive) = 0;
+
+    /** @brief Refuse loaded centers and scales of other lengths, or a dropped index beyond them: a
+     *  transform reads centers_[j] for every column of scales_.
+     *  @throws cereal::Exception, which load() reports as a damaged file. */
+    void check_loaded_lengths_() const {
+        if (centers_.size() != scales_.size()) {
+            throw cereal::Exception("it holds " + std::to_string(centers_.size()) + " centers and " +
+                                    std::to_string(scales_.size()) + " scales.");
+        }
+        for (const std::size_t j : dropped_indices_) {
+            if (j >= static_cast<std::size_t>(scales_.size())) {
+                throw cereal::Exception("it holds the dropped column " + std::to_string(j) + " of " +
+                                        std::to_string(scales_.size()) + " columns.");
+            }
+        }
+    }
 
     /**
      * @brief Serialize the base-class state.

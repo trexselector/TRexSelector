@@ -551,6 +551,7 @@ private:
                   bool standardize, bool intercept, bool use_strong_rule,
                   int max_iter, double tol, bool allow_early_stop)
     {
+        fitted_ = false;   // a fit that throws leaves no path of an earlier fit
         n_ = X.rows();
         p_ = X.cols();
         const bool masked = (mask != nullptr);
@@ -748,6 +749,7 @@ private:
                     Eigen::Ref<const Eigen::VectorXd> y,
                     bool standardize, bool intercept)
     {
+        fitted_ = false;   // a fit that throws leaves no path of an earlier fit
         n_ = X.rows();
         p_ = X.cols();
 
@@ -769,6 +771,7 @@ private:
                           Eigen::Ref<const Eigen::VectorXd> y,
                           bool standardize, bool intercept)
     {
+        fitted_ = false;   // a fit that throws leaves no path of an earlier fit
         n_ = X_owned.rows();
         p_ = X_owned.cols();
 
@@ -916,8 +919,8 @@ public:
      *
      * @param low_memory true runs every fit on the raw X with a 0/1 training mask, so the
      *        CV makes no allocation of the size of X (see the constructor of ElasticNet).
-     * @param n_threads Thread budget of the Eigen products of fit() (>= 1); the library's
-     *        default budget unless given. The fold fits inherit it.
+     * @param n_threads Thread budget (>= 1), the library's default unless given. A fit and its fold fits
+     *        run at one Eigen thread, so the numbers are the same for every budget.
      *
      * @throws std::invalid_argument if n_threads < 1.
      */
@@ -926,8 +929,8 @@ public:
         set_num_threads(n_threads);
     }
 
-    /** @brief Set the thread budget of the Eigen products of fit() (>= 1);
-     *  the library's default budget unless set. The fold fits inherit it. */
+    /** @brief Set the thread budget (>= 1), the library's default unless set. A fit runs its products at
+     *  one Eigen thread, so its numbers are the same for every budget: the budget changes nothing. */
     void set_num_threads(int n_threads) {
         if (n_threads < 1) {
             throw std::invalid_argument(
@@ -936,7 +939,7 @@ public:
         n_threads_ = n_threads;
     }
 
-    /** @brief The thread budget of the Eigen products of fit(). */
+    /** @brief The thread budget that set_num_threads() stored. A fit runs at one Eigen thread. */
     int get_num_threads() const noexcept { return n_threads_; }
 
     /** @brief Switch the engine; takes effect at the next fit(). */
@@ -961,7 +964,8 @@ public:
      * @param tol              CD tolerance (default 1e-7).
      * @return This object, so that calls chain.
      * @throws std::invalid_argument if y has another length than the rows of X, X has no column,
-     *         `n_folds < 2`, `n_folds > n` or `n_lambda <= 0`.
+     *         `n_folds < 2`, `n_folds > n`, `n_lambda <= 0`, or a training fold would have fewer than
+     *         2 rows (n - ceil(n / n_folds) < 2).
      */
     ElasticNetCV& fit(Eigen::Ref<const Eigen::MatrixXd> X,
                       Eigen::Ref<const Eigen::VectorXd> y,
@@ -975,8 +979,9 @@ public:
                       int          max_iter         = 100000,
                       double       tol              = 1e-7)
     {
-        // Eigen's products run on this object's budget for the scope of the fit
-        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(n_threads_);
+        // One Eigen thread: Eigen splits a product by the team size, and the CV numbers are the same for
+        // every budget (measured: the budget gave no speed-up here)
+        ::trex::utils::openmp::EigenThreadBudgetGuard eigen_thread_budget_guard(1);
         if (X.rows() != y.size())
             throw std::invalid_argument(
                 "ElasticNetCV: fit(): y must have one entry per row of X. Got: " + std::to_string(y.size()) +
@@ -994,12 +999,21 @@ public:
                 std::to_string(n_folds) + ", n = " + std::to_string(n));
         if (n_lambda <= 0)
             throw std::invalid_argument("ElasticNetCV: fit(): n_lambda must be >= 1. Got: " + std::to_string(n_lambda));
+        // the fit of a fold needs two rows, and the largest test fold holds ceil(n / n_folds)
+        const Eigen::Index n_train_min =
+            n - (n + static_cast<Eigen::Index>(n_folds) - 1) / static_cast<Eigen::Index>(n_folds);
+        if (n_train_min < 2)
+            throw std::invalid_argument(
+                "ElasticNetCV: fit(): the smallest training fold, n - ceil(n / n_folds) rows, must have >= 2 rows. "
+                "Got: n = " + std::to_string(n) + ", n_folds = " + std::to_string(n_folds) + ", so " +
+                std::to_string(n_train_min) + ".");
 
+        fitted_ = false;   // a fit that throws leaves no indices of an earlier fit
         // ---- full-data grid (descending), reused across folds --------------
         n_lambda_requested_ = n_lambda;
         {
             ElasticNet full(low_memory_);
-            full.set_num_threads(n_threads_);
+            full.set_num_threads(1);
             full.fit(X, y, alpha, n_lambda, lambda_min_ratio,
                      standardize, intercept, /*use_strong_rule=*/false, max_iter, tol);
             lambdas_ = full.get_lambdas();
@@ -1035,7 +1049,7 @@ public:
                     y_te(t) = y(test_idx[static_cast<std::size_t>(t)]);
                 }
                 ElasticNet en(true);
-                en.set_num_threads(n_threads_);
+                en.set_num_threads(1);
                 en.fit_masked(X, y, w, lambdas_, alpha,
                               standardize, intercept, /*use_strong_rule=*/false, max_iter, tol);
                 const Eigen::MatrixXd preds = en.predict_rows(X, test_idx);
@@ -1058,7 +1072,7 @@ public:
             // The gathered fold becomes the fit's working copy (centred and
             // standardised in place): one n_tr x p matrix per fold, not two.
             ElasticNet en;
-            en.set_num_threads(n_threads_);
+            en.set_num_threads(1);
             en.fit_owned(std::move(X_tr), y_tr, lambdas_, alpha,
                          standardize, intercept, /*use_strong_rule=*/false, max_iter, tol);
 

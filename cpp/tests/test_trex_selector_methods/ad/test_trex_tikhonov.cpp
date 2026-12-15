@@ -1310,6 +1310,26 @@ TEST_F(TRexTikhonovTest, GroupCentering_AllSingletonGroupsIsZeroKLasso) {
 }
 
 
+/** @brief build_group_centering_K() is a public entry and checks its ids as the selector does: a negative
+ *  id, a gap and an id beyond p - 1 are refused before any column list is indexed or sized by them. */
+TEST(TRexTikhonovGroupCentering, RefusesIdsOutsideTheRangeAndGaps) {
+    auto refusal = [](const std::vector<Eigen::Index>& groups) -> std::string {
+        try {
+            (void)TRexTikhonovSelector::build_group_centering_K(groups);
+        } catch (const std::invalid_argument& e) {
+            return e.what();
+        }
+        return "no refusal";
+    };
+    const std::string head = "build_group_centering_K: the group ids of prior_groups must run from 0 to M - 1 "
+                             "without gaps.";
+    EXPECT_EQ(refusal({-1, 0, 0}), head + " Got: id = -1");
+    EXPECT_EQ(refusal({0, 2, 2}), head + " The id 1 is missing.");
+    EXPECT_EQ(refusal({0, Eigen::Index{1} << 40}), head + " Got: id = 1099511627776");
+    EXPECT_EQ(TRexTikhonovSelector::build_group_centering_K({0, 1, 1}).nonZeros(), 4);
+}
+
+
 /** @brief End-to-end with user-supplied prior groups: the cluster-aware
  *  default path recovers the planted actives with few false selections. */
 TEST_F(TRexTikhonovTest, ClusterDummies_PriorGroupsEndToEndRecovers) {
