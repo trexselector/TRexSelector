@@ -209,6 +209,18 @@ NULL
   invisible(value)
 }
 
+# Stop on a logical flag in the place of a number, which the glue would read as 1 or 0. A missing value
+# alone passes on to the check of the glue, which names it.
+.no_flags <- function(...) {
+  values <- list(...)
+  for (name in names(values)) {
+    if (is.logical(values[[name]]) && !all(is.na(values[[name]]))) {
+      .stop_text(name, " must be numeric. Got: ", .what_is(values[[name]]))
+    }
+  }
+  invisible(NULL)
+}
+
 # Stop unless every argument is numeric. An argument is passed by its name, which the text shows.
 .numeric_arguments <- function(...) {
   values <- list(...)

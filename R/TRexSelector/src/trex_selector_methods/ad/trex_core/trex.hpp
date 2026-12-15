@@ -265,8 +265,9 @@ struct TRexControl {
      *  @param selector Name of the selector, as in check_thread_options(). */
     void resolve_thread_options(const char* selector = "TRexSelector") {
         check_thread_options(selector);
-        if (K > 0) {
-            max_outer_threads = std::min(max_outer_threads, static_cast<int>(K));
+        // compared in std::size_t: a K beyond the range of int must not wrap in a cast
+        if (K > 0 && K < static_cast<std::size_t>(max_outer_threads)) {
+            max_outer_threads = static_cast<int>(K);
         }
     }
 

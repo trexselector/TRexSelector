@@ -10,6 +10,47 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: The minor points of the harmony list close with their checks, lines and help
+
+- The other twelve minor points of OPEN_POINTS.md (step_minors/PROPOSAL.md). His word of 2026-12-14: J1 keep
+  the tags and document them, G9 hide the `Py...` names after the release, G11 no change, H3 bound K and fix
+  the cast. G1 and I4 move after the release by his earlier words. G10 needs no change: the 13 validation
+  programs build without a warning now (13 compiles after a touch, 0 warnings).
+- H3: the cap of the outer threads cast K to int, so a K of 2^31 or more was refused with a text on
+  `max_outer_threads`. The cap compares in `std::size_t`, and K above 2147483647 is refused: "TRexSelector:
+  K must be <= 2147483647. Got: 2147483648", for every selector (construction test).
+- I3: R refuses a logical with TRUE or FALSE at K and at the indices of the metric functions, which the
+  glue read as 1, and a lone NA still reaches the check of the glue ("Got: NA"). `$execute_step(-0.5)` is
+  refused as no whole number, while a negative whole number keeps its deprecated meaning. `min_dim_thresh`
+  of SVD must be >= 0 on the three surfaces, and R takes both sizes of `ml_svd()` as whole numbers, so NA no
+  longer reaches a cast in the glue. The pickling of the results stands in their docstrings and in the
+  Python guide.
+- H3, found by round au (red on Ubuntu arm64, the new K test "Subprocess killed"): the base selector built its
+  warm-start manager in the initializer list with `resize(K)` of three vectors, before the checks in its body,
+  so a refused K of 2^31 allocated many GiB first (the "std::bad_alloc" of K = 2^53 in the audit). macOS took
+  it, the Linux container killed the test. His word: stop the round, cure, restart. The manager starts with 0
+  slots, and `allocate()` sizes them once K has passed the checks of the base and the derived selector. The
+  test now runs in 7 ms with 8.6 MB at most.
+- G8: an empty list in the place of a control says "Got: an empty list.".
+- G3: the run of the biobank screening on one phenotype prints the lines of its result, as the run over a
+  response matrix does. G4: the memory line of the clustering gives MiB with two decimals, where a small
+  matrix showed "0 MB". G5: `print_info()` writes through TREX_INFO and no longer through `std::cout`.
+- J1: the help of `solver_type_to_string()` on the three surfaces names the tags that differ from their
+  enumerators (TENETAug, TIENETAug, TNCGMP_LineSearch, TNCGMP_FullyCorrective). The tags stay.
+- On the way: the first form of the R check refused a bare NA as "a logical value" (10 R tests), cured by
+  `.no_flags()`, which lets a missing value pass to the check of the glue.
+- Tests on C++ (the K bound for five selectors), R (one test of the checks) and Python (SVD). R NEWS has one
+  bullet under "Changed".
+- Round ax on the working tree of the two commits (2026-12-15, 09:53 to 10:48, build_2026-12-15b, logs in
+  notes/tools/platform/logs_round_ax_worktree_21591a91_2026-12-15), green on all eight steps: C++ 903 of 903
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,844 on macOS and
+  4,829 on Ubuntu without a failure, pytest 1,426 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round av was cut by a
+  restart of the session and round aw by an update of the machine (Homebrew llvm 23.1.7_1, Python 3.14.11),
+  neither by a failure of the tree.
+
 #### Fix: The texts and the saved files of the library ignore the global locale
 
 - Point G16 of notes/research/harmony_audit/OPEN_POINTS.md, the first of the minor points (his word of

@@ -335,8 +335,9 @@ public:
             ram_backend_.assign(total_elements, 0.0);
             data_ptr_ = ram_backend_.data();
             if (verbose) {
-                TREX_INFO( "  -> [Backend] RAM allocated "
-                    << (total_elements * sizeof(RealScalar) / (1ULL << 20)) << " MB.");
+                TREX_INFO( "  -> [Backend] RAM allocated " << std::fixed << std::setprecision(2)
+                    << static_cast<double>(total_elements * sizeof(RealScalar)) / static_cast<double>(1ULL << 20)
+                    << " MiB.");
             }
         }
 

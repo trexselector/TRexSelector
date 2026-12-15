@@ -219,7 +219,8 @@ inline void bind_trex_tikhonov(py::module& m) {
     trex_py::def_copy<tik::Lambda2PowerRuleControl>(rule_control);
 
     py::class_<tik::Lambda2PowerRuleResult>(m, "Lambda2PowerRuleResult",
-        "The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.")
+        "The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("lambda2",      &tik::Lambda2PowerRuleResult::lambda2,      "The chosen lambda2, on the "
             "working scale of the runs. Supplied as lambda2, it reproduces the selection at the pick.")
@@ -251,7 +252,8 @@ inline void bind_trex_tikhonov(py::module& m) {
 
     py::class_<tik::Lambda2PilotResult>(m, "Lambda2PilotResult",
         "What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per "
-            "grid value, the pick and the size of the pilot.")
+            "grid value, the pick and the size of the pilot. "
+            "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("ran",               &tik::Lambda2PilotResult::ran,               "A pilot ran (False: lambda2 "
             "came from the caller or a cross-validation rule).")

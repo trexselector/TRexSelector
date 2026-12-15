@@ -521,7 +521,8 @@ inline void bind_trex_core(py::module& m_tsm) {
 
     // Bind TRexResult
     py::class_<TRexResult>(m_tsm, "TRexResult", "Return value of TRexSelector.select(): "
-        "selected variables and diagnostic matrices.")
+        "selected variables and diagnostic matrices. It can be pickled, and the pickle loads in the "
+        "version of the package that wrote it.")
         .def_readonly("selected_var", &TRexResult::selected_var, "Selection indicator vector "
             "(length "
             "p; 1 = selected, 0 = not selected).")

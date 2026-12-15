@@ -85,6 +85,9 @@ public:
         if (n_threads < 1) {
             throw std::invalid_argument("SVD: n_threads must be >= 1. Got: " + std::to_string(n_threads));
         }
+        if (min_dim_thresh < 0) {
+            throw std::invalid_argument("SVD: min_dim_thresh must be >= 0. Got: " + std::to_string(min_dim_thresh));
+        }
         // A block of 0 columns would never advance the block-wise passes
         if (block_size < 1) {
             throw std::invalid_argument("SVD: block_size must be >= 1. Got: " + std::to_string(block_size));

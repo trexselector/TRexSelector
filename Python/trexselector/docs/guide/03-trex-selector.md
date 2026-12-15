@@ -208,7 +208,8 @@ The rows of `FDP_hat_mat` and `Phi_mat` belong to the stopping times 1 to `T_sto
 selection (one row each when `T_stop` is 1). The rows are 0-based, so the row of stopping time $t$ is
 $t - 1$. `get_result()` returns all of these fields in one `TRexResult`, which is the object that
 `select()` returned. It is assembled at every call, so the returned object is kept when it is read more
-than once.
+than once. The results of the selectors and of the lambda2 rules can be pickled, and a pickle loads in the
+version of the package that wrote it.
 
 ```{code-cell} python
 fdp = sel.FDP_hat_mat          # stopping times x voting levels

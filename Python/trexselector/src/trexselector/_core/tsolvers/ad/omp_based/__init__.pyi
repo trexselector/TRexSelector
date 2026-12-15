@@ -237,7 +237,7 @@ class TSolverACGP:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 class TSolverGP:
     """
@@ -425,7 +425,7 @@ class TSolverGP:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 class TSolverMP:
     """
@@ -613,7 +613,7 @@ class TSolverMP:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 class TSolverNCGMP:
     """
@@ -803,7 +803,7 @@ class TSolverNCGMP:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 class TSolverOMP:
     """
@@ -996,7 +996,7 @@ class TSolverOMP:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 class TSolverOOLS:
     """
@@ -1187,7 +1187,7 @@ class TSolverOOLS:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """
 FULLY_CORRECTIVE: NCGMPVariant  # value = <NCGMPVariant.FULLY_CORRECTIVE: 1>
 LINE_SEARCH: NCGMPVariant  # value = <NCGMPVariant.LINE_SEARCH: 0>

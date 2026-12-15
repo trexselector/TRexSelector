@@ -551,7 +551,9 @@ all-zero start (column 1), predictors first, dummies from
 \if{html}{\out{<a id="method-TSolverBase-solver_type_to_string"></a>}}
 \if{latex}{\out{\hypertarget{method-TSolverBase-solver_type_to_string}{}}}
 \subsection{\code{TSolverBase$solver_type_to_string()}}{
-  Name of the underlying solver type (e.g. \code{"TLARS"}).
+  The tag that the texts of the solver start with: the name of its enumerator
+(\code{"TLARS"}), except \code{"TENETAug"}, \code{"TIENETAug"}, and
+\code{"TNCGMP_LineSearch"} or \code{"TNCGMP_FullyCorrective"} by the variant of T-NCGMP.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TSolverBase$solver_type_to_string()}

@@ -732,6 +732,11 @@ TEST(ConstructionChecks, ABaseCheckNamesTheSelectorThatWasBuilt) {
         }
         {
             auto changed = control;
+            changed.K = std::size_t{2147483648};   // 2^31: the cap of the outer threads cast it to int before
+            EXPECT_EQ(refused(changed), who + ": K must be <= 2147483647. Got: 2147483648");
+        }
+        {
+            auto changed = control;
             changed.max_outer_threads = 0;
             EXPECT_EQ(refused(changed), who + ": max_outer_threads must be >= 1. Got: 0");
         }

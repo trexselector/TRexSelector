@@ -251,7 +251,8 @@ inline void bind_trex_gvs(py::module& m) {
     py::class_<TRexGVSResult, TRexResult>(m, "TRexGVSResult",
         "TRexResult "
         ""
-        "extended with GVS-specific fields.")
+        "extended with GVS-specific fields. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("lambda2_used", &TRexGVSResult::lambda2_used, "lambda2 of the last "
             "select(): the supplied value, or the pick of the cross-validation rule lambda2_method. -1 before "
             "a run.")

@@ -163,7 +163,8 @@ inline void bind_trex_da(py::module& m) {
     trex_py::def_copy<TRexDAControl>(da_control_class);
 
     py::class_<TRexDAResult, TRexResult>(m, "TRexDAResult", "Result of "
-        "T-Rex+DA: the TRexResult with the record of the dependency estimation.")
+        "T-Rex+DA: the TRexResult with the record of the dependency estimation. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("rho_thresh", &TRexDAResult::rho_thresh, "Correlation threshold of the "
             "selected cell of the calibration grid (BT, NN and PRIOR_GROUPS). -2 for AR1 and EQUI and when no cell "
             "meets the target.")

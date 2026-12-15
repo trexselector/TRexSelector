@@ -1507,11 +1507,14 @@ ml_elastic_net_cv <- function(low_memory = FALSE, n_threads = NULL) {
     #'   \code{\link{trex_get_num_threads}()}, initially 1).
     initialize = function(min_dim_thresh = 10000, block_size = 1024, n_threads = NULL) {
       .owns_texts("SVD")
-      .numeric_arguments(min_dim_thresh = min_dim_thresh, block_size = block_size)
-      private$min_dim_thresh_ <- as.numeric(min_dim_thresh)
-      private$block_size_     <- as.numeric(block_size)
+      private$min_dim_thresh_ <- .whole_number(min_dim_thresh, "min_dim_thresh")
+      private$block_size_     <- .whole_number(block_size, "block_size")
       # R holds the settings until compute(), so it raises the refusals of the C++ constructor here
-      if (!(private$block_size_ >= 1)) {
+      if (private$min_dim_thresh_ < 0) {
+        .library_error(paste0("SVD: min_dim_thresh must be >= 0. Got: ", private$min_dim_thresh_),
+                       "std::invalid_argument")
+      }
+      if (private$block_size_ < 1) {
         .library_error(paste0("SVD: block_size must be >= 1. Got: ", format(private$block_size_)),
                        "std::invalid_argument")
       }

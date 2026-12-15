@@ -471,7 +471,9 @@ public:
         return execute_step(T_stop, early_stop);
     }
 
-    /** @brief Return the type of the solver as a string. */
+    /** @brief The tag that the texts of the solver start with: the name of its enumerator of TSolverType,
+     *  except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and
+     *  TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE). */
     virtual std::string solver_type_to_string() const = 0;
 
     /** @brief Old name of solver_type_to_string(), kept for one release. It is final,

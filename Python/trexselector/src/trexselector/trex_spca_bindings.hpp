@@ -164,7 +164,8 @@ inline void bind_trex_spca(py::module& m) {
 
     py::class_<TRexSPCAResult>(m, "TRexSPCAResult",
         "Result of the T-Rex sparse PCA selector. A component without a selected variable has a "
-        "zero column in V and Z and the explained variance 0. The fields are read-only.")
+        "zero column in V and Z and the explained variance 0. The fields are read-only. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def(py::init<>())
         .def_readonly("Z",            &TRexSPCAResult::Z,
                        "Scores of the sparse components (n x M): column m is the centered X times "

@@ -153,7 +153,8 @@ inline void bind_trex_screen(py::module& m) {
     py::class_<TRexScreeningResult, TRexResult>(m, "TRexScreeningResult",
         "TRexResult "
         ""
-        "extended with screening-specific fields.")
+        "extended with screening-specific fields. "
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("estimated_FDR", &TRexScreeningResult::estimated_FDR, "Estimated false discovery rate, "
             "one over the number of selected variables. An empty selection reports 1. It rests on the expected "
             "number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of "

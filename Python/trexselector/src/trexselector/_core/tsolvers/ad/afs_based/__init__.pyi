@@ -195,5 +195,5 @@ class TSolverAFS:
         """
     def solver_type_to_string(self) -> str:
         """
-        Returns a string descriptor mapping for the underlying wrapped T-Solver.
+        The tag that the texts of the solver start with: the name of its enumerator of TSolverType, except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).
         """

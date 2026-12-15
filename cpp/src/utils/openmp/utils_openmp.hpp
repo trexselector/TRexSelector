@@ -32,9 +32,10 @@
 
 #include <atomic>
 #include <chrono>
-#include <iostream>
 #include <stdexcept>
 #include <string>
+
+#include <utils/logging/logger.hpp>
 
 // ===================================================================================
 
@@ -172,45 +173,27 @@ inline const char *status_string() {
 
 
 /**
- * @brief Print OpenMP configuration info
- *
- * Prints details about the OpenMP configuration, including version,
- * maximum threads, and processor count.
+ * @brief Write the OpenMP configuration through the logger of the library (TREX_INFO): the version, the
+ *        maximum threads and the processor count.
  */
 inline void print_info() {
 #if defined(_OPENMP)
-    std::cout << "OpenMP version: " << _OPENMP << " (";
-
-    // Decode version
-    if (_OPENMP >= 202011) {
-        std::cout << "5.1+";
-    }
-    else if (_OPENMP >= 201811) {
-        std::cout << "5.0";
-    }
-    else if (_OPENMP >= 201511) {
-        std::cout << "4.5";
-    }
-    else if (_OPENMP >= 201307) {
-        std::cout << "4.0";
-    }
-    else if (_OPENMP >= 201107) {
-        std::cout << "3.1";
-    }
-    else {
-        std::cout << "3.0 or earlier";
-    }
-    std::cout << ")\n";
-    std::cout << "Max threads: " << omp_get_max_threads() << "\n";
-    std::cout << "Num processors: " << omp_get_num_procs() << "\n";
-
-    #if defined(_OPENMP) && _OPENMP >= 201307
-        std::cout << "Custom reductions: Supported\n";
+    const char* version = _OPENMP >= 202011 ? "5.1+"
+                        : _OPENMP >= 201811 ? "5.0"
+                        : _OPENMP >= 201511 ? "4.5"
+                        : _OPENMP >= 201307 ? "4.0"
+                        : _OPENMP >= 201107 ? "3.1"
+                        : "3.0 or earlier";
+    TREX_INFO("OpenMP version: " << _OPENMP << " (" << version << ")");
+    TREX_INFO("Max threads: " << omp_get_max_threads());
+    TREX_INFO("Num processors: " << omp_get_num_procs());
+    #if _OPENMP >= 201307
+        TREX_INFO("Custom reductions: Supported");
     #else
-        std::cout << "Custom reductions: Not supported (requires OpenMP 4.0+)\n";
+        TREX_INFO("Custom reductions: Not supported (requires OpenMP 4.0+)");
     #endif
 #else
-    std::cout << "OpenMP: Not available (single-threaded mode)\n";
+    TREX_INFO("OpenMP: Not available (single-threaded mode)");
 #endif
 }
 

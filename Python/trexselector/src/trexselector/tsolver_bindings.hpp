@@ -496,7 +496,9 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "Retrieves a historical path history block containing all calculated Beta coefficients"
              " across execution steps.")
         .def("solver_type_to_string", &PySolverWrapper<Solver>::solver_type_to_string,
-             "Returns a string descriptor mapping for the underlying wrapped T-Solver.")
+             "The tag that the texts of the solver start with: the name of its enumerator of TSolverType, "
+             "except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or "
+             "TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp,
              "Get the estimated Mallow's Cp values: the all-zero start first, then one per step\n"
              "(get_num_steps() + 1 values). Cp = RSS / sigma^2 - n + 2 df, NaN at a step with df >= n,\n"

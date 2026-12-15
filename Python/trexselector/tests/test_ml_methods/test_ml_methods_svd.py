@@ -26,6 +26,11 @@ def wide_matrix():
 # Dimensions
 # ---------------------------------------------------------------------------
 
+def test_svd_refuses_a_negative_min_dim_thresh():
+    with pytest.raises(ValueError, match=r"SVD: min_dim_thresh must be >= 0\. Got: -1"):
+        SVD(min_dim_thresh=-1)
+
+
 def test_svd_result_dimensions_tall(tall_matrix):
     M = 3
     res = SVD().compute(tall_matrix, M)

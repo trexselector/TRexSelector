@@ -699,7 +699,7 @@ class Lambda2PickInfo:
         """
 class Lambda2PilotResult:
     """
-    What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per grid value, the pick and the size of the pilot.
+    What the lambda2 pilot of the last select() or run_pilot_only() did: the grid, the counts and curves per grid value, the pick and the size of the pilot. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -854,7 +854,7 @@ class Lambda2PowerRuleControl:
         ...
 class Lambda2PowerRuleResult:
     """
-    The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags.
+    The full lambda2 profile and its knee: every grid value's selection, the pick and the boundary flags. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -1685,7 +1685,7 @@ class TRexDAControl(TRexControl):
         ...
 class TRexDAResult(TRexResult):
     """
-    Result of T-Rex+DA: the TRexResult with the record of the dependency estimation.
+    Result of T-Rex+DA: the TRexResult with the record of the dependency estimation. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -1999,7 +1999,7 @@ class TRexGVSControl(TRexControl):
         ...
 class TRexGVSResult(TRexResult):
     """
-    TRexResult extended with GVS-specific fields.
+    TRexResult extended with GVS-specific fields. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -2123,7 +2123,7 @@ class TRexGVSSelector(TRexSelector):
         """
 class TRexResult:
     """
-    Return value of TRexSelector.select(): selected variables and diagnostic matrices.
+    Return value of TRexSelector.select(): selected variables and diagnostic matrices. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -2250,7 +2250,7 @@ class TRexSPCAControl(TRexGVSControl):
         ...
 class TRexSPCAResult:
     """
-    Result of the T-Rex sparse PCA selector. A component without a selected variable has a zero column in V and Z and the explained variance 0. The fields are read-only.
+    Result of the T-Rex sparse PCA selector. A component without a selected variable has a zero column in V and Z and the explained variance 0. The fields are read-only. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:
@@ -2427,7 +2427,7 @@ class TRexScreeningControl(TRexControl):
         ...
 class TRexScreeningResult(TRexResult):
     """
-    TRexResult extended with screening-specific fields.
+    TRexResult extended with screening-specific fields. It can be pickled, and the pickle loads in the version of the package that wrote it.
     """
     @staticmethod
     def __repr__(record) -> str:

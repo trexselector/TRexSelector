@@ -224,7 +224,8 @@ tsolver_options <- function(normalize = TRUE,
     #' @param early_stop Logical; stop early when enough dummies are active.
     #' @return Invisibly returns \code{self} for method chaining.
     execute_step = function(T_stop = 0, early_stop = TRUE) {
-      if (is.numeric(T_stop) && length(T_stop) == 1L && !is.na(T_stop) && T_stop < 0) {
+      # a negative whole number keeps its deprecated meaning, and a fraction goes to the check of the glue
+      if (is.numeric(T_stop) && length(T_stop) == 1L && !is.na(T_stop) && T_stop < 0 && T_stop == floor(T_stop)) {
         .warn_deprecated("A negative T_stop", "T_stop = 0 for the full path")
         T_stop <- 0
       }
@@ -435,7 +436,9 @@ tsolver_options <- function(normalize = TRUE,
       tsolver_get_beta_path(self$ptr)
     },
 
-    #' @description Name of the underlying solver type (e.g. \code{"TLARS"}).
+    #' @description The tag that the texts of the solver start with: the name of its enumerator
+    #'   (\code{"TLARS"}), except \code{"TENETAug"}, \code{"TIENETAug"}, and
+    #'   \code{"TNCGMP_LineSearch"} or \code{"TNCGMP_FullyCorrective"} by the variant of T-NCGMP.
     #' @return Character scalar.
     solver_type_to_string = function() {
       tsolver_solver_type_to_string(self$ptr)

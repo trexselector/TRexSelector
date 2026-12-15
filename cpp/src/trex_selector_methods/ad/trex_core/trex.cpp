@@ -17,6 +17,7 @@
 #include <random>
 #include <locale>
 #include <sstream>
+#include <limits>
 #include <string>
 
 // T-Rex header
@@ -143,7 +144,8 @@ TRexSelector::TRexSelector(
                seed_,
                verbose_,
                trex_control_.scaling_mode),
-    warm_start_mgr_(trex_control_.K,
+    // no slots before the checks: allocate() sizes them once K is checked
+    warm_start_mgr_(0,
                     trex_control_.use_memory_mapping
                         ? wsm::WarmStartMode::SERIALIZED
                         : wsm::WarmStartMode::IN_MEMORY,
@@ -153,6 +155,7 @@ TRexSelector::TRexSelector(
     // -----------------------------------------------------
     validate_trex_parameters();
     if (derived_check) { derived_check(trex_control_, n_, p_); }
+    warm_start_mgr_.allocate(trex_control_.K);
 
     // 2. Data Preprocessing: Normalize X, center y
     // -----------------------------------------------------
@@ -369,6 +372,10 @@ void validate_trex_control(const TRexControl& trex_control, const char* selector
 
     if (trex_control.K < 2) {
         throw std::invalid_argument(who + "K must be >= 2. Got: " + std::to_string(trex_control.K));
+    }
+    // K counts the random experiments in an int of the thread budget and of R
+    if (trex_control.K > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        throw std::invalid_argument(who + "K must be <= 2147483647. Got: " + std::to_string(trex_control.K));
     }
 
     if (trex_control.max_dummy_multiplier == 0) {

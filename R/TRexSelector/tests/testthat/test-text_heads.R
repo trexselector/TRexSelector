@@ -89,6 +89,21 @@ test_that("a text of the glue on a control list names the control function of th
                "trex_control: K must be a whole number >= 0. Got: 1.5", fixed = TRUE)
 })
 
+test_that("a logical at a count, a fraction at T_stop and the sizes of an SVD are refused", {
+  d <- local_data()
+  expect_error(trex_control(K = TRUE), "trex_control: K must be numeric. Got: a logical value", fixed = TRUE)
+  expect_error(trex_selector(d$X + 0, d$y, list()), "Got: an empty list.", fixed = TRUE)
+  expect_error(metric_fdp(c(TRUE, TRUE), 1),
+               "metric_fdp: selected_indices must be numeric. Got: a logical vector of length 2", fixed = TRUE)
+  solver <- tsolver_lars(d$X + 0, d$X[, rev(seq_len(d$p))] + 0, d$y + 0)
+  expect_error(solver$execute_step(-0.5), "TLARS: execute_step(): T_stop must be a whole number >= 0. Got: -0.5",
+               fixed = TRUE)
+  expect_error(ml_svd(min_dim_thresh = -1), "SVD: min_dim_thresh must be >= 0. Got: -1", fixed = TRUE)
+  expect_error(ml_svd(min_dim_thresh = NA), "SVD: min_dim_thresh must be a single whole number. Got: NA",
+               fixed = TRUE)
+  expect_error(ml_svd(block_size = 1.5), "SVD: block_size must be a single whole number. Got: 1.5", fixed = TRUE)
+})
+
 test_that("T-Rex+SPCA: the library refuses the bounds of M and tFDR, and R a value that is no whole number", {
   d <- local_data()
   new_spca <- function(...) trex_spca_selector(d$X + 0, trex_spca_control(..., verbose = FALSE))

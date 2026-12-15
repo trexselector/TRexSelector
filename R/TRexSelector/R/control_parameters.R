@@ -182,6 +182,8 @@ trex_control <- function(tFDR = 0.1,
   .owns_texts("trex_control")
 
   .check_run_fields(tFDR, seed, verbose)
+  # the glue would read TRUE as 1
+  .no_flags(K = K)
   .at_least(max_dummy_multiplier, "max_dummy_multiplier", 1)
   solver_type <- .match_enum(solver_type,
                              c("TLARS", "TLASSO", "TENET", "TSTEPWISE", "TSTAGEWISE", "TOMP", "TGP", "TACGP", "TMP",
@@ -295,6 +297,8 @@ trex_control <- function(tFDR = 0.1,
       paste0("a list of ", kind, "(), which belongs to ", sub("_control$", "_selector", kind), "()")
     }
     way <- ""
+  } else if (is.list(value) && length(value) == 0L) {
+    got <- "an empty list"
   } else if (is.atomic(value) && length(value) == 1L) {
     got <- format(value)
   } else {

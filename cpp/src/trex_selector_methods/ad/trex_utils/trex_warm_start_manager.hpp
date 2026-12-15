@@ -158,6 +158,16 @@ public:
     }
 
     /**
+     * @brief Size the slots for K random experiments. The selector calls it once K has passed its checks,
+     *        so a refused K allocates nothing.
+     * @param K Number of random experiments.
+     */
+    void allocate(std::size_t K) {
+        K_ = K;
+        invalidate();
+    }
+
+    /**
      * @brief Invalidates all current solvers.
      * @details Called when dummy matrices change (e.g., new L-loop iteration).
      * Discards in-memory states (and their co-retained dummy buffers) and

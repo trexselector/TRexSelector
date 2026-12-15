@@ -45,6 +45,17 @@ TRexBiobankScreeningControl with_seed_and_output(TRexBiobankScreeningControl con
     return control;
 }
 
+// The lines of the result of one phenotype, in a run on one phenotype and in a run over a response matrix
+void print_phenotype_result(const TRexBiobankScreeningResult& res)
+{
+    TREX_INFO( " Method: " << res.method_used );
+    TREX_INFO( " Selected: " << res.selected_indices.size() );
+    TREX_INFO( " Est. FDR: " << std::fixed << std::setprecision(4) << res.estimated_FDR );
+    TREX_INFO( "  alpha_hat (ordinary): " << std::fixed << std::setprecision(4) << res.estimated_FDR_ordinary );
+    TREX_INFO( "  alpha_hat_C (bootstrap): " << std::fixed << std::setprecision(4)
+              << res.estimated_FDR_bootstrap << "\n" );
+}
+
 } // namespace
 
 
@@ -222,7 +233,11 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::screen_phenotype() {
     }
 
     begin_run();
-    return screen_single_phenotype(y_, 0);
+    TRexBiobankScreeningResult result = screen_single_phenotype(y_, 0);
+    if (verbose_) {
+        print_phenotype_result(result);
+    }
+    return result;
 }
 
 
@@ -269,15 +284,7 @@ std::vector<TRexBiobankScreeningResult> TRexBiobankScreeningSelector::screen_phe
         results.push_back(screen_single_phenotype(y_col, pheno_idx));
 
         if (verbose_) {
-            const auto& res = results.back();
-            TREX_INFO( " Method: " << res.method_used );
-            TREX_INFO( " Selected: " << res.selected_indices.size() );
-            TREX_INFO( " Est. FDR: " << std::fixed << std::setprecision(4)
-                      << res.estimated_FDR );
-            TREX_INFO( "  alpha_hat (ordinary): " << std::fixed << std::setprecision(4)
-                      << res.estimated_FDR_ordinary );
-            TREX_INFO( "  alpha_hat_C (bootstrap): " << std::fixed << std::setprecision(4)
-                      << res.estimated_FDR_bootstrap << "\n" );
+            print_phenotype_result(results.back());
         }
     }
 
