@@ -161,7 +161,8 @@
   the screening estimates the FDR and aims at no target.
 * The progress lines of `verbose` stand on their own lines. The empty line behind every line of the selectors
   and of the biobank screening is gone, as is the one behind a line of the clustering and of a verbose
-  T-solver, and the empty line behind the end of a phase stays. The lines are ASCII: the biobank screening
+  T-solver, and the empty line behind the end of a phase stays. The header block of a verbose T-solver keeps
+  its separator. The lines are ASCII: the biobank screening
   writes its estimates as `alpha_hat` and `alpha_hat_C`, each with four digits, and T-Rex+Screening with a
   dependency-aware method writes `kappa` and `rho`. The line of the estimated FDR no longer leaves four fixed
   digits on the console stream for the output that follows. A line from inside a parallel region waits until

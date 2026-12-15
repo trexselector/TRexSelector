@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -72,6 +73,7 @@ inline bool available_bytes(const std::filesystem::path& path, std::uintmax_t& a
 /** @brief Byte count in GiB with two decimals, e.g. "1898.68". */
 inline std::string format_gib(std::uintmax_t bytes) {
     std::ostringstream out;
+    out.imbue(std::locale::classic());
     out << std::fixed << std::setprecision(2)
         << static_cast<double>(bytes) / (1024.0 * 1024.0 * 1024.0);
     return out.str();
@@ -97,6 +99,7 @@ inline void require_free_space(const std::filesystem::path& path, std::uintmax_t
     if (!available_bytes(path, available) || available >= required_bytes) return;
 
     std::ostringstream msg;
+    msg.imbue(std::locale::classic());
     msg << what << " needs up to " << format_gib(required_bytes)
         << " GiB of disk space in '" << existing_directory(path).string()
         << "', but only " << format_gib(available) << " GiB are free. A write into a "

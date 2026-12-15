@@ -15,6 +15,7 @@
 #include <iomanip>
 #include <memory>
 #include <random>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -1199,6 +1200,7 @@ void TRexGVSSelector::prepare_dummies_for_L_step(LStepContext& ctx)
 
     if (verbose_) {
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         oss << "GVS L = " << std::setw(2) << LL
             << " | num_dummies = " << ctx.num_dummies;
         print_progress(oss.str());
@@ -1233,6 +1235,7 @@ void TRexGVSSelector::on_select_begin() {
     }
     if (verbose_) {
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         oss << "GVS: lambda2 (LARS units) = " << lambda2_;
         print_progress(oss.str());
     }

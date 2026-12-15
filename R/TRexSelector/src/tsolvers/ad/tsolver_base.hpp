@@ -16,6 +16,7 @@
 #include <fstream>
 #include <optional>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -1126,6 +1127,7 @@ protected:
     template<typename... Args>
     std::string concat_msg(Args&&... args) const {
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         (oss << ... << args);
         return oss.str();
     }
@@ -1190,6 +1192,7 @@ protected:
      */
     std::mt19937 read_rng_state(const std::string& text) const {
         std::istringstream in(text);
+        in.imbue(std::locale::classic());
         std::mt19937 rng;
         bool read = false;
         try {
@@ -1234,6 +1237,7 @@ protected:
         // std::mt19937 streams its full state as text; round-trip through a
         // string so tie-breaking stays reproducible across save/resume.
         std::ostringstream rng_out;
+        rng_out.imbue(std::locale::classic());
         rng_out << rng_;
         std::string rng_state = rng_out.str();
 

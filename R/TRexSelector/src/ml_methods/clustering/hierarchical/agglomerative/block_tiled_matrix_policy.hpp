@@ -30,6 +30,7 @@
 #include <stdexcept>
 #include <string>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 #include <iostream>
 #include <filesystem>
@@ -73,6 +74,7 @@ namespace detail {
         if (physical_bytes == 0 || needed_bytes <= physical_bytes) return;
         constexpr double GiB = 1024.0 * 1024.0 * 1024.0;
         std::ostringstream msg;
+        msg.imbue(std::locale::classic());
         msg << std::fixed << std::setprecision(2)
             << "agglomerative_cluster: the distance matrix needs "
             << static_cast<double>(needed_bytes) / GiB << " GiB of RAM, but the machine has "

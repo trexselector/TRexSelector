@@ -15,6 +15,7 @@
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <locale>
 #include <sstream>
 #include <string>
 
@@ -1117,6 +1118,7 @@ void TRexSelector::run_lloop_calibration(
 
         if (verbose_) {
             std::ostringstream oss;
+            oss.imbue(std::locale::classic());
             oss << "Appended dummies: " << num_dummies_
                 << " | FDP_hat(T = 1) = "
                 << FDP_hat(static_cast<Eigen::Index>(opt_point_));
@@ -1460,6 +1462,7 @@ void TRexSelector::run_tloop(
         // Diagnostic output
         if (verbose_) {
             std::ostringstream oss;
+            oss.imbue(std::locale::classic());
             oss << "T = " << std::setw(3) << T_stop_
                 << " | v* = " << v_star
                 << ", R = " << num_selected

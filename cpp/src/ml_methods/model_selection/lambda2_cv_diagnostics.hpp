@@ -32,6 +32,7 @@
 #define TREX_ML_METHODS_MODEL_SELECTION_LAMBDA2_CV_DIAGNOSTICS_HPP
 
 // std includes
+#include <locale>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -160,6 +161,7 @@ inline std::string boundary_pick_message(const Lambda2CVDiagnostics& d,
     if (!d.boundary_pick) { return {}; }
 
     std::ostringstream os;
+    os.imbue(std::locale::classic());
     os << class_tag << ": " << method
        << " returned lambda2 = " << lambda2 << " as a BOUNDARY pick";
     if (d.at_grid_edge) {

@@ -30,6 +30,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <locale>
 #include <map>
 #include <memory>
 #include <random>
@@ -88,6 +89,46 @@ protected:
 };
 
 // ========================================================================================
+
+/** @brief Under a global locale with digit grouping a text prints its numbers without separators, and save()
+ *  writes a random state that a solver loads under the classic locale. Before, the text read "Got: 9,999" and
+ *  the state carried the separators of the locale, so the file did not load elsewhere. */
+TEST_F(TSolverSerializationTest, TextsAndFilesIgnoreTheGlobalLocale) {
+    struct Grouping : std::numpunct<char> {
+        char do_thousands_sep() const override { return ','; }
+        std::string do_grouping() const override { return "\3"; }
+    };
+    struct RestoreLocale {
+        std::locale saved;
+        ~RestoreLocale() { std::locale::global(saved); }
+    } restore{std::locale()};
+
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
+    Eigen::Map<Eigen::MatrixXd> D_map(D.data(), D.rows(), D.cols());
+    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    ::trex::tsolvers::ad::TSolverOptions options;
+    options.normalize = false;
+    options.intercept = false;
+    options.tie_seed = 7;
+
+    std::locale::global(std::locale(std::locale::classic(), new Grouping));
+    TSolverLARS solver(X_map, D_map, y_map, options);
+    solver.execute_step(3, true);
+    try {
+        solver.get_beta(9999);
+        ADD_FAILURE() << "a step beyond the path was taken";
+    } catch (const std::exception& error) {
+        EXPECT_NE(std::string(error.what()).find("Got: 9999"), std::string::npos) << error.what();
+    }
+    const std::string file = ::testing::TempDir() + "temp_tlars_locale.bin";
+    solver.save(file);
+
+    std::locale::global(std::locale::classic());
+    TSolverLARS loaded = TSolverLARS::load(file, X_map, D_map);
+    EXPECT_EQ(loaded.get_num_steps(), solver.get_num_steps());
+    EXPECT_TRUE(loaded.get_beta().isApprox(solver.get_beta()));
+    fs::remove(file);
+}
 
 /** @brief Verify resuming essentially replicates a continuous run */
 TEST_F(TSolverSerializationTest, ExpectResumePathMatchesContinuousPath) {

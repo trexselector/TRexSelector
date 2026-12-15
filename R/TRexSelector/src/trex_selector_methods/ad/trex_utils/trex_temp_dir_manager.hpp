@@ -18,6 +18,7 @@
 #include <random>
 #include <system_error>
 #include <stdexcept>
+#include <locale>
 #include <sstream>
 #include <iostream>
 
@@ -94,6 +95,7 @@ public:
         std::error_code ec;
         for (int i = 0; i < max_retries; ++i) {
             std::stringstream hex_str;
+            hex_str.imbue(std::locale::classic());
             hex_str << std::hex << dis(gen);
             fs::path candidate = temp_base / (prefix + hex_str.str());
 

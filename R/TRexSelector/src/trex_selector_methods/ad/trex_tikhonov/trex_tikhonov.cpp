@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <random>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -397,6 +398,7 @@ void TRexTikhonovSelector::on_select_begin() {
     }
     if (verbose_) {
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         oss << "Tikhonov: lambda2 = " << lambda2_;
         print_progress(oss.str());
     }
@@ -747,6 +749,7 @@ double TRexTikhonovSelector::run_lambda2_pilot() {
 
     if (verbose_) {
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         oss << "Tikhonov: lambda2 pilot (K " << K_pilot << ", T " << T_pilot
             << ", L_0 " << L_0 << ") counts:";
         for (std::size_t g = 0; g < G; ++g) {

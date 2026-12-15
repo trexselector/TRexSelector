@@ -8,6 +8,35 @@ gives the three packages one set of names, C++ first. C++ users have to rename, 
 every name that changed, with a script that rewrites the old names in user code. The version files read C++
 1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
 
+### 2026-12-15
+
+#### Fix: The texts and the saved files of the library ignore the global locale
+
+- Point G16 of notes/research/harmony_audit/OPEN_POINTS.md, the first of the minor points (his word of
+  2026-12-14: the minor points as the last work of the day).
+- A probe under a global C++ locale with digit grouping (step_minors/probe_g16_locale.out): a text read
+  "TLARS: get_beta(): step must be in [0, 2]. Got: 9,999", and `save()` of a T-solver wrote its random state
+  with 1,732 separators. The file did not load under the classic locale, and the refusal blamed another
+  standard library. TREX_INFO and `number()` used the classic locale already, while `concat_msg()` and 17
+  other string streams of the library did not.
+- Every string stream of the library that builds a text or a file content uses the classic locale now, the
+  stream that reads the random state back included (18 streams in 9 files). `std::to_string` of a whole
+  number groups no digits, and the real numbers of the texts go through `number()` since step 6.
+- Texts of the point: R NEWS says that the header block of a verbose T-solver keeps its separator. The entry
+  of 71ed2167 below names the trait by its old name `is_control_of_a_derived_selector_v`, which is
+  `is_derived_control_v` today. The old entry stays as it was written.
+- Test: `TSolverSerializationTest.TextsAndFilesIgnoreTheGlobalLocale` saves a solver under a grouping locale
+  and loads it under the classic one, and checks the text "Got: 9999".
+- Round ax on the working tree of the two commits (2026-12-15, 09:53 to 10:48, build_2026-12-15b, logs in
+  notes/tools/platform/logs_round_ax_worktree_21591a91_2026-12-15), green on all eight steps: C++ 903 of 903
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 4,844 on macOS and
+  4,829 on Ubuntu without a failure, pytest 1,426 on macOS, Ubuntu and the five manylinux wheels, R CMD
+  check Status OK on macOS, R-devel --as-cran with its two NOTEs of the container, Doxygen and Sphinx
+  without a warning, the objects of the R package under clang 14 with libc++ and under MinGW-w64, and the
+  stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three builds. Round av was cut by a
+  restart of the session and round aw by an update of the machine (Homebrew llvm 23.1.7_1, Python 3.14.11),
+  neither by a failure of the tree.
+
 ### 2026-12-14
 
 #### Fix: A VD run keeps to its ceiling of realized dummies, and SD says what its default step does

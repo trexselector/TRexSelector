@@ -16,6 +16,7 @@
 
 // std includes
 #include <cmath>
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 
@@ -125,6 +126,7 @@ Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
 
     if (bad_col >= 0) {
         std::ostringstream msg;
+        msg.imbue(std::locale::classic());
         msg << owner << ": X(" << bad_row << ", " << bad_col
             << ") is not finite (NaN or Inf; 0-based indices). T-Rex needs a "
                "finite design matrix: clean or impute column " << bad_col
@@ -133,6 +135,7 @@ Eigen::Index validate_X(const Eigen::Ref<const Eigen::MatrixXd>& X,
     }
     if (dead_col >= 0) {
         std::ostringstream msg;
+        msg.imbue(std::locale::classic());
         if (mode == ScalingMode::NONE) {
             msg << owner << ": column " << dead_col
                 << " (0-based) of X has L2 norm " << dead_norm << " < eps " << eps
@@ -303,6 +306,7 @@ void center_y(Eigen::VectorXd& y, NormalizationParams& params, ScalingMode mode)
     const Eigen::Index row = first_non_finite(y);
     if (row >= 0) {
         std::ostringstream msg;
+        msg.imbue(std::locale::classic());
         msg << kOwner << ": y(" << row << ") is not finite (NaN or Inf; 0-based index).";
         throw std::invalid_argument(msg.str());
     }
@@ -325,6 +329,7 @@ NormalizedDesign normalize_design(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                   ScalingMode scaling_mode, double eps, int n_threads) {
     if (X.rows() != y.size()) {
         std::ostringstream msg;
+        msg.imbue(std::locale::classic());
         msg << "normalize_design: y must have one entry per row of X. Got: " << y.size() << " entries and "
             << X.rows() << " rows.";
         throw std::invalid_argument(msg.str());
