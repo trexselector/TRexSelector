@@ -5,9 +5,9 @@
 ## What the library does
 
 The Terminating-Random Experiments (T-Rex) selector is a variable selection method that aims to control
-the FDR at a target level set by the user, while keeping the selection power high, as measured by the true
-positive rate (TPR) \cite machkour2025trex. It applies to low- and high-dimensional designs but is tailored
-for the latter.
+the false discovery rate (FDR) at a target level set by the user, while keeping the selection power high, as
+measured by the true positive rate (TPR) \cite machkour2025trex. It applies to low- and high-dimensional
+designs but is tailored for the latter.
 
 Its inputs are a design matrix \f$\boldsymbol{X}\f$ with \f$n\f$ observations of \f$p\f$ variables, a
 response vector \f$\boldsymbol{y}\f$ of length \f$n\f$ and the target FDR. The selector runs \f$K\f$

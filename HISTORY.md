@@ -54,6 +54,22 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-16
 
+#### Fix: Page 1 writes out the FDR again, and an R source file ends with a newline
+
+- The first sentence of page 1 writes out "the false discovery rate (FDR)" again on the three surfaces, as it
+  writes out the true positive rate (TPR), so the page reads on its own (Fabian's word, 2026-12-16). The audit
+  had shortened it, because the landing pages write it out.
+- R/TRexSelector/src/rcpp_trex_biobank_screening.cpp ends with a newline. `R CMD build` added it to the
+  tarball, so the repository and the tarball now agree.
+- Round be on the working tree of the commit (2026-12-16, 20:36 to 21:38, build_2026-12-16b, logs in
+  notes/tools/platform/logs_round_be_worktree_f4424a5f_2026-12-16), green on all eight steps: C++ 920 of 920 on
+  macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,048 on macOS and 5,033
+  on Ubuntu without a failure or a warning, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three
+  builds.
+
 #### Fix: The guides run as shown on the three surfaces, and the texts of the library follow the code
 
 - Five agents audited the three guides for correctness, readability, functionality, parity and style, with 122

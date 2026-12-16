@@ -17,9 +17,9 @@ trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 ## What the package does
 
 The Terminating-Random Experiments (T-Rex) selector is a variable selection method that aims to control
-the FDR at a target level set by the user, while keeping the selection power high, as measured by the true
-positive rate (TPR) {cite}`machkour2025trex`. It applies to low- and high-dimensional designs but is tailored
-for the latter.
+the false discovery rate (FDR) at a target level set by the user, while keeping the selection power high, as
+measured by the true positive rate (TPR) {cite}`machkour2025trex`. It applies to low- and high-dimensional
+designs but is tailored for the latter.
 
 Its inputs are a design matrix $\boldsymbol{X}$ with $n$ observations of $p$ variables, a response
 vector $\boldsymbol{y}$ of length $n$ and the target FDR. The selector runs $K$ random experiments in
