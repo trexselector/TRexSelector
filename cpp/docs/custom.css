@@ -7,8 +7,9 @@ html {
     --fragment-background: #f6f8fa;
     --fragment-foreground: #24292f;
     --fragment-lineheight: 1.45;
-    --code-background: #eef3f2;
-    --code-foreground: #24292f;
+    --code-background: #f6f8fa;   /* inline code in the colours of the R vignettes */
+    --code-foreground: #24292e;
+    --trex-code-border: #d0d7de;
     --side-nav-background: #fbfcfc;
     --page-font-size: 16px;
     --content-maxwidth: calc(50 * var(--page-font-size));   /* the text column of all three guides */
@@ -22,6 +23,7 @@ html {
     }
 }
 
+/* The dark palette: on "auto" from the system, on "dark" from the theme button (pages_nav.js). */
 @media (prefers-color-scheme: dark) {
     html:not(.light-mode) {
         --primary-color: #6BB2AD;
@@ -29,9 +31,54 @@ html {
         --primary-light-color: #336C68;
         --fragment-background: #161b22;
         --fragment-foreground: #d0d7de;
-        --code-background: #1f2a29;
-        --code-foreground: #d0d7de;
+        --code-background: #262c36;
+        --code-foreground: #e6edf3;
+        --trex-code-border: #3d444d;
     }
+}
+
+html.dark-mode {
+    --primary-color: #6BB2AD;
+    --primary-dark-color: #8cc8c4;
+    --primary-light-color: #336C68;
+    --fragment-background: #161b22;
+    --fragment-foreground: #d0d7de;
+    --code-background: #262c36;
+    --code-foreground: #e6edf3;
+    --trex-code-border: #3d444d;
+}
+
+/* Inline code as the R vignettes draw it: a bordered chip in the colours of the theme. */
+code, span.tt {
+    border-color: var(--trex-code-border);
+}
+
+/* Frames of the code boxes and the tables, a step stronger than the separators of the theme. */
+html {
+    --trex-frame-color: #c3cbd3;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not(.light-mode) {
+        --trex-frame-color: #4a525b;
+    }
+}
+
+html.dark-mode {
+    --trex-frame-color: #4a525b;
+}
+
+div.fragment, pre.fragment {
+    border-color: var(--trex-frame-color);
+}
+
+table.markdownTable tbody, table.doxtable tbody, table.fieldtable tbody {
+    box-shadow: 0 0 0 1px var(--trex-frame-color);
+}
+
+table.markdownTable td, table.markdownTable th, table.doxtable td, table.doxtable th,
+table.fieldtable td, table.fieldtable th {
+    border-color: var(--trex-frame-color);
 }
 
 /* Captured program output under a code snippet. */
@@ -154,11 +201,59 @@ html {
         color: #6BB2AD;
         font-weight: bold;
     }
+
+    .trex-theme:hover {
+        color: #fff;
+    }
 }
 
+/* The theme button at the right end of the top bar: the icon of the current choice. */
+.trex-theme {
+    margin-left: 14px;
+    padding: 2px;
+    border: none;
+    background: none;
+    color: #bdc3c7;
+    cursor: pointer;
+    line-height: 0;
+}
+
+.trex-theme svg {
+    display: none;
+    width: 18px;
+    height: 18px;
+}
+
+html[data-theme-choice="auto"] .trex-theme .auto,
+html[data-theme-choice="light"] .trex-theme .light,
+html[data-theme-choice="dark"] .trex-theme .dark {
+    display: inline;
+}
+
+/* Narrow windows keep doxygen-awesome's own header: of the top bar only the theme button stays, as a
+   round button at the bottom right of the window. */
 @media screen and (max-width: 767px) {
     .trex-topbar {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 100;
+    }
+
+    .trex-topbar .brand,
+    .trex-topbar .sub,
+    .trex-topbar .where {
         display: none;
+    }
+
+    .trex-topbar .trex-theme {
+        margin-left: 0;
+        padding: 9px;
+        border: 1px solid var(--separator-color);
+        border-radius: 50%;
+        background: var(--page-background-color);
+        color: var(--page-foreground-color);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
     }
 }
 
@@ -169,7 +264,7 @@ html {
 
 /* The tree as the R and Python guides have it (pages_nav.js sets the classes): the page entries carry
    short titles, their section entries stay hidden, and a rule separates the pages from the look-ups
-   that start with the bibliography. */
+   that start with the Deprecated List or the bibliography. */
 #nav-tree li.trex-page > ul.children_ul {
     display: none !important;
 }

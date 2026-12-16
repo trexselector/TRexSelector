@@ -7,21 +7,43 @@
     width: 50em;
   }
 }
+/* Tables with lines in the frame colour of the code cells, which reads in both themes, and a line above
+   and below the table as the R vignettes draw it. */
 article table.docutils {
   margin: 1em auto;
   border-collapse: collapse;
   font-size: 0.95em;
+  border-top: 1px solid var(--mystnb-source-border-color);
+  border-bottom: 1px solid var(--mystnb-source-border-color);
 }
 article table.docutils th,
 article table.docutils td {
   padding: 5px 8px;
-  border-bottom: 1px solid var(--color-background-border);
+  border-bottom: 1px solid var(--mystnb-source-border-color);
 }
 article table.docutils thead {
   border-bottom: 2px solid var(--color-brand-primary);
 }
 .cell_output pre {
   border-left: 3px solid var(--color-brand-primary);
+}
+
+/* A code block that the build does not run (shell commands, code not executed) takes the frame of the
+   executed cells, so every code box of the guide looks alike. */
+article div[class^="highlight-"]:not(.cell *) {
+  border: var(--mystnb-source-border-width) var(--mystnb-source-border-color) solid;
+  border-left-color: var(--mystnb-source-margin-color);
+  border-left-width: medium;
+  border-radius: var(--mystnb-source-border-radius);
+  margin: 1em 0;
+}
+
+/* Inline code as the R vignettes draw it: a bordered chip at 87% of the text, the colours per theme
+   from conf.py. */
+p > code.literal, li > code.literal, td > code.literal {
+  border-color: var(--trex-inline-code-border);
+  color: var(--trex-inline-code-foreground);
+  font-size: 87%;
 }
 
 /* The current page as the C++ guide marks it: teal, bold, a bar at the left, no background. */

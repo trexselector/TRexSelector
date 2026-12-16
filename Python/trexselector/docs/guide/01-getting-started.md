@@ -17,9 +17,9 @@ trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 ## What the package does
 
 The Terminating-Random Experiments (T-Rex) selector is a variable selection method that aims to control
-the false discovery rate (FDR) at a target level set by the user, while keeping the selection power
-high, as measured by the true positive rate (TPR) {cite}`machkour2025trex`. It applies to low- and
-high-dimensional designs but is tailored for the latter.
+the FDR at a target level set by the user, while keeping the selection power high, as measured by the true
+positive rate (TPR) {cite}`machkour2025trex`. It applies to low- and high-dimensional designs but is tailored
+for the latter.
 
 Its inputs are a design matrix $\boldsymbol{X}$ with $n$ observations of $p$ variables, a response
 vector $\boldsymbol{y}$ of length $n$ and the target FDR. The selector runs $K$ random experiments in
@@ -40,8 +40,8 @@ The library currently supports only the linear model with a response vector and 
 
 The Python package is the Python interface to the TRexSelector C++ library. The same library drives
 the R package and the C++ software development kit, so the three surfaces select the same variables
-on the same data. Since version 1.0.0 it replaces the pure-Python implementation of the 0.6.x releases
-under the same package name [[version 0.6.18](https://pypi.org/project/trexselector/0.6.18/)].
+on the same data. Since version 1.0.0 the package replaces the pure-Python implementation of the 0.6.x
+versions under the same package name [[version 0.6.18](https://pypi.org/project/trexselector/0.6.18/)].
 
 The package has six groups of tools.
 
@@ -96,20 +96,33 @@ The Python package builds on NumPy {cite}`harris2020numpy` for its arrays, on Sc
 bindings. pip installs NumPy and SciPy together with the package, and pybind11 is needed only for a
 build from source.
 
+The package and the C++ library it is built from carry versions of their own. `trexselector.__version__`
+names the version of the package and `trexselector.utils.library_version()` that of the library, and a bug
+report names both.
+
+```{code-cell} python
+import trexselector as tsn
+from trexselector.utils import library_version
+
+print(tsn.__version__)
+print(library_version())
+```
+
 ## Coming from 1.0.3
 
 The names of the package changed in this release, so that C++, R and Python share one set of names.
 The file [MIGRATION.md](https://github.com/trexselector/TRexSelector/blob/main/MIGRATION.md) of the
 repository lists every old and new name. Every old name stays for one release. Its use raises a
-`FutureWarning` that names the new name, and then it does what the new name does. The nested controls
-changed at once, and their old use raises an error that names what to use. The selectors take their data
-and one control, which holds the target `tFDR`, the `seed` and the output `verbose`. The calls of 1.0.3,
-with these as arguments, run for one release with a `FutureWarning` for each of them.
+`FutureWarning` that names the new name, and then it does what the new name does. The nested controls and
+the second control argument of the derived selectors left at once, and their use raises an error that names
+what to use. The selectors take their data and one control, which holds the target `tFDR`, the `seed` and the
+output `verbose`. The calls of 1.0.3, with these as arguments, run for one release with a `FutureWarning` for
+each of them.
 
 ## A first run of the T-Rex selector
 
 A small Gaussian data set with $n = 50$ observations, $p = 100$ variables and three active variables,
-drawn with a fixed seed:
+drawn with a fixed seed. Indices are 0-based.
 
 ```{code-cell} python
 import numpy as np
@@ -128,8 +141,9 @@ true_support
 The selectors are classes. Construct one, run it with `select()` and read the results from its
 attributes. The control object holds the target FDR level `tFDR`, the `seed` and the output `verbose` with
 the other settings. A fixed `seed` makes the dummy draws reproducible. The default `seed = -1` draws them from
-the hardware entropy source, so every run draws new dummies. The section
-[Seeding the selector](03-trex-selector.md#seeding-the-selector) on page 3 covers the seeds of a Monte Carlo study.
+the hardware entropy source, so every run draws new dummies. The first run keeps the default target of 0.1.
+The section [Seeding the selector](03-trex-selector.md#seeding-the-selector) on page 3 covers the seeds of a
+Monte Carlo study.
 
 ```{code-cell} python
 sel = tsn.TRexSelector(X, y, tsn.TRexControl(seed=1234, verbose=False))
@@ -184,14 +198,11 @@ such as T-LASSO with the lasso modification or T-ENET, the elastic net variant. 
 the family of the terminating orthogonal matching pursuit (T-OMP) {cite}`scheidt2026greedy`. The
 terminating adaptive forward stepwise solver (T-AFS) connects both, because its shrinkage parameter moves
 it between forward stepwise selection and the LARS-lasso path. The [T-solvers page](09-tsolvers.md)
-describes all families and the control options of every solver, and every solver also runs on its own.
+describes all families and the control options of every solver, and every solver also runs on its own. The
+run below uses T-LASSO with 10 random experiments instead of the default 20.
 
 ```{code-cell} python
-control = tsn.TRexControl()
-control.solver_type = tsn.TSolverType.TLASSO
-control.K = 10
-control.seed = 1234
-control.verbose = False
+control = tsn.TRexControl(solver_type=tsn.TSolverType.TLASSO, K=10, seed=1234, verbose=False)
 sel2 = tsn.TRexSelector(X, y, control)
 sel2.select()
 sel2.selected_indices

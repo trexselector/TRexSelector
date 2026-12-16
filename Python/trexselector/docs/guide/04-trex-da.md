@@ -16,11 +16,11 @@ trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 
 ## Why dependent variables need a correction
 
-The T-Rex selector aims to control the false discovery rate (FDR) through dummies that behave like the
+The T-Rex selector aims to control the FDR through dummies that behave like the
 null variables along the solution path, and independent dummies do so for independent null variables.
 When the variables are strongly dependent, a null variable correlated with an active one enters the path
 earlier than an independent dummy would. The dummies then no longer mirror the null variables, and the
-estimate of the false discovery proportion (FDP) becomes anti-conservative. The dependency-aware T-Rex
+estimate of the FDP becomes anti-conservative. The dependency-aware T-Rex
 selector (T-Rex+DA) {cite}`machkour2025datrex` accounts for this by estimating the dependency structure
 and deflating the vote within groups of dependent variables. It has been applied to sparse index
 tracking with autoregressive and nearest-neighbor stock dependency models
@@ -50,6 +50,11 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: Absolute correlations of the variables. The AR(1) dependence shows as a band along the
+:      diagonal, and green ticks mark the active variables.
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -66,9 +71,6 @@ ax.set_ylabel("Variable")
 fig.colorbar(im, ax=ax, label="|correlation|")
 plt.show()
 ```
-
-Figure 1: Absolute correlations of the variables. The AR(1) dependence shows as a band along the
-diagonal, and green ticks mark the active variables.
 
 The example runs the plain selector and the dependency-aware selector on the same data with the same
 seed. The control of `TRexDASelector` is `TRexDAControl`, which also holds the settings of
@@ -105,7 +107,7 @@ of the selector as well, such as `da_method_used`.
 ```{code-cell} python
 print(da_result.da_method_used)
 print(round(da_result.rho_thresh, 4))
-print(np.round(da_result.rho_grid.ravel(), 3))
+print(np.array2string(da_result.rho_grid.ravel(), precision=3, floatmode="fixed"))
 ```
 
 ## The dependency methods
@@ -239,20 +241,21 @@ Without the band the greedy solvers can exceed the target FDR at a high correlat
 study with the method `AR1` on AR(1) designs with a correlation of 0.9 (1,000 runs per setting, target
 FDR 0.2) each of the seven greedy solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to
 0.17 with it, at a true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held
-without the band as well, which then cost 0.03 to 0.05 of the true positive rate there.
+without the band as well, and there the band cost 0.03 to 0.05 of the true positive rate at 0.8 and at
+most 0.01 at 0.7 and below.
 
 The study shows the control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs
 per setting), with an FDR of up to 0.23 for the path solver `TLARS` and of up to 0.30 for `TOMP` with the
 band.
 
 ```{code-cell} python
-bt_control = tsn.TRexDAControl()
-bt_control.solver_type = tsn.TSolverType.TOMP
-bt_control.K = 10
-bt_control.da_method = tsn.DAMethod.BT
-bt_control.seed = 7
-bt_control.verbose = False
-greedy = tsn.TRexDASelector(X, y, bt_control)
+greedy_control = tsn.TRexDAControl()
+greedy_control.solver_type = tsn.TSolverType.TOMP
+greedy_control.K = 10
+greedy_control.da_method = tsn.DAMethod.BT
+greedy_control.seed = 7
+greedy_control.verbose = False
+greedy = tsn.TRexDASelector(X, y, greedy_control)
 greedy.select()
 greedy.selected_indices
 ```

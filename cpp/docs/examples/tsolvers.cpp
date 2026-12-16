@@ -2,9 +2,10 @@
 // //! [name] markers appear in the page, with the output they print next to them.
 #include "doc_output.hpp"
 
+#include <fstream>   // the data of the figure, written outside the regions of the page
+
 //! [includes]
 #include <filesystem>
-#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -41,21 +42,23 @@ void run_reader(const char* name, Args&... args) {
     std::cout << std::left << std::setw(11) << name << std::setw(6) << solver.get_num_steps();
     print_indices(" ", solver.get_active_predictor_indices());
 }
+//! [helpers]
 
-// Writes a snapshot of a path for the figure of the page: the dense coefficients, one row per
-// step with the all-zero start first, and the code of the variable that enters at each step.
-void write_snapshot(const lars::TSolverLARS& solver, const std::string& tag) {
-    const Eigen::MatrixXd path = solver.get_beta_path().dense();   // (p + L) x (steps + 1)
+// Writes a snapshot of a path for the figure of the documentation build: the dense coefficients,
+// one row per step with the all-zero start first, and the code of the variable that enters at
+// each step of the snapshot.
+void write_snapshot(const trex::tsolvers::ad::SparseBetaPath& path,
+                    const std::vector<std::vector<int>>& actions, const std::string& tag) {
+    const Eigen::MatrixXd dense = path.dense();   // (p + L) x (steps + 1)
     const std::string base = std::string(DOC_OUTPUT_DIR) + "/tsolvers.figure_" + tag;
     std::ofstream csv(base + ".csv");
-    for (Eigen::Index s = 0; s < path.cols(); ++s) {
-        for (Eigen::Index j = 0; j < path.rows(); ++j) csv << (j ? "," : "") << path(j, s);
+    for (Eigen::Index s = 0; s < dense.cols(); ++s) {
+        for (Eigen::Index j = 0; j < dense.rows(); ++j) csv << (j ? "," : "") << dense(j, s);
         csv << '\n';
     }
-    std::ofstream actions(base + ".actions.txt");
-    for (const auto& step : solver.get_actions()) actions << step.front() << '\n';
+    std::ofstream codes(base + ".actions.txt");
+    for (std::size_t s = 0; s + 1 < path.steps.size(); ++s) codes << actions[s].front() << '\n';
 }
-//! [helpers]
 
 int main() {
     DocSections doc("tsolvers", DOC_OUTPUT_DIR);
@@ -106,7 +109,7 @@ int main() {
     doc.begin("beta");
     //! [beta]
     const auto path = solver.get_beta_path();
-    std::cout << "beta path: " << path.steps.size() << " steps of "
+    std::cout << "beta path: " << path.steps.size() << " entries (the all-zero start and one per step) of "
               << path.p_total << " coefficients\n";
     const Eigen::VectorXd beta_hat = solver.get_beta();   // the last step
     std::cout << std::fixed << std::setprecision(3) << "beta on the support:";
@@ -116,7 +119,7 @@ int main() {
     std::cout << '\n';
 
     const std::vector<double>& lam = solver.get_lambda();   // one value per step
-    const std::size_t k = lam.size();                       // the others start at step zero
+    const std::size_t k = lam.size();   // the other diagnostics start at the all-zero step
     const auto rss = solver.get_rss(), r2 = solver.get_r2(), cp = solver.get_cp();
     const auto dof = solver.get_dof();
     const auto tail = [k](const auto& v, std::size_t s) {
@@ -134,16 +137,21 @@ int main() {
     //! [figure]
     lars::TSolverLARS s(X_map, D_map, y_map);
     s.execute_step(/*T_stop=*/1);
-    write_snapshot(s, "T1");
+    const auto first = s.get_beta_path();    // the snapshot at T_stop = 1
     s.execute_step(/*T_stop=*/3);
-    write_snapshot(s, "T3");
+    const auto second = s.get_beta_path();   // the path continued to T_stop = 3
     s.restore(X_map, D_map, y_map);
+    std::cout << "steps of the snapshot: " << first.steps.size() - 1
+              << ", after the continuation: " << second.steps.size() - 1 << '\n';
+    //! [figure]
+
+    // The two snapshots and the data of the page for the figure of the documentation build
+    write_snapshot(first, s.get_actions(), "T1");
+    write_snapshot(second, s.get_actions(), "T3");
     std::ofstream meta(std::string(DOC_OUTPUT_DIR) + "/tsolvers.figure.meta.txt");
     meta << "p " << p << "\ntrue_support";
     for (std::size_t j : true_support) meta << ' ' << j;
     meta << '\n';
-    std::cout << "snapshots written, " << s.get_num_steps() << " steps after the continuation\n";
-    //! [figure]
 
     doc.begin("options");
     //! [options]
@@ -222,9 +230,9 @@ int main() {
     lars::TSolverLARS b = lars::TSolverLARS::load(state_file, X_map, D_map);
     std::cout << "steps after load: " << b.get_num_steps() << '\n';
     b.execute_step(4);
-    lars::TSolverLARS c(X_map, D_map, yc_map, reader_opts);
-    c.execute_step(4);
-    std::cout << std::boolalpha << "same actives: " << (b.get_actives() == c.get_actives())
+    lars::TSolverLARS fresh(X_map, D_map, yc_map, reader_opts);
+    fresh.execute_step(4);
+    std::cout << std::boolalpha << "same actives: " << (b.get_actives() == fresh.get_actives())
               << '\n';
     //! [save-load]
 

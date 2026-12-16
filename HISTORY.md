@@ -52,6 +52,34 @@ and the block below lists what changes for code of the earlier versions. The ver
   screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
   the library are R warnings, so `options(warn = 2)` turns them into errors.
 
+### 2026-12-16
+
+#### Fix: The guides run as shown on the three surfaces, and the texts of the library follow the code
+
+- Five agents audited the three guides for correctness, readability, functionality, parity and style, with 122
+  findings, all of them fixed by Fabian's word (records in notes/research/guide_audit_2026-12-16). Every code
+  block of a page is self-contained or builds on the blocks above it: the R pages load the package in a visible
+  chunk, and the C++ snippets compile without the build macro of the guide, with their helpers shown.
+- Fixed in the texts: the ridge formula and its citation of Python page 10, the claim of Python page 13 that a
+  wheel threads out of the box, the `NULL` that R page 6 printed for two sizes, second expansions of
+  abbreviations, "mapped" alone, claims the code or the data do not support, and the UK Biobank marker of
+  Figure 1 of page 2, which now sits at the count of its text.
+- From the walk of the day: page 13 in shorter paragraphs with the `parLapply()` and fork examples, the version
+  block at the end of "Installation" on page 1, inline code, code boxes and tables that read in both themes, a
+  theme button on the R and C++ guides, the C++ header with its version again (`build_docs.sh` reads
+  version.hpp and empties the output folder first), and the R search index with every heading.
+- The texts of the library: "Mallows' Cp" in C++, in the Python binding and its stubs, and the header of the
+  elastic-net CV no longer says that glmnet does without the strong rule. A call of 2.0.3 that passes a control
+  of today in the place of a value stops with the order of 2.0.3 and the function to use, with a test.
+- Round bd on the working tree of the commit (2026-12-16, 12:09 to 13:06, build_2026-12-16a, logs in
+  notes/tools/platform/logs_round_bd_worktree_c73da1bc_2026-12-16), green on all eight steps: C++ 920 of 920 on
+  macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,048 on macOS and 5,033
+  on Ubuntu without a failure or a warning, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three
+  builds.
+
 ### 2026-12-15
 
 #### The release files carry R 2.1.0, C++ 1.1.0 and Python 1.1.0

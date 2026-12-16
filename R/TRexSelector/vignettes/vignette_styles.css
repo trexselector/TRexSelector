@@ -171,8 +171,10 @@ code {
   font-family: Consolas, Monaco, 'Courier New', monospace;
   font-size: 87%;
 }
+/* Inline code with a border, as the Python and C++ guides draw it. */
 p > code, li > code, td > code {
   padding: 2px 4px;
+  border: 1px solid #d0d7de;
 }
 
 div.figure {
@@ -288,6 +290,30 @@ body {
     margin-left: auto;
     color: #6BB2AD;
     font-weight: bold;
+  }
+
+/* The theme button at the right end of the top bar: the icon of the current choice. */
+.trex-theme {
+  margin-left: 14px;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: #bdc3c7;
+  cursor: pointer;
+  line-height: 0;
+}
+  .trex-theme:hover {
+    color: #fff;
+  }
+  .trex-theme svg {
+    display: none;
+    width: 18px;
+    height: 18px;
+  }
+  html[data-theme-choice="auto"] .trex-theme .auto,
+  html[data-theme-choice="light"] .trex-theme .light,
+  html[data-theme-choice="dark"] .trex-theme .dark {
+    display: inline;
   }
 
 /* The search box of the top bar and its result list. */
@@ -501,110 +527,138 @@ code > span.al { color: #ff0000; font-weight: bold; } /* AlertToken */
 code > span.fu { color: #900; font-weight: bold; } /* Function calls */
 code > span.er { color: #a61717; background-color: #e3d2d2; } /* ErrorTok */
 
-/* A dark system appearance: the palette of the C++ guide's dark mode. The top bar
-   stays as it is, the plots keep their white boxes. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-  body {
-    background-color: #0d1117;
-    color: #d0d7de;
-  }
-  #TOC {
-    background-color: #161b22;
-    border-color: #30363d;
-  }
-  #TOC a, .trex-pane a.home, .trex-pane li a, #TOC .trex-reference li a {
-    color: #d0d7de;
-  }
-  #TOC .toctitle, .trex-pane::before, .trex-reference::before {
-    color: #8b949e;
-  }
-  .trex-pager a, #TOC a.active, .trex-pane a.home.current, .trex-pane li.current a {
-    color: #6BB2AD;
-  }
-  .trex-pane a.home.current, .trex-pane li.current a {
-    border-left-color: #6BB2AD;
-  }
-  #TOC a:hover, .trex-pane a.home:hover, .trex-pane li a:hover, #TOC .trex-reference li a:hover {
-    color: #8cc8c4;
-  }
-  .trex-search-results {
-    background: #161b22;
-    border-color: #30363d;
-  }
-  .trex-search-results a {
-    color: #d0d7de;
-  }
-  .trex-search-results a:hover {
-    background: #1f2a29;
-    color: #d0d7de;
-  }
-  .trex-pane, .trex-reference, .trex-pager, .trex-footer {
-    border-top-color: #30363d;
-  }
-  .trex-pager .where, .trex-footer {
-    color: #8b949e;
-  }
-  h2 {
-    border-bottom-color: #21262d;
-  }
-  h3, h4 {
-    border-bottom-color: #21262d;
-  }
-  h5, h6 {
-    border-bottom-color: #30363d;
-  }
-  a {
-    color: #58a6ff;
-  }
-  a:hover {
-    color: #79c0ff;
-  }
-  a:visited {
-    color: #bc8cff;
-  }
-  a:visited:hover {
-    color: #d2a8ff;
-  }
-  table {
-    border-color: #30363d;
-  }
-  table thead, table tr.even {
-    background-color: #161b22;
-  }
-  blockquote {
-    background-color: #161b22;
-    border-left-color: #30363d;
-  }
-  hr {
-    border-top-color: #484f58;
-  }
-  pre, code, pre:not([class]) {
-    background-color: #161b22;
-    color: #d0d7de;
-  }
-  pre {
-    border-color: #30363d;
-  }
-  img {
-    border-color: #30363d;
-  }
-  /* pandoc wraps every code line in a span, so the tokens are descendants of the
-     code element, not children; the palette is the one furo uses on dark pages */
-  pre code span.kw, pre code span.cf, pre code span.im { color: #6ab825; font-weight: bold; }
-  pre code span.dt { color: #6ab825; }
-  pre code span.dv, pre code span.bn, pre code span.fl { color: #6fa8dc; }
-  pre code span.st, pre code span.ch, pre code span.vs, pre code span.ss, pre code span.sc { color: #ed9d13; }
-  pre code span.co, pre code span.do, pre code span.an, pre code span.cv, pre code span.in {
-    color: #9a9a9a;
-    font-style: italic;
-  }
-  pre code span.ot, pre code span.op, pre code span.at { color: #d0d7de; }
-  pre code span.fu, pre code span.bu { color: #5e9bea; }
-  pre code span.va, pre code span.cn { color: #79c0ff; }
-  pre code span.al, pre code span.er { color: #ff6b6b; background-color: transparent; }
+/* The dark palette, the one of the C++ guide. The class dark-mode on <html> comes from the
+   theme button of the top bar or, on "auto", from the system. The top bar stays as it is,
+   the plots keep their white boxes. */
+html.dark-mode {
+  color-scheme: dark;
+}
+html.dark-mode body {
+  background-color: #0d1117;
+  color: #d0d7de;
+}
+html.dark-mode #TOC {
+  background-color: #161b22;
+  border-color: #30363d;
+}
+html.dark-mode #TOC a,
+html.dark-mode .trex-pane a.home,
+html.dark-mode .trex-pane li a,
+html.dark-mode #TOC .trex-reference li a {
+  color: #d0d7de;
+}
+html.dark-mode #TOC .toctitle, html.dark-mode .trex-pane::before, html.dark-mode .trex-reference::before {
+  color: #8b949e;
+}
+html.dark-mode .trex-pager a,
+html.dark-mode #TOC a.active,
+html.dark-mode .trex-pane a.home.current,
+html.dark-mode .trex-pane li.current a {
+  color: #6BB2AD;
+}
+html.dark-mode .trex-pane a.home.current, html.dark-mode .trex-pane li.current a {
+  border-left-color: #6BB2AD;
+}
+html.dark-mode #TOC a:hover,
+html.dark-mode .trex-pane a.home:hover,
+html.dark-mode .trex-pane li a:hover,
+html.dark-mode #TOC .trex-reference li a:hover {
+  color: #8cc8c4;
+}
+html.dark-mode .trex-search-results {
+  background: #161b22;
+  border-color: #30363d;
+}
+html.dark-mode .trex-search-results a {
+  color: #d0d7de;
+}
+html.dark-mode .trex-search-results a:hover {
+  background: #1f2a29;
+  color: #d0d7de;
+}
+html.dark-mode .trex-pane, html.dark-mode .trex-reference, html.dark-mode .trex-pager, html.dark-mode .trex-footer {
+  border-top-color: #30363d;
+}
+html.dark-mode .trex-pager .where, html.dark-mode .trex-footer {
+  color: #8b949e;
+}
+html.dark-mode h2 {
+  border-bottom-color: #21262d;
+}
+html.dark-mode h3, html.dark-mode h4 {
+  border-bottom-color: #21262d;
+}
+html.dark-mode h5, html.dark-mode h6 {
+  border-bottom-color: #30363d;
+}
+html.dark-mode a {
+  color: #58a6ff;
+}
+html.dark-mode a:hover {
+  color: #79c0ff;
+}
+html.dark-mode a:visited {
+  color: #bc8cff;
+}
+html.dark-mode a:visited:hover {
+  color: #d2a8ff;
+}
+html.dark-mode table {
+  border-color: #30363d;
+}
+html.dark-mode table thead, html.dark-mode table tr.even {
+  background-color: #161b22;
+}
+html.dark-mode blockquote {
+  background-color: #161b22;
+  border-left-color: #30363d;
+}
+html.dark-mode hr {
+  border-top-color: #484f58;
+}
+html.dark-mode pre, html.dark-mode code, html.dark-mode pre:not([class]) {
+  background-color: #161b22;
+  color: #d0d7de;
+}
+html.dark-mode pre {
+  border-color: #30363d;
+}
+html.dark-mode img {
+  border-color: #30363d;
+}
+/* pandoc wraps every code line in a span, so the tokens are descendants of the
+   code element, not children; the palette is the one furo uses on dark pages */
+html.dark-mode pre code span.kw,
+html.dark-mode pre code span.cf,
+html.dark-mode pre code span.im {
+  color: #6ab825;
+  font-weight: bold;
+}
+html.dark-mode pre code span.dt { color: #6ab825; }
+html.dark-mode pre code span.dv, html.dark-mode pre code span.bn, html.dark-mode pre code span.fl { color: #6fa8dc; }
+html.dark-mode pre code span.st,
+html.dark-mode pre code span.ch,
+html.dark-mode pre code span.vs,
+html.dark-mode pre code span.ss,
+html.dark-mode pre code span.sc {
+  color: #ed9d13;
+}
+html.dark-mode pre code span.co,
+html.dark-mode pre code span.do,
+html.dark-mode pre code span.an,
+html.dark-mode pre code span.cv,
+html.dark-mode pre code span.in {
+  color: #9a9a9a;
+  font-style: italic;
+}
+html.dark-mode pre code span.ot, html.dark-mode pre code span.op, html.dark-mode pre code span.at { color: #d0d7de; }
+html.dark-mode pre code span.fu, html.dark-mode pre code span.bu { color: #5e9bea; }
+html.dark-mode pre code span.va, html.dark-mode pre code span.cn { color: #79c0ff; }
+html.dark-mode pre code span.al, html.dark-mode pre code span.er { color: #ff6b6b; background-color: transparent; }
+html.dark-mode p > code, html.dark-mode li > code, html.dark-mode td > code {
+  background-color: #262c36;
+  border-color: #3d444d;
+  color: #e6edf3;
 }
 
 /* The subtitle of the overview, under the title. */

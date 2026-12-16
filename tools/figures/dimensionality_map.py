@@ -83,9 +83,10 @@ def point(x, y, label, dx=1.5, ha="left", above=False, below=False):
 point(4e1, 1e4, "classical\nregression")
 point(3e2, 2e3, "financial factors", above=True)
 point(2e4, 1e2, "gene expression\nmicroarray", dx=0.65, ha="right")  # 2e4 genes, 100 samples
-# UK Biobank: 93.1e6 imputed variants of 487,442 participants, 1.14e9 sequenced variants of 490,640
+# UK Biobank: 93.1e6 imputed variants of 487,442 participants, about 1.5e9 sequenced variants of 490,640
+# (the count of the paper that page 2 cites, as its text states)
 point(9.31e7, 4.87e5, "UK Biobank\nimputed", dx=0.65, ha="right")
-point(1.14e9, 4.91e5, "UK Biobank\nsequenced", below=True)
+point(1.5e9, 4.91e5, "UK Biobank\nsequenced", below=True)
 
 ax.set_xlabel("Number of variables $p$", color=INK, fontsize=11.5)
 ax.set_ylabel("Number of observations $n$", color=INK, fontsize=11.5)

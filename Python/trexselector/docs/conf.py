@@ -61,6 +61,8 @@ pybtex.plugin.register_plugin("pybtex.style.formatting", "trex_ieee", _IEEEStyle
 nb_execution_mode = "force"
 nb_execution_timeout = 600
 nb_execution_raise_on_error = True
+# The printed lines of a cell in one output box, as R and C++ show them, also when the kernel flushes twice
+nb_merge_streams = True
 myst_enable_extensions = ["dollarmath", "colon_fence", "deflist"]
 myst_heading_anchors = 3
 
@@ -81,13 +83,20 @@ exclude_patterns = ["_build", "README.md", "**/.ipynb_checkpoints"]
 html_theme = "furo"
 html_title = "trexselector"
 html_theme_options = {
+    # The inline code takes the colours of the R vignettes (custom.css reads the trex- variables)
     "light_css_variables": {
         "color-brand-primary": "#336C68",
         "color-brand-content": "#336C68",
+        "color-inline-code-background": "#f6f8fa",
+        "trex-inline-code-border": "#d0d7de",
+        "trex-inline-code-foreground": "#24292e",
     },
     "dark_css_variables": {
         "color-brand-primary": "#6BB2AD",
         "color-brand-content": "#6BB2AD",
+        "color-inline-code-background": "#262c36",
+        "trex-inline-code-border": "#3d444d",
+        "trex-inline-code-foreground": "#e6edf3",
     },
 }
 html_static_path = ["_static"]

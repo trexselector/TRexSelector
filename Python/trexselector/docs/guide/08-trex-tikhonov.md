@@ -65,6 +65,12 @@ print(K_chain[:4, :4].toarray())
 ```
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: The true coefficients, a block of ten equal values (left), and the chain Laplacian
+:      $\boldsymbol K$ on the first twelve variables (right). Its band couples every variable with its two
+:      neighbors.
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -88,10 +94,6 @@ ax2.set_ylabel("Variable")
 plt.show()
 ```
 
-Figure 1: The true coefficients, a block of ten equal values (left), and the chain Laplacian
-$\boldsymbol K$ on the first twelve variables (right). Its band couples every variable with its two
-neighbors.
-
 ## Running the selector
 
 The control of `TRexTikhonovSelector` is `TRexTikhonovControl`, which also holds the settings of
@@ -111,8 +113,8 @@ tikhonov_control.verbose = False
 tik = tsn.TRexTikhonovSelector(X, y, tikhonov_control)
 tik.select()
 print("selected:", tik.selected_indices)
-print("FDP:", metrics.fdp(tik.selected_indices, true_support))
-print("TPP:", metrics.tpp(tik.selected_indices, true_support))
+print("FDP:", round(metrics.fdp(tik.selected_indices, true_support), 3))
+print("TPP:", round(metrics.tpp(tik.selected_indices, true_support), 3))
 print("lambda2 used:", tik.lambda2_used)
 ```
 
@@ -134,14 +136,16 @@ of rules are values of the field, and the power rule is a function beside it.
   the selection and returns its record.
 - The k-fold cross-validation rules consume $\boldsymbol K$: `CV_1SE_IEN_CCD`, `CV_MIN_IEN_CCD`,
   `CV_1SE_TIK_SVD` and `CV_MIN_TIK_SVD`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`, `cv_dfmax_ratio`
-  and `cv_seed` control them. They judge a fitted estimate, so on structured designs they tend to pick
-  the edges of their grid.
+  and `cv_seed` control them. They judge a fitted estimate.
 - `tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and takes
   the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection per
   grid value, and it returns every probe's selection. Its grid and tolerance come in a
   `Lambda2PowerRuleControl`, whose grid defaults to `default_lambda2_grid()`, the grid of the pilot rule.
   The probes share the seed of the selector control, and a negative seed draws one, which the result
   reports. `gvs_lambda2_power_rule()` applies it to the T-Rex+GVS selector.
+
+The result of the power rule and the record of the pilot can be pickled, and a pickle loads in the
+version of the package that wrote it.
 
 A supplied `lambda2` is used as it is, on the scale of the standardized columns. A grid, `pilot_grid` or
 that of a power rule, is stated for columns of unit norm. Under `ScalingMode.ZSCORE` they have the
@@ -183,11 +187,12 @@ the selection.
 
 ## Dummies for a structured penalty
 
-The T-Rex selector aims to control the false discovery rate (FDR) with dummies that are exchangeable
-with the null variables under the penalty. Two mechanisms take care of that. `cluster_dummies = True`
-(default) draws the dummies as per-cluster colored layers on a correlation clustering of the variables
-(`prior_groups`, or a hierarchical one with `corr_max` and `hc_linkage`), and every dummy joins the
-$\boldsymbol K$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies = False`
+The T-Rex selector aims to control the FDR with dummies that are exchangeable with the null variables
+under the penalty. Two mechanisms take care of that. `cluster_dummies = True` (default) draws the
+dummies per cluster of a correlation clustering of the variables (`prior_groups`, or a hierarchical one
+with `corr_max` and `hc_linkage`), from a multivariate normal distribution with the sample covariance of
+the cluster, and every dummy joins the $\boldsymbol K$-coupling of the variable it mirrors (the folded
+coupling). `cluster_dummies = False`
 exists for validation runs. `dummy_clusters` reports the clusters of a run.
 
 ## Group centering

@@ -16,9 +16,9 @@
  *   SVD — this file implements the *same* pathwise cyclic coordinate-descent
  *   algorithm that `glmnet` uses internally.
  *
- *   **Performance.**  Tibshirani's sequential strong rule prunes the active set;
- *   the inner CD sweeps only active coordinates and a KKT pass re-admits any
- *   violated predictor.
+ *   **Performance.**  The sequential strong rule of Tibshirani et al. is available
+ *   through `use_strong_rule` (off by default): it prunes the active set, the inner
+ *   CD sweeps only active coordinates and a KKT pass re-admits any violated predictor.
  */
 // ===================================================================================
 
@@ -117,8 +117,7 @@ public:
      *                         (glmnet `standardize=TRUE`; default true).
      * @param intercept        Fit an unpenalised intercept by centering X and y
      *                         (glmnet `intercept=TRUE`; default true).
-     * @param use_strong_rule  Enable the sequential strong rule (default false;
-     *                         glmnet does not use it).
+     * @param use_strong_rule  Enable the sequential strong rule (default false).
      * @param max_iter         Max CD sweeps per @f$\lambda@f$ (default 100000).
      * @param tol              Convergence tolerance on the max coordinate change
      *                         in standardised units (default 1e-7).

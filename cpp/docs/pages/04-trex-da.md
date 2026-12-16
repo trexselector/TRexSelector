@@ -4,15 +4,15 @@
 
 ## Why dependent variables need a correction
 
-The T-Rex selector aims to control the false discovery rate (FDR) through dummies that behave like the
+The T-Rex selector aims to control the FDR through dummies that behave like the
 null variables along the solution path, and independent dummies do so for independent null variables.
 When the variables are strongly dependent, a null variable correlated with an active one enters the path
 earlier than an independent dummy would. The dummies then no longer mirror the null variables, and the
-estimate of the false discovery proportion (FDP) becomes anti-conservative. The dependency-aware T-Rex
+estimate of the FDP becomes anti-conservative. The dependency-aware T-Rex
 selector (T-Rex+DA) \cite machkour2025datrex accounts for this by estimating the dependency structure
 and deflating the vote within groups of dependent variables. It has been applied to sparse index
 tracking with autoregressive and nearest-neighbor stock dependency models
-\cite machkour2025indextracking and \cite machkour2024ar1.
+\cite machkour2025indextracking, \cite machkour2024ar1.
 
 ## An autoregressive design
 
@@ -26,8 +26,8 @@ Two small helpers print index vectors and the name of a dependency method:
 
 The variables follow a first-order autoregressive (AR(1)) process across the columns with
 coefficient 0.7, and five of them are active. The data are drawn with a fixed seed, the indices are
-0-based, and the design is an Eigen matrix in column-major layout, the layout the core reads without
-a copy.
+0-based, and the design is an %Eigen matrix in column-major order, the layout the core reads without a
+copy.
 
 \snippet{trimleft} trex_da.cpp data
 
@@ -36,13 +36,13 @@ a copy.
 \image html trex_da_corr.png "Figure 1: Absolute correlations of the variables. The AR(1) dependence shows as a band along the diagonal, and green ticks mark the active variables." width=60%
 
 The example runs the plain selector and the dependency-aware selector on the same data with the same
-seed. The control of TRexDASelector is TRexDAControl, which also holds the settings of TRexControl, such
-as `K`.
+seed. The control of `TRexDASelector` is `TRexDAControl`, which also holds the settings of `TRexControl`,
+such as `K`.
 
 \snippet{trimleft} trex_da.cpp compare
 \output{trex_da.compare.txt}
 
-TRexDASelector inherits the getters of TRexSelector (`get_selected_indices()`, `get_FDP_hat_mat()`,
+`TRexDASelector` inherits the getters of `TRexSelector` (`get_selected_indices()`, `get_FDP_hat_mat()`,
 `get_T_stop()`, `get_dummy_multiplier_L()`, ...), and `get_result()` returns the `TRexDAResult` with
 the record of the dependency estimation. Each field of that record is a getter of the selector as well,
 such as `get_da_method_used()`.
@@ -52,7 +52,7 @@ such as `get_da_method_used()`.
 
 ## The dependency methods
 
-`da_method` of TRexDAControl chooses how the dependency is handled, with the DAMethod enum.
+`da_method` of `TRexDAControl` chooses how the dependency is handled, with the `DAMethod` enum.
 
 | Method         | Dependency model                                                                                     | Parameters                                         |
 | -------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -155,14 +155,15 @@ The deflation relies on the spread of occurrences within a group of dependent va
 deterministically and removes that spread. The exchangeable-tie band restores it, since statistically
 indistinguishable top candidates within a correlated cluster are then picked uniformly at random per
 step. T-Rex+DA therefore runs a greedy solver with a band of 0.25 unless the control sets it.
-`exch_tie_alpha` of the solver hyperparameters, `solver_params` of TRexControl, takes another width, and
-0 switches the band off. The path solvers and the stepwise and stagewise solvers ignore the option.
+`exch_tie_alpha` of the solver hyperparameters, `solver_params` of `TRexControl`, takes another width,
+and 0 switches the band off. The path solvers and the stepwise and stagewise solvers ignore the option.
 
 Without the band the greedy solvers can exceed the target FDR at a high correlation. In a Monte Carlo
 study with the method `AR1` on AR(1) designs with a correlation of 0.9 (1,000 runs per setting, target
 FDR 0.2) each of the seven greedy solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to
 0.17 with it, at a true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held
-without the band as well, which then cost 0.03 to 0.05 of the true positive rate there.
+without the band as well, and there the band cost 0.03 to 0.05 of the true positive rate at 0.8 and at
+most 0.01 at 0.7 and below.
 
 The study shows the control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs
 per setting), with an FDR of up to 0.23 for the path solver `TLARS` and of up to 0.30 for `TOMP` with the

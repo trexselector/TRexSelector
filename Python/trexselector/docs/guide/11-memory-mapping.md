@@ -23,22 +23,22 @@ is how a sparse regression problem with five million variables was solved on a l
 {cite}`scheidt2023bigtrex`. The file holds the matrix as raw doubles in column-major order, the
 layout of Fortran-ordered NumPy arrays, of R and of Eigen, without a header.
 
-The file is mapped through Boost.Interprocess {cite}`gaztanaga2008interprocess`, the library of the
-Boost C++ Libraries for memory-mapped files and shared memory. The library binds any buffer, mapped
-or not, so the selectors never see where the design lives, as Figure 1 shows.
+The file is memory-mapped through Boost.Interprocess {cite}`gaztanaga2008interprocess`, the library
+of the Boost C++ Libraries for memory-mapped files and shared memory. The library binds any buffer, in
+memory or in a file, so the selectors never see where the design lives, as Figure 1 shows.
 
 ```{figure} figures/memory_agnostic.png
 :width: 90%
 :align: center
 
-Figure 1: A design in memory and a design in a file reach the same implementation through one mapped
+Figure 1: A design in memory and a design in a file reach the same implementation through one zero-copy
 view.
 ```
 
-## Creating and opening a mapped matrix
+## Creating and opening a memory-mapped matrix
 
 The class `MemoryMappedMatrix` creates or opens a file with its dimensions and the access mode. Its
-`to_numpy()` is a zero-copy view of the mapping, a Fortran-ordered array of doubles that reads and
+`to_numpy()` is a zero-copy view of the file, a Fortran-ordered array of doubles that reads and
 writes the file, so assigning an array to the view writes the file.
 
 ```{code-cell} python
@@ -85,13 +85,13 @@ except RuntimeError as e:
 `AccessMode.READ_WRITE`. It replaces a file that exists. `create()` allocates a new file of zeros
 and refuses a file that exists unless `overwrite=True`, while the constructor opens such a file as
 it is. `info()` returns the facts of the handle in a `MemoryMappedMatrixInfo`, with the filename, the
-dimensions, the size in bytes, the access mode and whether the mapping is open.
+dimensions, the size in bytes, the access mode and whether the handle is open.
 
-`close()` writes the pages back to the file and releases the mapping before the handle is deleted.
-The handle then still answers its facts, and every access to the data raises an error.
-`unlink()` releases the mapping and removes the file, and it returns whether a file was removed.
-A view of `to_numpy()` reads the mapping, so both are refused with a `BufferError` while a view is
-alive, also one that a selector or a T-solver holds.
+`close()` writes the pages back to the file and releases the memory mapping before the handle is
+deleted. The handle then still answers its facts, and every access to the data raises an error.
+`unlink()` releases the memory mapping and removes the file, and it returns whether a file was removed.
+A view of `to_numpy()` reads the memory-mapped file, so both are refused with a `BufferError` while a
+view is alive, also one that a selector or a T-solver holds.
 
 ```{code-cell} python
 # from_array() writes an array into a file and returns the handle, opened in READ_WRITE mode
@@ -109,7 +109,7 @@ try:
 except RuntimeError:
     print("create() refused the file that exists")
 
-# a view of to_numpy() reads the mapping, so close() waits for it
+# a view of to_numpy() reads the memory-mapped file, so close() waits for it
 copy_view = copy.to_numpy()
 try:
     copy.close()
@@ -117,7 +117,7 @@ except BufferError as e:
     print("error:", e)
 del copy_view
 
-# close() writes the pages back and releases the mapping, unlink() removes the file as well
+# close() writes the pages back and releases the memory mapping, unlink() removes the file as well
 copy.close()
 print(copy.is_open(), os.path.exists(path_copy))
 print(zeros.unlink(), os.path.exists(path_zeros))
@@ -154,7 +154,7 @@ print(np.max(np.abs(blocks.to_numpy() - big.to_numpy())))
 blocks.close()
 ```
 
-## Selectors on a mapped design
+## Selectors on a memory-mapped design
 
 The selectors take the view of the handle where they take `X`. A selector centers and scales the
 design in place and restores it when `select()` returns, so the file must be open in `READ_WRITE`
@@ -169,8 +169,6 @@ control.seed = 3
 control.verbose = False
 sel_mem = tsn.TRexSelector(X, y, control)
 sel_mem.select()
-control.seed = 3
-control.verbose = False
 sel_map = tsn.TRexSelector(mm.to_numpy(), y, control)
 sel_map.select()
 print(list(sel_mem.selected_indices) == list(sel_map.selected_indices))
@@ -180,9 +178,9 @@ print(np.max(np.abs(mm.to_numpy() - X)))      # the file is restored up to round
 The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `TRexControl.use_memory_mapping = True` additionally keeps the dummy matrices of the random
-experiments in mapped files under the temporary directory, which `trexselector.utils.set_temp_dir()`
-moves (otherwise the folder of `TMPDIR`), for the case where $K \cdot L$ dummy columns do not
-fit either.
+experiments in memory-mapped files under the temporary directory, which
+`trexselector.utils.set_temp_dir()` moves (otherwise the folder of `TMPDIR`), for the case where
+$K \cdot L$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
 time under `ScalingMode.L2` or `ScalingMode.ZSCORE`, neither through a second handle in one process
@@ -219,7 +217,6 @@ sel_ro = tsn.TRexSelector(pre_view, pre.y, none)
 sel_ro.select()
 print(list(sel_ro.selected_indices) == list(sel_mem.selected_indices))
 try:
-    control.verbose = False
     tsn.TRexSelector(pre_view, pre.y, control)
 except ValueError as e:
     print(textwrap.fill(f"error: {e}", 90))
@@ -257,10 +254,10 @@ print(en.get_coef().shape)
 
 ## When it pays
 
-A mapped design pays when the design does not fit into memory, when several solvers share one design
-and the working set should be loaded once, and when a design is produced by a streaming process and
-read afterwards. For a design that fits comfortably in memory a NumPy array is faster, since no
-paging happens. Mapped files are never read into the process heap by the backend, so the memory
+A memory-mapped design pays when the design does not fit into memory, when several solvers share one
+design and the working set should be loaded once, and when a design is produced by a streaming process
+and read afterwards. For a design that fits comfortably in memory a NumPy array is faster, since no
+paging happens. Memory-mapped files are never read into the process heap by the backend, so the memory
 footprint of a run is the backend's working data, see `get_memory_bytes()` on the T-solvers.
 
 ```{code-cell} python

@@ -61,6 +61,7 @@ int main() {
     TRexScreeningSelector scr(X_map, y_map, control);
     scr.select();
     const auto& res = scr.get_result();
+    std::cout << std::setprecision(3);
     print_indices("selected:     ", scr.get_selected_indices());
     std::cout << "estimated FDR: " << res.estimated_FDR << '\n';
     std::cout << "FDP: " << metrics::fdp(scr.get_selected_indices(), true_support) << '\n';
@@ -84,7 +85,7 @@ int main() {
     TRexScreeningSelector boot(X_map, y_map, boot_control);
     boot.select();
     const auto& boot_res = boot.get_result();
-    std::cout << std::boolalpha;
+    std::cout << std::boolalpha << std::setprecision(3);
     std::cout << "bootstrap_used:   " << boot_res.bootstrap_used << '\n';
     std::cout << "confidence_level: " << boot_res.confidence_level << '\n';
     std::cout << "estimated FDR:    " << boot_res.estimated_FDR << '\n';
@@ -128,6 +129,7 @@ int main() {
 
     doc.begin("records");
     //! [records]
+    std::cout << std::fixed << std::setprecision(3);
     std::cout << std::left << std::setw(10) << "phenotype" << std::setw(9) << "selected"
               << std::setw(15) << "estimated_FDR" << std::setw(28) << "method"
               << "fallback" << '\n';

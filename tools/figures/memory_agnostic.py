@@ -1,5 +1,5 @@
 """Draw the diagram of the memory-mapping page: a design in memory and a design in a file reach the
-selectors, the T-solvers and the ML methods through the same mapped view, so one implementation
+selectors, the T-solvers and the ML methods through the same zero-copy view, so one implementation
 serves both and the results agree.
 
 usage: python memory_agnostic.py <output folder>
@@ -47,7 +47,7 @@ box(2, 4, 30, 13, "Design in a file", "a memory-mapped file\n(Boost.Interprocess
     TINT)
 
 # The one view and the one implementation.
-box(42, 13.5, 24, 13, "One mapped view", "Eigen::Map of the columns,\nno copy of the design", TEAL_LIGHT)
+box(42, 13.5, 24, 13, "One zero-copy view", "Eigen::Map of the columns,\nno copy of the design", TEAL_LIGHT)
 box(74, 13.5, 24, 13, "One implementation", "selectors, T-solvers,\nML methods", TEAL,
     title_color="white")
 

@@ -38,9 +38,11 @@ time, and it is the elastic net when every variable is its own group.
 
 # Data with groups
 
-Twenty groups of five variables, each driven by one latent factor. The first two groups are active.
+Twenty groups of five variables, each driven by one latent factor. The first two groups are active. The
+group labels and the variable indices are 1-based.
 
 ```{r data}
+library(TRexSelector)
 set.seed(11)
 n <- 100
 p <- 100
@@ -65,8 +67,8 @@ ggplot(heat, aes(col, row, fill = value)) +
   geom_raster() +
   annotate("segment", x = true_support, xend = true_support, y = -0.06 * nrow(corr), yend = 0.4,
            colour = "#1A9850", linewidth = 0.8) +
-  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
-                       name = "|correlation|") +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"),
+                       limits = c(0, 1), name = "|correlation|") +
   scale_y_reverse() +
   coord_equal() +
   labs(x = "Variable", y = "Variable") +
@@ -84,18 +86,19 @@ as they are, and the row-augmented form runs T-LASSO on data with extra rows tha
 | `"EN"` (default) | elastic net          | `"TENET"` (default)  | `"TENET_AUG"`      |
 | `"IEN"`          | informed elastic net | `"TIENET"` (default) | `"TIENET_AUG"`     |
 
-`solver_type` names the solver, and its default is the homotopy algorithm of the penalty. Under `"EN"` the
-selector clusters the variables by correlation (single linkage, cut at `corr_max`) and draws its dummies per
-cluster. The penalty $\lambda_2$ is fixed in the example below. The control of `trex_gvs_selector()` is
+`solver_type` names the solver, and its default is the homotopy algorithm of the penalty. On both tracks the
+selector takes the groups from `prior_groups` (one label per variable, numbered 1 to $M$ without gaps) or,
+without them, clusters the variables by correlation (single linkage, cut at `corr_max`), and it draws its
+dummies per group. The penalty $\lambda_2$ is fixed in the example below. The control of `trex_gvs_selector()` is
 `trex_gvs_control()`, which sets the options of T-Rex+GVS and also holds the settings of `trex_control()`,
 such as `K`. The selector refuses the values `"PERMUTATION"` and `"PERMUTATION_SEEDED"` of `lloop_strategy`.
-`get_result()` returns the result of class `TRexGVSResult` after `select()`. Each group field of that result
-is a field of the selector as well, such as `num_groups`.
+`get_result()` returns the result of class `TRexGVSResult` after `select()`. The selector holds each group
+field of that result as well, such as `num_groups`.
 
 ```{r en}
 gvs <- trex_gvs_selector(X, y,
-                         gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1, K = 10, seed = 5,
-                                                        verbose = FALSE))
+                         gvs_control = trex_gvs_control(gvs_type = "EN", lambda2 = 1, K = 10,
+                                                        seed = 5, verbose = FALSE))
 gvs$select()
 sort(gvs$selected_indices)
 metric_fdp(gvs$selected_indices, true_support)
@@ -116,7 +119,7 @@ table(gvs$assigned_groups)[1:5]
 
 A negative `lambda2` (the default `-1`) lets the selector determine the penalty, and `lambda2_method`
 names the rule. For the elastic net the rules use one of two formalisms. The CCD rules cross-validate the
-elastic net of glmnet [@friedman2010glmnet] by cyclic coordinate descent (CCD) with glmnet's `alpha = 0`,
+elastic net of glmnet [@friedman2010glmnet] by cyclic coordinate descent (CCD) with its `alpha = 0`,
 as the 1.x versions do. The SVD rules cross-validate ridge regression in closed form through the SVD. The
 two differ in their grid and their standardization, and both read the error curve with the
 one-standard-error rule or at the minimum.
@@ -128,18 +131,17 @@ one-standard-error rule or at the minimum.
 
 The one-standard-error rule is preferred because the minimum tends to pin the penalty to the floor of the
 grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the cross-validation.
-`lambda2_cv_diagnostics` is the health record of the tuner: whether it ran, its seconds, and
-`num_profile_at_edge`, the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a
-truncation edge of the path (0 is healthy).
+`lambda2_cv_diagnostics` is the health record of the tuner: whether it ran, its seconds and the position of
+its pick.
 
 ```{r cv}
-cv <- trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", K = 10, seed = 5, verbose = FALSE))
+cv <- trex_gvs_selector(X, y, gvs_control = trex_gvs_control(gvs_type = "EN", K = 10, seed = 5,
+                                                             verbose = FALSE))
 cv$select()
-cv$lambda2_used
+round(cv$lambda2_used, 3)
 diagnostics <- cv$lambda2_cv_diagnostics
 diagnostics$ran
 round(diagnostics$seconds, 3)
-diagnostics$num_profile_at_edge
 c(diagnostics$grid_index, diagnostics$grid_size)
 diagnostics$boundary_pick
 ```
@@ -154,21 +156,23 @@ at most one variable smaller than the largest, together with the selection of ev
 
 # The informed elastic net
 
-`gvs_type = "IEN"` encodes the groups in the penalty. They come from `prior_groups` in the control (one
-label per variable, numbered 1 to $M$ without gaps) or from the correlation clustering. The solver is
-named in `solver_type`, as the table above shows. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`,
+`gvs_type = "IEN"` also encodes these groups in the penalty. The solver is named in `solver_type`, as the
+table above shows. The IEN rules of `lambda2_method` (`"CV_1SE_IEN_CCD"`,
 the default on this track, `"CV_MIN_IEN_CCD"`, `"CV_1SE_TIK_SVD"`, `"CV_MIN_TIK_SVD"`) consume the group
 structure and return $\lambda_2$ on the solver scale. The rules `"CV_1SE_IEN_CCD"` and `"CV_MIN_IEN_CCD"`
-read the grids `cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. The penalty is left to the IEN
-rule here.
+read the grids `cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. Their record also counts in
+`num_profile_at_edge` the $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a truncation edge of
+the path (0 is healthy). The penalty is left to the IEN rule here.
 
 ```{r ien}
 ien <- trex_gvs_selector(X, y,
                          gvs_control = trex_gvs_control(gvs_type = "IEN", prior_groups = groups,
-                                                        solver_type = "TIENET", K = 10, seed = 5, verbose = FALSE))
+                                                        solver_type = "TIENET", K = 10,
+                                                        seed = 5, verbose = FALSE))
 ien$select()
 sort(ien$selected_indices)
 round(ien$lambda2_used, 4)
+ien$lambda2_cv_diagnostics$num_profile_at_edge
 metric_fdp(ien$selected_indices, true_support)
 metric_tpp(ien$selected_indices, true_support)
 ```

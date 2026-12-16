@@ -25,15 +25,13 @@ namespace dummygen = trex::utils::datageneration::dummygen;
 namespace metrics = trex::metrics;
 //! [includes]
 
-namespace {
-
+//! [helpers]
 void print_indices(const char* label, const std::vector<std::size_t>& indices) {
     std::cout << label;
     for (std::size_t j : indices) std::cout << ' ' << j;
     std::cout << '\n';
 }
-
-}  // namespace
+//! [helpers]
 
 int main() {
     DocSections doc("trex_selector", DOC_OUTPUT_DIR);
@@ -58,9 +56,9 @@ int main() {
     const Eigen::MatrixXd Xc = X.leftCols(60).rowwise() - X.leftCols(60).colwise().mean();
     const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
     const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    //! [corr]
     std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_corr.csv");
     corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
-    //! [corr]
     std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_corr.meta.txt");
     corr_meta << "active";
     for (std::size_t j : true_support) corr_meta << ' ' << j;
@@ -109,13 +107,13 @@ int main() {
     doc.begin("phi");
     //! [phi]
     const Eigen::VectorXd phi = sel.get_Phi_mat().row(star);   // the row of the selection
+    //! [phi]
     std::ofstream phi_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_phi.csv");
     for (Eigen::Index j = 0; j < p; ++j) {   // the data of the figure: variable, phi, true
         phi_csv << j << ',' << phi[j] << ',' << (j < 5 ? 1 : 0) << '\n';
     }
     std::ofstream phi_meta(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_phi.meta.txt");
     phi_meta << "v_thresh " << sel.get_v_thresh() << '\n';
-    //! [phi]
 
     doc.begin("lloop");
     //! [lloop]
@@ -154,6 +152,7 @@ int main() {
 
     doc.begin("scaling");
     //! [scaling]
+    std::cout << std::fixed << std::setprecision(4);   // four decimals, as R and Python round
     // The selector's own preprocessing on copies: centered unit-L2 columns, centered response
     data_normalizer::NormalizedDesign d = data_normalizer::normalize_design(X, y, ScalingMode::L2);
     std::cout << "first column means:  " << d.X.colwise().mean().head(3) << '\n';
@@ -192,9 +191,8 @@ int main() {
     //! [mc]
     const std::vector<double> targets = {0.01, 0.05, 0.1, 0.2, 0.3};
     const int MC = 25;
-    std::ofstream mc_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_mc.csv");   // the figure
+    std::vector<double> fdr(targets.size(), 0.0), tpr(targets.size(), 0.0);   // means over the trials
     for (std::size_t t = 0; t < targets.size(); ++t) {
-        double fdr = 0.0, tpr = 0.0;
         for (int mc = 0; mc < MC; ++mc) {
             const int seed = 1000 * static_cast<int>(t + 1) + mc + 1;
             std::mt19937_64 gen_mc(static_cast<unsigned>(seed));
@@ -213,14 +211,17 @@ int main() {
             TRexSelector s(X_mc_map, y_mc_map, control);
             s.select();
             const metrics::MetricsSummary m = metrics::summary(s.get_selected_indices(), true_support);
-            fdr += m.fdp / MC;
-            tpr += m.tpp / MC;
+            fdr[t] += m.fdp / MC;
+            tpr[t] += m.tpp / MC;
         }
         std::cout << std::fixed << "tFDR " << std::setprecision(2) << targets[t]
-                  << "   FDR " << std::setprecision(3) << fdr << "   TPR " << tpr << '\n';
-        mc_csv << targets[t] << ',' << fdr << ',' << tpr << '\n';
+                  << "   FDR " << std::setprecision(3) << fdr[t] << "   TPR " << tpr[t] << '\n';
     }
     //! [mc]
+    std::ofstream mc_csv(std::string(DOC_OUTPUT_DIR) + "/trex_selector.figure_mc.csv");   // the data of Figure 5
+    for (std::size_t t = 0; t < targets.size(); ++t) {
+        mc_csv << targets[t] << ',' << fdr[t] << ',' << tpr[t] << '\n';
+    }
 
     return 0;
 }

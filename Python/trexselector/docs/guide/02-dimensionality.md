@@ -74,12 +74,12 @@ start to dominate.
 
 ### Low dimensionality, $n \geq p$
 
-With at least as many observations as variables the least squares estimate exists, and every
+With no fewer observations than variables the least squares estimate exists, and every
 coefficient has a standard error, a test statistic and a p-value. Multiple testing is classical
-here. The Benjamini–Hochberg procedure on the $p$ p-values controls the FDR under the assumptions of
-the model and the dependence conditions of the procedure {cite}`benjamini1995fdr,benjamini2001dependency`.
-The fixed-X knockoff filter does so without p-values for $n \geq 2p$ {cite}`barber2015knockoffs`. The
-T-Rex selector works here as well.
+here. The Benjamini–Hochberg procedure on the p-values of the $p$ coefficients controls the FDR under
+the assumptions of the model and the dependence conditions of the procedure
+{cite}`benjamini1995fdr,benjamini2001dependency`. The fixed-X knockoff filter does so without p-values
+for $n \geq 2p$ {cite}`barber2015knockoffs`. The T-Rex selector works here as well.
 
 ### High dimensionality, $p > n$
 
@@ -113,15 +113,15 @@ method stays the same while the computation does not. Each random experiment enl
 $L \in \{p, 2p, \ldots, 10p\}$ dummy columns, $K$ experiments run, and the design itself may not fit in
 memory. T-Rex+Screening runs the random experiments once as a fast first pass
 {cite}`machkour2023screen`, memory-mapped designs keep the data on disk {cite}`scheidt2023bigtrex`, the
-seeded dummy strategies store no dummy matrices, the greedy solvers are cheaper per step
+seeded strategies store no dummy matrices, the greedy solvers are cheaper per step
 {cite}`scheidt2026greedy`, and the thread budgets of the package put the cores to work.
 
 ## The T-Rex selector across the regimes
 
 The selector is defined for any $n$ and $p$. One data-generating process with five active variables
-of coefficient one at $n = 100$ and three values of $p$ walks through the regimes, ten trials per
-regime with ten random experiments each, every trial with its own data and dummies. Indices are
-0-based.
+of coefficient one at $n = 100$ and three values of $p$ walks from the low-dimensional into the
+high-dimensional regime, ten trials per value of $p$ with ten random experiments each, every trial with
+its own data and dummies. Indices are 0-based.
 
 ```{code-cell} python
 import numpy as np
@@ -149,7 +149,7 @@ for p in (50, 200, 1000):
     print(f"p = {p:4d}  n/p = {n / p:5.2f}  FDR = {fdr:.2f}  TPR = {tpr:.2f}")
 ```
 
-Averaged over the ten trials, the FDP stays below the target in every regime, while the TPR falls as $p$
-grows relative to $n$. In this example dimensionality costs power, not the control of the false
-discoveries. In the low-dimensional case the classical route exists next to the selector, and in the two
-others it does not.
+Averaged over the ten trials, the FDP stays below the default target of 0.1 at every $p$, while the TPR
+falls as $p$ grows relative to $n$. In this example dimensionality costs power, not the control of the
+false discoveries. At $p = 50$ the classical route exists next to the selector, and at $p = 200$ and
+$p = 1000$ it does not.

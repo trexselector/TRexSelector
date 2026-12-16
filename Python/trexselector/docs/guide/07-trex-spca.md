@@ -22,11 +22,11 @@ component can be read as a small set of variables. The sparse PCA of Zou, Hastie
 {cite}`zou2006spca` obtains such loadings from an elastic net per component, and its implementation
 `spca()` in the R package elasticnet {cite}`zou2020elasticnet` leaves the sparsity of each component to
 the user. The T-Rex sparse PCA (T-Rex+SPCA) {cite}`machkour2024spca` selects the variables of each
-component with the T-Rex selector at a target false discovery rate (FDR). Like `spca()`, it assembles
-the loadings with a small ridge penalty of $10^{-6}$ (`lambda2_ridge_loadings`). For each of the $M$
-components, ordinary PCA supplies the response, a T-Rex+GVS run with the elastic net selects the
-variables for it at the target FDR, and a sparse loading vector is assembled from the selected set. The
-selection of every component aims to control the FDR at the target.
+component with the T-Rex selector at a target FDR. Like `spca()`, it assembles the loadings with a
+small ridge penalty of $10^{-6}$ (`lambda2_ridge_loadings`). For each of the $M$ components, ordinary
+PCA supplies the response, a T-Rex+GVS run with the elastic net selects the variables for it at the
+target FDR, and a sparse loading vector is assembled from the selected set. The selection of every
+component aims to control the FDR at the target.
 
 ## Data with two sparse factors
 
@@ -48,6 +48,11 @@ X = np.asfortranarray(6 * np.outer(Z_true[:, 0], V_true[:, 0]) + 3 * np.outer(Z_
 ```
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: Absolute correlations of the variables. The two factors show as two blocks, the second lighter
+:      at its smaller scale, and green ticks mark the true supports.
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -64,9 +69,6 @@ ax.set_ylabel("Variable")
 fig.colorbar(im, ax=ax, label="|correlation|")
 plt.show()
 ```
-
-Figure 1: Absolute correlations of the variables. The two factors show as two blocks, the second lighter
-at its smaller scale, and green ticks mark the true supports.
 
 ## Running the selector
 
@@ -91,6 +93,11 @@ The results are the scores `Z` ($n \times M$), the sparse loadings `V` ($p \time
 sets, and the explained variance. The selector has an attribute for each of them, such as `Z`, beside
 `get_result()`.
 
+Sparse components are not orthogonal in general, so the explained variance is adjusted for the
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
+variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
+total variance of the centered `X`.
+
 ```{code-cell} python
 print("Z:", res.Z.shape)
 print("V:", res.V.shape)
@@ -98,8 +105,9 @@ print("adjusted_explained_variance:  ", np.round(res.adjusted_explained_variance
 print("cumulative_explained_variance:", np.round(res.cumulative_explained_variance, 3))
 ```
 
-The non-zero entries of the two loading vectors and the share of each squared norm that falls on its
-true support. The true supports are variables 0 to 9 and 30 to 39.
+The block below prints the non-zero entries of the two loading vectors and the share of each squared
+norm that falls on the true support, variables 0 to 9 for the first loading and 30 to 39 for the
+second.
 
 ```{code-cell} python
 supports = [range(0, 10), range(30, 40)]
@@ -110,12 +118,14 @@ for m in range(2):
 ```
 
 ```{code-cell} python
-:tags: [hide-input]
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 2: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39.
 import matplotlib.pyplot as plt
 
 fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.2))
 variable = np.arange(res.V.shape[0])
-supports = [range(0, 10), range(30, 40)]
 for m, ax in enumerate(axes):
     on = np.isin(variable, list(supports[m]))
     ax.vlines(variable[on], 0, res.V[on, m], color="C0", linewidth=2, label="true support")
@@ -124,15 +134,8 @@ for m, ax in enumerate(axes):
     ax.set_xlabel("Variable")
     ax.set_ylabel(f"Loading {m + 1}")
 fig.legend(*axes[0].get_legend_handles_labels(), loc="outside center right")
-fig.suptitle("Figure 2: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39.",
-             fontsize=9)
 plt.show()
 ```
-
-Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
-variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
-total variance of the centered `X`.
 
 ## The control
 
@@ -151,8 +154,8 @@ experiments (`TRexControl`) on one level.
   with `TENET`. Any other solver raises `ValueError`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so three inherited
-settings follow a rule of this selector.
+T-Rex+SPCA is defined on the elastic net and not on the IEN, so three inherited settings follow a rule
+of this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |

@@ -28,8 +28,8 @@ int main() {
 
     doc.begin("budget");
     //! [budget]
-    // The two-thread rule of this guide, applied for the whole program
-    const int old_threads = set_num_threads(std::min(2, get_max_threads()));
+    // At most two threads, the limit under which the pages of this guide are built
+    set_num_threads(std::min(2, get_max_threads()));
     std::cout << get_num_threads() << '\n';
     std::cout << get_max_threads() << '\n';
     //! [budget]
@@ -60,15 +60,11 @@ int main() {
     TRexControl outer_control = serial_control;
     outer_control.parallel_rnd_experiments = true;
     outer_control.max_outer_threads = 2;
-    outer_control.seed = 42;
-    outer_control.verbose = false;
     TRexSelector parallel(X_map, y_map, outer_control);
     parallel.select();
 
     TRexControl inner_control = serial_control;
     inner_control.max_inner_threads = 2;
-    inner_control.seed = 42;
-    inner_control.verbose = false;
     TRexSelector budget(X_map, y_map, inner_control);
     budget.select();
 
@@ -110,11 +106,6 @@ int main() {
     std::cout << std::fixed << std::setprecision(3)
               << "mean FDP over " << trials << " trials: " << mean_fdp << '\n';
     //! [mc]
-
-    doc.begin("restore-budget");
-    //! [restore-budget]
-    set_num_threads(old_threads);
-    //! [restore-budget]
 
     return 0;
 }

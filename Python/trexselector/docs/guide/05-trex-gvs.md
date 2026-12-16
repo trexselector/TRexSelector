@@ -48,6 +48,11 @@ y = X @ beta + rng.standard_normal(n)
 ```
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: Absolute correlations of the variables. The twenty groups of five show as blocks along the
+:      diagonal, and green ticks mark the active variables.
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
@@ -65,9 +70,6 @@ fig.colorbar(im, ax=ax, label="|correlation|")
 plt.show()
 ```
 
-Figure 1: Absolute correlations of the variables. The twenty groups of five show as blocks along the
-diagonal, and green ticks mark the active variables.
-
 ## The elastic net policy
 
 `gvs_type` chooses the penalty with the `GVSType` enum, the elastic net `EN` (the default) or the
@@ -81,8 +83,9 @@ extra rows that encode the penalty.
 | `IEN`          | informed elastic net | `TIENET` (default) | `TIENET_AUG`       |
 
 `solver_type` (`TSolverType`) names the solver, and its default is the homotopy algorithm of the penalty.
-Under `EN` the selector clusters the variables by correlation (single linkage, cut at `corr_max`) and draws
-its dummies per cluster. The penalty $\lambda_2$ is fixed in the example below. The control of
+On both tracks the selector takes the groups from `prior_groups` (one label per variable, numbered 0 to
+$M - 1$ without gaps) or, without them, clusters the variables by correlation (single linkage, cut at
+`corr_max`), and it draws its dummies per group. The penalty $\lambda_2$ is fixed in the example below. The control of
 `TRexGVSSelector` is `TRexGVSControl`, which sets the options of T-Rex+GVS and also holds the settings of
 `TRexControl`, such as `K`. The selector refuses the values `PERMUTATION` and `PERMUTATION_SEEDED` of
 `lloop_strategy`. `select()` returns a `TRexGVSResult`, as `get_result()` does after the run. Each group
@@ -93,7 +96,6 @@ gvs_control = tsn.TRexGVSControl()
 gvs_control.gvs_type = tsn.GVSType.EN
 gvs_control.lambda2 = 1.0
 gvs_control.K = 10
-
 gvs_control.seed = 5
 gvs_control.verbose = False
 gvs = tsn.TRexGVSSelector(X, y, gvs_control)
@@ -119,7 +121,7 @@ print("first clusters:", dict(zip(labels[:5].tolist(), counts[:5].tolist())))
 A negative `lambda2` (the default `-1`) lets the selector determine the penalty, and `lambda2_method`
 names the rule with the `GVSLambda2Method` enum. For the elastic net the rules use one of two
 formalisms. The CCD rules cross-validate the elastic net of glmnet {cite}`friedman2010glmnet` by cyclic
-coordinate descent (CCD) with glmnet's `alpha = 0`, as the 1.x versions do. The SVD rules cross-validate
+coordinate descent (CCD) with its `alpha = 0`, as the 1.x versions do. The SVD rules cross-validate
 ridge regression in closed form through the SVD. The two differ in their grid and their standardization,
 and both read the error curve with the one-standard-error rule or at the minimum.
 
@@ -130,26 +132,22 @@ and both read the error curve with the one-standard-error rule or at the minimum
 
 The one-standard-error rule is preferred because the minimum tends to pin the penalty to the floor of the
 grid. `cv_n_folds`, `cv_n_lambda` and `cv_seed` control the cross-validation. `lambda2_cv_diagnostics`
-of the result is the health record of the tuner: whether it ran, its seconds, and `num_profile_at_edge`,
-the number of $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a truncation edge of the path
-(0 is healthy).
+of the result is the health record of the tuner: whether it ran, its seconds and the position of its pick.
 
 ```{code-cell} python
 cv_control = tsn.TRexGVSControl()
 cv_control.gvs_type = tsn.GVSType.EN
 cv_control.K = 10
-
 cv_control.seed = 5
 cv_control.verbose = False
 cv = tsn.TRexGVSSelector(X, y, cv_control)
 cv_res = cv.select()
 diag = cv_res.lambda2_cv_diagnostics
-print("lambda2_used:       ", cv_res.lambda2_used)
-print("ran:                ", diag.ran)
-print("seconds:            ", round(diag.seconds, 3))
-print("num_profile_at_edge:", diag.num_profile_at_edge)
-print("grid position:      ", diag.grid_index, "of", diag.grid_size)
-print("boundary_pick:      ", diag.boundary_pick)
+print("lambda2_used:     ", round(cv_res.lambda2_used, 3))
+print("ran:              ", diag.ran)
+print("seconds:          ", round(diag.seconds, 3))
+print("grid position:    ", diag.grid_index, "of", diag.grid_size)
+print("boundary_pick:    ", diag.boundary_pick)
 ```
 
 `grid_index` is the position of the chosen penalty on the tuner's grid of `grid_size` points, counted
@@ -158,17 +156,19 @@ reports with a warning.
 
 `gvs_lambda2_power_rule()` chooses the penalty by the selector's own principle instead. It runs one
 selection per value of a grid with common dummies and returns the smallest $\lambda_2$ whose selection
-is at most one variable smaller than the largest, together with the selection of every grid value.
+is at most one variable smaller than the largest, together with the selection of every grid value. The
+result of the rule and the record of the tuner can be pickled, and a pickle loads in the version of the
+package that wrote it.
 
 ## The informed elastic net
 
-`gvs_type = GVSType.IEN` encodes the groups in the penalty. They come from `prior_groups` in the control
-(one label per variable, numbered 0 to $M - 1$ without gaps) or from the correlation clustering. The
-solver is named in `solver_type`, as the table above shows. The IEN rules of `lambda2_method`
+`gvs_type = GVSType.IEN` also encodes these groups in the penalty. The solver is named in `solver_type`,
+as the table above shows. The IEN rules of `lambda2_method`
 (`CV_1SE_IEN_CCD`, the default on this track, `CV_MIN_IEN_CCD`, `CV_1SE_TIK_SVD`, `CV_MIN_TIK_SVD`)
 consume the group structure and return $\lambda_2$ on the solver scale. The rules `CV_1SE_IEN_CCD` and
-`CV_MIN_IEN_CCD` read the grids `cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. The penalty
-is left to the IEN rule here.
+`CV_MIN_IEN_CCD` read the grids `cv_n_lambda2` and `cv_n_lambda1` instead of `cv_n_lambda`. Their record
+also counts in `num_profile_at_edge` the $\lambda_2$ values whose profiled $\lambda_1$ optimum sat on a
+truncation edge of the path (0 is healthy). The penalty is left to the IEN rule here.
 
 ```{code-cell} python
 ien_control = tsn.TRexGVSControl()
@@ -176,13 +176,13 @@ ien_control.gvs_type = tsn.GVSType.IEN
 ien_control.prior_groups = groups.tolist()
 ien_control.solver_type = tsn.TSolverType.TIENET
 ien_control.K = 10
-
 ien_control.seed = 5
 ien_control.verbose = False
 ien = tsn.TRexGVSSelector(X, y, ien_control)
 ien_res = ien.select()
 print("selected:    ", sorted(ien.selected_indices))
 print("lambda2_used:", round(ien_res.lambda2_used, 4))
+print("num_profile_at_edge:", ien_res.lambda2_cv_diagnostics.num_profile_at_edge)
 print("FDP:", metrics.fdp(ien.selected_indices, true_support))
 print("TPP:", metrics.tpp(ien.selected_indices, true_support))
 ```

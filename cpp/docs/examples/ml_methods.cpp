@@ -2,8 +2,9 @@
 // //! [name] markers appear in the page, with the output they print next to them.
 #include "doc_output.hpp"
 
+#include <fstream>   // the data of the figure, written outside the regions of the page
+
 //! [includes]
-#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -18,6 +19,7 @@
 #include <ml_methods/model_selection/enet_cv_ccd.hpp>
 #include <ml_methods/svd/svd.hpp>
 #include <ml_methods/pca/pca.hpp>
+#include <ml_methods/clustering/hierarchical/agglomerative/agglomerative_cluster.hpp>
 #include <ml_methods/clustering/hierarchical/agglomerative/agglomerative_dispatcher.hpp>
 
 using trex::ml_methods::scaler_methods::ZScoreScaler;
@@ -35,7 +37,6 @@ namespace hac = trex::ml_methods::clustering::hierarchical::agglomerative;
 
 int main() {
     DocSections doc("ml_methods", DOC_OUTPUT_DIR);
-    std::cout << std::fixed << std::setprecision(3);
 
     doc.begin("data");
     //! [data]
@@ -48,7 +49,8 @@ int main() {
     beta.head(5) << 2.0, -1.5, 0.0, 0.0, 1.0;
     Eigen::VectorXd noise = Eigen::VectorXd::NullaryExpr(n, [&] { return normal(gen); });
     Eigen::VectorXd y = X * beta + noise;
-    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);   // the in-place methods take a map
+    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), n, p);   // the in-place methods take an Eigen::Map
+    std::cout << std::fixed << std::setprecision(3);     // three decimals in the printed output
     //! [data]
 
     doc.begin("zscore");
@@ -99,14 +101,15 @@ int main() {
               << " (standard error " << cv.get_cv_sem()(cv.get_index_min()) << ")\n";
     std::cout << "CV error at lambda_1se: " << errors(cv.get_index_1se()) << '\n';
     std::cout << "largest CV error on the grid: " << errors.maxCoeff() << '\n';
+    //! [ridge-curve]
 
+    // The data of the figure for the documentation build: lambda and error, then the two choices
     std::ofstream curve_csv(std::string(DOC_OUTPUT_DIR) + "/ml_methods.figure_ridge.csv");
-    for (Eigen::Index i = 0; i < errors.size(); ++i) {   // the data of the figure: lambda, error
+    for (Eigen::Index i = 0; i < errors.size(); ++i) {
         curve_csv << cv.get_lambdas()[i] << ',' << errors[i] << '\n';
     }
     std::ofstream curve_meta(std::string(DOC_OUTPUT_DIR) + "/ml_methods.figure_ridge.meta.txt");
     curve_meta << "cv_min " << cv.get_cv_min() << "\ncv_1se " << cv.get_cv_1se() << '\n';
-    //! [ridge-curve]
 
     doc.begin("enet");
     //! [enet]
@@ -166,16 +169,11 @@ int main() {
         for (Eigen::Index j = 0; j < 4; ++j) Z(i, j) = center + normal(gen9);
     }
 
-    // The engine clusters the columns of the matrix it is given
-    const Eigen::MatrixXd Zt = Z.transpose();
-    using Euclid = hac::DistancePolicy<Eigen::MatrixXd, hac::DistanceMetric::EUCLIDEAN>;
-    constexpr auto ward = hac::LinkageMethod::WARD;
-    std::vector<hac::MergeStep> merges =
-        hac::AgglomerativeClustering::cluster<Eigen::MatrixXd, Euclid, ward>(
-            Zt, /*use_memory_mapping=*/false, /*verbose=*/false);
-    std::cout << "merge steps: " << merges.size() << '\n';
+    const Eigen::MatrixXd linkage =
+        hac::agglomerative_cluster(Z, hac::LinkageMethod::WARD, hac::DistanceMetric::EUCLIDEAN);
+    std::cout << "linkage: " << linkage.rows() << " x " << linkage.cols() << '\n';
 
-    std::vector<Eigen::Index> labels = hac::DendrogramUtils::cut_tree(merges, 60, 3);
+    std::vector<Eigen::Index> labels = hac::cut_tree(linkage, /*n_objects=*/60, /*n_clusters=*/3);
     Eigen::Matrix3i table = Eigen::Matrix3i::Zero();   // found clusters x true groups
     for (Eigen::Index i = 0; i < 60; ++i) table(labels[i], i / 20) += 1;
     std::cout << "found clusters (rows) against the true groups (columns):\n"
@@ -184,11 +182,12 @@ int main() {
 
     doc.begin("hac-vars");
     //! [hac-vars]
-    // The design itself clusters its columns, the variables, by correlation distance
+    // The engine clusters the columns of the matrix it is given, here the variables
     using Corr = hac::DistancePolicy<Eigen::MatrixXd, hac::DistanceMetric::CORRELATION>;
     constexpr auto single = hac::LinkageMethod::SINGLE;
     std::vector<hac::MergeStep> link_vars =
-        hac::AgglomerativeClustering::cluster<Eigen::MatrixXd, Corr, single>(X, false, false);
+        hac::AgglomerativeClustering::cluster<Eigen::MatrixXd, Corr, single>(
+            X, /*use_memory_mapping=*/false, /*verbose=*/false);
     std::vector<Eigen::Index> var_labels = hac::DendrogramUtils::cut_tree(link_vars, p, 5);
     std::cout << "first six variables:";
     for (Eigen::Index j = 0; j < 6; ++j) std::cout << ' ' << var_labels[j];

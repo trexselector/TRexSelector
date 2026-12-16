@@ -32,8 +32,8 @@ T-Rex calibration on every phenotype is expensive, and most phenotypes yield no 
 
 T-Rex+Screening [@machkour2023screen] offers a fast first pass. It runs the random experiments once,
 without the L-loop and the T-loop, with $K$ experiments of $p$ dummies each, stopped at the first dummy.
-Instead of aiming to control the false discovery rate (FDR) at a target level, it estimates the FDR from
-the selection, as one over the number of selected variables, or 1 when nothing is selected.
+Instead of aiming to control the FDR at a target level, it estimates the FDR from the selection, as one
+over the number of selected variables, or 1 when there is none.
 
 Biobank screening wraps this fast pass in a decision rule per phenotype. If the estimated FDR falls inside
 an acceptance window, the screening result is kept. Otherwise, the full T-Rex selector runs as a fallback.
@@ -44,6 +44,8 @@ The screening selector takes no target FDR. The data are synthetic and drawn wit
 active variables of coefficient 2 among 300.
 
 ```{r data}
+library(TRexSelector)
+
 set.seed(2024)
 n <- 100
 p <- 300
@@ -59,8 +61,8 @@ Figure 3 there.
 
 The control of `trex_screening_selector()` is `trex_screening_control()`, which sets the options of
 T-Rex+Screening and also holds the settings of `trex_control()`, such as `K`. After `select()`,
-`get_result()` returns the result of class `TRexScreeningResult` with the estimated FDR. Every screening
-field of that result is a field of the selector as well, such as `estimated_FDR`.
+`get_result()` returns the result of class `TRexScreeningResult` with the estimated FDR. The selector
+holds each screening field of that result as well, such as `estimated_FDR`.
 
 Three base settings follow special rules under T-Rex+Screening.
 
@@ -71,16 +73,18 @@ Three base settings follow special rules under T-Rex+Screening.
 | `tFDR`                 | Has no effect, because the screening estimates the FDR and aims at no target. |
 
 ```{r screen}
-scr <- trex_screening_selector(X, y, screening_control = trex_screening_control(K = 20, seed = 3, verbose = FALSE))
+scr <- trex_screening_selector(
+  X, y,
+  screening_control = trex_screening_control(K = 20, seed = 3, verbose = FALSE))
 scr$select()
 scr$selected_indices
-scr$estimated_FDR
-metric_fdp(scr$selected_indices, true_support)
-metric_tpp(scr$selected_indices, true_support)
+round(scr$estimated_FDR, 3)
+round(metric_fdp(scr$selected_indices, true_support), 3)
+round(metric_tpp(scr$selected_indices, true_support), 3)
 ```
 
-The estimated FDR does not bound the false discovery proportion (FDP) of a single run, as the section "A
-response without signal" shows.
+The estimated FDR does not bound the FDP of a single run, as the section "A response without signal"
+shows.
 
 Two fields keep the coefficients of the run. `avg_beta` holds the coefficient of each original variable at
 the stop, averaged over the experiments, and `dummy_betas` collects the non-zero dummy coefficients, the
@@ -88,8 +92,8 @@ sample of the bootstrap in the next section. Under the default L-loop strategy `
 are drawn for every experiment.
 
 ```{r mats}
-dim(scr$avg_beta)
-dim(scr$dummy_betas)
+length(scr$avg_beta)
+length(scr$dummy_betas)
 ```
 
 ## A bootstrap confidence interval
@@ -105,13 +109,14 @@ variant only with the plain screening. With a dependency-aware variant it mostly
 the dependency filter already lowers the ordinary count that the confidence level has to match.
 
 ```{r boot}
-boot <- trex_screening_selector(X, y,
-                                screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
-                                                                           K = 20, seed = 3, verbose = FALSE))
+boot <- trex_screening_selector(
+  X, y,
+  screening_control = trex_screening_control(use_bootstrap_ci = TRUE, R_boot = 200,
+                                             K = 20, seed = 3, verbose = FALSE))
 boot$select()
 boot$bootstrap_used
 boot$confidence_level
-boot$estimated_FDR
+round(boot$estimated_FDR, 3)
 boot$selected_indices
 ```
 
@@ -146,9 +151,10 @@ warning and is replaced by the estimate. The design of this page has independent
 is close to zero.
 
 ```{r da}
-ar <- trex_screening_selector(X, y,
-                              screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20,
-                                                                         seed = 3, verbose = FALSE))
+ar <- trex_screening_selector(
+  X, y,
+  screening_control = trex_screening_control(screening_method = "TREX_DA_AR1", K = 20, seed = 3,
+                                             verbose = FALSE))
 ar$select()
 round(ar$corr_coef_used, 3)
 ```
@@ -174,19 +180,22 @@ Its control, `trex_biobank_screening_control()`, sets the acceptance window thro
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings serve
 both the screening runs and the fallback selector. The target level of the fallback is the argument `tFDR`
 of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and the bootstrap
-variant are always computed, and `"HCONCAT"` and `"SKIPL"` stay not allowed.
+variant are always computed, and `"HCONCAT"` and `"SKIPL"` stay not allowed. Each variant whose estimate
+lies in the window is accepted. Of two accepted variants the one with the larger estimate is kept, and the
+bootstrap variant on a tie.
 
-The phenotypes draw independent dummies, because column `k` runs with the seed `seed + k - 1`. A
-single-phenotype run with that seed reproduces it exactly. `select()` returns one record per phenotype, or
-a single record instead of a list when `Y` has one phenotype.
+The phenotypes draw independent dummies, because column `k` runs with `seed + k - 1`. A single-phenotype
+run with that seed reproduces it exactly. `select()` returns one record per phenotype, or a single record
+instead of a list when `Y` is a vector.
 
 ```{r biobank}
 Y <- cbind(y, as.numeric(X %*% (0.5 * beta) + rnorm(n)), rnorm(n))
 phenotypes <- c("strong", "weak", "null")
 bio <- trex_biobank_screening_selector(
   X, Y,
-  biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.05, upper_bound_FDR = 0.15,
-                                                             K = 20, seed = 3))
+  biobank_screening_control = trex_biobank_screening_control(lower_bound_FDR = 0.05,
+                                                             upper_bound_FDR = 0.15,
+                                                             tFDR = 0.1, K = 20, seed = 3))
 records <- bio$select()
 length(records)
 ```

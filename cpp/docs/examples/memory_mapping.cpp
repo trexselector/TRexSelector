@@ -3,12 +3,14 @@
 #include "doc_output.hpp"
 
 //! [includes]
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -32,20 +34,40 @@ namespace dn = trex::trex_selector_methods::ad::utils::data_normalizer;
 namespace fs = std::filesystem;
 //! [includes]
 
+//! [helpers]
+// Break a long message into lines of at most `width` characters, at word boundaries
+std::string wrap_lines(const std::string& text, std::size_t width = 90) {
+    std::istringstream words(text);
+    std::string word, line, out;
+    while (words >> word) {
+        if (!line.empty() && line.size() + 1 + word.size() > width) {
+            out += line + '\n';
+            line.clear();
+        }
+        line += (line.empty() ? "" : " ") + word;
+    }
+    return out + line;
+}
+//! [helpers]
+
 namespace {
 
-// The mapped objects live inside this function, so they are unmapped before main() removes
-// the folder.
-void run(DocSections& doc, const fs::path& workdir) {
+// The handles live inside this function, so their memory mappings are released before main()
+// removes the folder that the function returns.
+fs::path run(DocSections& doc) {
     doc.begin("create");
     //! [create]
+    // A folder for the files of this page
+    const fs::path workdir = fs::temp_directory_path() / "trex_guide_memory_mapping";
+    fs::create_directories(workdir);
+
     std::mt19937_64 gen(5);
     std::normal_distribution<double> normal(0.0, 1.0);
     const Eigen::Index n = 100, p = 200;
     Eigen::MatrixXd X = Eigen::MatrixXd::NullaryExpr(n, p, [&] { return normal(gen); });
     const std::string path = (workdir / "design.bin").string();
 
-    // The constructor creates the file of n * p doubles, the map writes into it
+    // The constructor creates the file of n * p doubles, the Eigen::Map writes into it
     MappedMatrix mm(path, n, p, AccessMode::READ_WRITE);
     mm.get_map() = X;
     std::cout << mm.rows() << " x " << mm.cols() << '\n';
@@ -71,8 +93,8 @@ void run(DocSections& doc, const fs::path& workdir) {
     }
     //! [access]
 
-    doc.begin("helpers");
-    //! [helpers]
+    doc.begin("lifecycle");
+    //! [lifecycle]
     // from_matrix() writes a matrix into a file and returns the handle, opened in READ_WRITE mode
     const std::string path_copy = (workdir / "copy.bin").string();
     auto copy = MappedMatrix::from_matrix(X, path_copy);
@@ -90,11 +112,11 @@ void run(DocSections& doc, const fs::path& workdir) {
         std::cout << "create() refused the file that exists\n";
     }
 
-    // close() writes the pages back and releases the mapping, unlink() removes the file as well
+    // close() writes the pages back and releases the memory mapping, unlink() removes the file as well
     copy.close();
     std::cout << copy.is_open() << ' ' << fs::exists(path_copy) << '\n';
     std::cout << zeros.unlink() << ' ' << fs::exists(path_zeros) << '\n';
-    //! [helpers]
+    //! [lifecycle]
 
     doc.begin("stream");
     //! [stream]
@@ -149,12 +171,11 @@ void run(DocSections& doc, const fs::path& workdir) {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
     TRexControl control;
     control.K = 10;
-
     control.seed = 3;
     control.verbose = false;
     TRexSelector sel_mem(X_map, y_map, control);
     sel_mem.select();
-    TRexSelector sel_map(view, y_map, control);   // the map of the file
+    TRexSelector sel_map(view, y_map, control);   // the Eigen::Map of the file
     sel_map.select();
     std::cout << (sel_mem.get_selected_indices() == sel_map.get_selected_indices()) << '\n';
     std::cout << (view - X).cwiseAbs().maxCoeff() << '\n';   // restored up to rounding
@@ -176,15 +197,13 @@ void run(DocSections& doc, const fs::path& workdir) {
     none.scaling_mode = dn::ScalingMode::NONE;
 
     auto reader_view = pre_ro.get_map_for(dn::writes_design(none.scaling_mode));   // reads only
-    none.seed = 3;
-    none.verbose = false;
     TRexSelector sel_ro(reader_view, y_pre_map, none);
     sel_ro.select();
     std::cout << (sel_ro.get_selected_indices() == sel_mem.get_selected_indices()) << '\n';
     try {
         pre_ro.get_map_for(dn::writes_design(control.scaling_mode));   // L2 writes into the design
     } catch (const std::logic_error& e) {
-        std::cout << wrapped(std::string("error: ") + e.what()) << '\n';
+        std::cout << wrap_lines(std::string("error: ") + e.what()) << '\n';
     }
     //! [readonly]
 
@@ -208,15 +227,14 @@ void run(DocSections& doc, const fs::path& workdir) {
     en.fit(view, y, /*alpha=*/1.0, /*n_lambda=*/20);
     std::cout << en.get_coef().rows() << " x " << en.get_coef().cols() << '\n';
     //! [solver]
+    return workdir;
 }
 
 }  // namespace
 
 int main() {
     DocSections doc("memory_mapping", DOC_OUTPUT_DIR);
-    const fs::path workdir = fs::temp_directory_path() / "trex_guide_memory_mapping";
-    fs::create_directories(workdir);
-    run(doc, workdir);
+    const fs::path workdir = run(doc);
     fs::remove_all(workdir);
     return 0;
 }

@@ -27,15 +27,15 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # The building blocks
 
-The machine learning (ML) methods are the numerical building blocks the selectors use: scalers, ridge
-and elastic-net regression with cross-validation (the $\lambda_2$ tuners), the singular value
-decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and the
-hierarchical clustering behind the dependency-aware and the grouped selectors. A function of the prefix
+The ML methods are the numerical building blocks the selectors use: scalers, ridge and elastic-net
+regression with cross-validation (the $\lambda_2$ tuners), the SVD and the PCA behind T-Rex+SPCA, and the
+hierarchical clustering that the dependency-aware and the grouped selectors run. A function of the prefix
 `ml_` constructs each method, such as `ml_zscore_scaler()`, and returns an object of the R6 class of the
 same name with the prefix `ML`, here `MLZScoreScaler`. The data are drawn with a fixed seed into a double
 matrix, which the in-place methods share without a copy.
 
 ```{r data}
+library(TRexSelector)
 set.seed(8)
 n <- 120
 p <- 30
@@ -57,10 +57,10 @@ round(z$get_centers()[1:3], 3)
 round(z$get_scales()[1:3], 3)
 X_before <- X + 0
 invisible(z$transform_inplace(X))
-max(abs(colMeans(X)))            # the largest absolute column mean
+signif(max(abs(colMeans(X))), 4) # the largest absolute column mean
 round(apply(X, 2, sd)[1:3], 12)
 invisible(z$inverse_transform_inplace(X))
-max(abs(X - X_before))
+signif(max(abs(X - X_before)), 4)
 ```
 
 `fit_transform_inplace()` does both in one call, `get_dropped_indices()` names constant columns, and
@@ -78,19 +78,21 @@ invisible(l2$inverse_transform_inplace(X))
 `MLRidge` solves $\min_{\boldsymbol\beta} \|\boldsymbol y - \boldsymbol X \boldsymbol\beta\|_2^2 +
 \lambda \|\boldsymbol\beta\|_2^2$ for one penalty [@hoerl2000ridge], by the primal or the dual Cholesky
 path depending on the shape of `X`. `MLRidgeCV` chooses the penalty by $K$-fold cross-validation over a
-geometric grid and reports the minimum and the one-standard-error rule.
+geometric grid and reports the minimum and the one-standard-error rule. It centers the columns and scales
+them to unit L2 norm in every fold, so its $\lambda$ is on the scale of these columns, not on that of the raw
+`X` in `MLRidge`.
 
 ```{r ridge}
 ridge <- ml_ridge()
 round(ridge$solve(X, y, lambda = 1)[1:5], 3)
 cv <- ml_ridge_cv()
 cv$fit(X, y, n_folds = 5, n_lambda = 50)
-c(lambda_min = cv$get_cv_min(), lambda_1se = cv$get_cv_1se())
+round(c(lambda_min = cv$get_cv_min(), lambda_1se = cv$get_cv_1se()), 4)
 ```
 
 The cross-validation curve is available through `get_lambdas()`, `get_cv_mse()` and `get_cv_sem()`. The
 one-standard-error choice is the largest penalty whose error stays within one standard error of the
-minimum, so its error lies between the minimum and the largest error on the grid.
+minimum.
 
 ```{r ridge-curve}
 errors <- cv$get_cv_mse()
@@ -101,10 +103,12 @@ round(c(error_1se = errors[cv$get_index_1se()], largest_error = max(errors)), 3)
 ```
 
 ```{r ridge-plot}
-#| fig.cap: "Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice."
+#| fig.cap: >-
+#|   Figure 1: Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice.
 library(ggplot2)
 curve <- data.frame(lambda = cv$get_lambdas(), error = cv$get_cv_mse())
-choice <- data.frame(lambda = c(cv$get_cv_min(), cv$get_cv_1se()), rule = c("minimum", "one standard error"))
+choice <- data.frame(lambda = c(cv$get_cv_min(), cv$get_cv_1se()),
+                     rule = c("minimum", "one standard error"))
 ggplot(curve, aes(lambda, error)) +
   geom_line(aes(colour = "CV error, 5 folds"), linewidth = 0.9) +
   geom_vline(data = choice, aes(xintercept = lambda, linetype = rule), colour = "#D1495B") +
@@ -133,8 +137,7 @@ $$
 
 The factor $1/(2n)$ puts its $\lambda$ on another scale than the $\lambda$ of `MLRidge`. `alpha = 1` is the
 lasso, `alpha = 0` the ridge. The coefficients are reported on the original scale. The strong rules
-[@tibshirani2012strong] are available through `use_strong_rule` of `fit()` and are off by default, as in
-glmnet.
+[@tibshirani2012strong] are available through `use_strong_rule` of `fit()` and are off by default.
 
 ```{r enet}
 en <- ml_elastic_net()
@@ -152,11 +155,11 @@ round(en$predict(X[1:3, ])[, ncol(B)], 3)
 ```{r enet-cv}
 encv <- ml_elastic_net_cv()
 encv$fit(X, y, alpha = 0.5, n_folds = 5, n_lambda = 50)
-c(lambda_min = encv$get_cv_min(), lambda_1se = encv$get_cv_1se())
+round(c(lambda_min = encv$get_cv_min(), lambda_1se = encv$get_cv_1se()), 4)
 ```
 
-Both classes accept `low_memory = TRUE` and then run on `X` itself, a memory-mapped matrix included,
-without an allocation of the size of `X`.
+`ml_elastic_net()` and `ml_elastic_net_cv()` take `low_memory = TRUE` and then run on `X` itself, a
+memory-mapped matrix included, without an allocation of the size of `X`.
 
 # SVD and PCA
 
@@ -173,8 +176,9 @@ round(svd_res$S, 3)
 
 `ml_pca()` takes the settings, and `fit(X, M)` takes the data and fits the top-$M$ components. It centers
 and normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `restore()` undoes
-the preprocessing. A memory-mapped file opened in `"READ_ONLY"` mode is fitted without a write when both
-settings are off.
+the preprocessing. `get_explained_variance()` returns the variance of each component, the eigenvalue of the
+sample covariance of the preprocessed `X`, not its share. A memory-mapped file opened in `"READ_ONLY"` mode is
+fitted without a write when both settings are off.
 
 ```{r pca}
 X_before <- X + 0
@@ -185,19 +189,22 @@ dim(pca$get_loadings())
 round(pca$get_explained_variance(), 3)
 round(pca$transform(X_before[1:2, ]), 3)
 pca$restore()
-max(abs(X - X_before))
+signif(max(abs(X - X_before)), 4)
 ```
 
 # Hierarchical clustering
 
 `ml_agglomerative_cluster()` runs agglomerative clustering on the rows of a matrix with a linkage
-(`"WARD"`, `"AVERAGE"`, `"COMPLETE"`, `"SINGLE"`, `"WPGMA"`, `"MEDIAN"`, `"CENTROID"`) and a metric
-(`"EUCLIDEAN"`, `"CORRELATION"`, `"MANHATTAN"`, and two locality-sensitive hashing (LSH) variants of the
-correlation distance for very wide data). Both are strings in any case. Single linkage runs the SLINK algorithm
-[@sibson1973slink], the other linkages the nearest-neighbor chain [@benzecri1982nnchain;
-@murtagh2012overview] with the Lance-Williams update [@lance1967linkage]. The result is a linkage
-matrix with one row per merge, which holds the two cluster ids (counted from 1), the merge distance and the
-size of the new cluster, and `ml_cut_tree()` cuts it into a given number of clusters.
+(`"WARD"`, `"AVERAGE"`, `"COMPLETE"`, `"SINGLE"`, `"WPGMA"` for the weighted pair group method with
+arithmetic mean, `"MEDIAN"`, `"CENTROID"`) and a metric (`"EUCLIDEAN"` for the squared Euclidean distance,
+`"CORRELATION"`, `"MANHATTAN"`, and two locality-sensitive hashing (LSH) variants of the correlation
+distance for very wide data). Both are strings, in upper or lower case. Single linkage runs the SLINK
+algorithm [@sibson1973slink]. The other linkages update their distances by the Lance-Williams formula
+[@lance1967linkage] and run the nearest-neighbor chain [@benzecri1982nnchain; @murtagh2012overview], apart
+from the centroid and the median linkage, which run the generic algorithm of Müllner [@muellner2011modern].
+The result is a linkage matrix with one row per merge, which holds the two cluster ids (counted from 1), their
+distance and the size of the new cluster, and `ml_cut_tree()` cuts it into a given number of clusters
+(`ml_cut_tree_by_height()` at a height).
 
 ```{r hac}
 set.seed(9)
@@ -219,8 +226,8 @@ link_vars <- ml_agglomerative_cluster(t(X), method = "SINGLE",
 head(ml_cut_tree(link_vars, n_objects = p, n_clusters = 5))
 ```
 
-`use_memory_mapping = TRUE` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
-matrix is clustered in place.
+The argument `use_memory_mapping = TRUE` of `ml_agglomerative_cluster()` keeps the intermediate distances in
+memory-mapped files, and a data matrix in such a file is clustered in place.
 
 # Examples
 

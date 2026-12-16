@@ -55,9 +55,9 @@ int main() {
     const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
     const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
     const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    //! [corr]
     std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_spca.figure_corr.csv");
     corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
-    //! [corr]
     std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_spca.figure_corr.meta.txt");
     corr_meta << "active";
     for (Eigen::Index j = 0; j < p; ++j) {
@@ -95,11 +95,11 @@ int main() {
         const double on_support = res.V.col(m).segment(m == 0 ? 0 : 30, 10).squaredNorm();
         std::cout << "\n   squared norm on the true support: " << on_support << '\n';
     }
+    //! [loadings]
     std::ofstream v_csv(std::string(DOC_OUTPUT_DIR) + "/trex_spca.figure_loadings.csv");
     for (Eigen::Index j = 0; j < p; ++j) {   // the data of the figure: variable, loading 1, loading 2
         v_csv << j << ',' << res.V(j, 0) << ',' << res.V(j, 1) << '\n';
     }
-    //! [loadings]
 
     doc.begin("thresholded");
     //! [thresholded]

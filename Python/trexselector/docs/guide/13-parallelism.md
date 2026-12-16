@@ -33,16 +33,20 @@ solvers' passes.
 The package is single-threaded by default on every machine. Every parallel region of the backend
 runs on an explicit budget, and the methods without a control of their own (the scalers, the
 clustering, the ridge and elastic-net regressions, `normalize_design()`, the dummy and data generators) take the
-package's default budget, which starts at 1. `get_num_threads()` reads that default,
-`set_num_threads()` sets it for the process and returns the previous value, and the `n_threads`
-argument or the `set_num_threads()` method of those classes overrides it per object. Inside a selector the
-same kernels take `max_inner_threads`. `get_max_threads()` reports the threads OpenMP can run on this machine, an
+package's default budget of 1. Inside a selector the same kernels take `max_inner_threads`.
+
+`get_num_threads()` reads the default budget, `set_num_threads()` sets it for the process and returns
+the previous value, and the `n_threads` argument or the `set_num_threads()` method of those classes
+overrides it per object. `get_max_threads()` reports the threads OpenMP can run on this machine, an
 upper bound for a budget. In a build without OpenMP every setting is a no-op and the machine count
-is one. The hidden first cell of this page set the default to two, so the first value below is 2.
+is one. The code below first sets the default budget to two, the limit under which the pages of this
+guide are built, so the first value it prints is 2.
 
 ```{code-cell} python
 from trexselector.utils import get_max_threads, get_num_threads, set_num_threads
 
+# At most two threads, the limit under which the pages of this guide are built
+set_num_threads(min(2, get_max_threads()))
 print(get_num_threads())
 print(get_max_threads())
 ```
@@ -53,14 +57,16 @@ The selectors and the solvers do not read the default budget. Their budget comes
 
 `TRexControl.max_inner_threads = m` gives every solver inside the random experiments a
 budget of `m` threads for its passes over the design (the correlation refreshes, the step-length
-search, the standardization). The default is 1. A pass is split only when it touches at least a
-million entries of the design, because the cost of forming a team of threads exceeds the gain below
-that, so small problems run serially whatever the budget says. The seeded generators (the dummies,
-the synthetic designs) count their work in the same unit with the measured cost of a random draw
-(about 80 entries) and of seeding an engine (up to 32,000), so they split from a few thousand
-entries. The budget is live when the experiments run in sequence. Inside parallel experiments the
-solvers stay serial. A T-solver used on its own takes the same budget through
-`TSolverOptions(n_threads=m)`, and `set_num_threads()` changes it on a live solver.
+search, the standardization). A pass is split only when it touches at least a million entries of the
+design, because the cost of forming a team of threads exceeds the gain below that, so small problems
+run serially whatever the budget says. The seeded generators (the dummies, the synthetic designs)
+count their work in the same unit with the measured cost of a random draw (about 80 entries) and of
+seeding an engine (up to 32,000), so they split from a few thousand entries.
+
+The budget is live when the experiments run in sequence. Inside parallel experiments the solvers
+always run serially, because one layer owns the cores at a time. A T-solver used on its own takes
+the same budget through `TSolverOptions(n_threads=m)`, and `set_num_threads()` changes it on a live
+solver.
 
 ## Parallel random experiments
 
@@ -116,7 +122,7 @@ should run serially inside every worker, which is the default. Two details matte
   its default budget. Keep it at one in the process, or set it to one in the workers with
   `set_num_threads(1)`, so that the forks do not oversubscribe the machine.
 - With the `spawn` start method, `concurrent.futures.ProcessPoolExecutor` on macOS and Windows, or
-  joblib's loky backend, the workers are fresh interpreters with the default budget of a fresh
+  joblib's loky backend, the workers are new interpreters with the default budget of a fresh
   process, one thread. Import the package in the workers and keep the defaults.
 
 Every trial constructs its own data and its own selector, and draws its own dummies with a seed of its
@@ -147,10 +153,22 @@ def trial(mc):
 if __name__ == "__main__":
     with ProcessPoolExecutor(max_workers=2) as pool:
         fdps = list(pool.map(trial, range(20)))
-    print(np.mean(fdps))
+    print(f"mean FDP over 20 trials: {np.mean(fdps):.3f}")
 ```
 
 Under `spawn` a script needs the guard `if __name__ == "__main__":`, because every worker imports it.
+
+With the `fork` start method, on Linux and macOS, the same trials run in a pool of forks. Every fork
+sets its budget to one inside `trial()`.
+
+```python
+import multiprocessing
+
+if __name__ == "__main__":
+    with multiprocessing.get_context("fork").Pool(2) as pool:
+        fdps = pool.map(trial, range(20))
+    print(f"mean FDP over 20 trials: {np.mean(fdps):.3f}")
+```
 
 Threads of one Python process can also call the package at once, because `select()` releases the
 global interpreter lock (GIL).
@@ -160,7 +178,7 @@ above, keep the warnings of each call apart.
 
 ## Builds without OpenMP
 
-Every wheel on PyPI bundles the OpenMP runtime of its platform, so an installed wheel threads out of
-the box. A build from source takes OpenMP from the toolchain, and the CMake switch
-`TREX_WITH_OPENMP=OFF` forces the single-threaded build where OpenMP exists. A single-threaded build
-selects the same variables and only runs the experiments and the passes in sequence.
+Every wheel on PyPI bundles the OpenMP runtime of its platform, so threads need no extra install. A
+build from source takes OpenMP from the toolchain, and the CMake switch `TREX_WITH_OPENMP=OFF` forces the
+single-threaded build where OpenMP exists. Without OpenMP the selections stay the same, and only the
+experiments and the passes run in sequence.

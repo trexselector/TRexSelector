@@ -27,11 +27,11 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 
 # Why dependent variables need a correction
 
-The T-Rex selector aims to control the false discovery rate (FDR) through dummies that behave like the
+The T-Rex selector aims to control the FDR through dummies that behave like the
 null variables along the solution path, and independent dummies do so for independent null variables. When
 the variables are strongly dependent, a null variable correlated with an active one enters the path
 earlier than an independent dummy would. The dummies then no longer mirror the null variables, and the
-estimate of the false discovery proportion (FDP) becomes anti-conservative. The dependency-aware T-Rex
+estimate of the FDP becomes anti-conservative. The dependency-aware T-Rex
 selector (T-Rex+DA) [@machkour2025datrex] accounts for this by estimating the dependency structure and
 deflating the vote within groups of dependent variables. It has been applied to sparse index tracking with
 autoregressive and nearest-neighbor stock dependency models [@machkour2025indextracking;
@@ -43,6 +43,7 @@ The variables follow a first-order autoregressive (AR(1)) process across the col
 0.7, and five of them are active. The data are drawn with a fixed seed, and the indices are 1-based.
 
 ```{r data}
+library(TRexSelector)
 set.seed(321)
 n <- 100
 p <- 100
@@ -67,8 +68,8 @@ ggplot(heat, aes(col, row, fill = value)) +
   geom_raster() +
   annotate("segment", x = true_support, xend = true_support, y = -0.06 * nrow(corr), yend = 0.4,
            colour = "#1A9850", linewidth = 0.8) +
-  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
-                       name = "|correlation|") +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"),
+                       limits = c(0, 1), name = "|correlation|") +
   scale_y_reverse() +
   coord_equal() +
   labs(x = "Variable", y = "Variable") +
@@ -82,19 +83,20 @@ The control of `trex_da_selector()` is `trex_da_control()`, which also holds the
 ```{r compare}
 plain <- trex_selector(X, y, trex_control = trex_control(K = 10, seed = 7, verbose = FALSE))
 plain$select()
-da <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", K = 10, seed = 7, verbose = FALSE))
+da <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "BT", K = 10, seed = 7,
+                                                          verbose = FALSE))
 da$select()
 data.frame(selector = c("T-Rex", "T-Rex+DA"),
            selected = c(length(plain$selected_indices), length(da$selected_indices)),
-           FDP = c(metric_fdp(plain$selected_indices, true_support),
-                   metric_fdp(da$selected_indices, true_support)),
-           TPP = c(metric_tpp(plain$selected_indices, true_support),
-                   metric_tpp(da$selected_indices, true_support)))
+           FDP = round(c(metric_fdp(plain$selected_indices, true_support),
+                         metric_fdp(da$selected_indices, true_support)), 2),
+           TPP = round(c(metric_tpp(plain$selected_indices, true_support),
+                         metric_tpp(da$selected_indices, true_support)), 2))
 ```
 
 `TRexDASelector` inherits the fields of `TRexSelector` (`selected_indices`, `FDP_hat_mat`, `T_stop`,
 `dummy_multiplier_L`, ...), and `get_result()` returns a list of class `TRexDAResult` with the record of
-the dependency estimation. Each field of that record is a field of the selector as well, such as
+the dependency estimation. The selector holds each field of that record as well, such as
 `da_method_used`.
 
 ```{r fields}
@@ -155,7 +157,8 @@ estimates the coefficient from the data, and any other value outside $[-1, 1]$ g
 replaced by the estimate.
 
 ```{r ar1}
-ar1 <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "AR1", K = 10, seed = 7, verbose = FALSE))
+ar1 <- trex_da_selector(X, y, da_control = trex_da_control(da_method = "AR1", K = 10, seed = 7,
+                                                           verbose = FALSE))
 ar1$select()
 ar1$selected_indices
 round(ar1$corr_coef_used, 3)
@@ -202,8 +205,8 @@ the constraint. The selector then reports `"PRIOR_GROUPS"` as the method applied
 
 ```{r prior}
 blocks <- rep(1:10, each = 10)
-pg <- trex_da_selector(X, y,
-                       da_control = trex_da_control(prior_groups = list(blocks), K = 10, seed = 7, verbose = FALSE))
+pg <- trex_da_selector(X, y, da_control = trex_da_control(prior_groups = list(blocks), K = 10,
+                                                          seed = 7, verbose = FALSE))
 pg$select()
 pg$selected_indices
 pg$da_method_used
@@ -223,7 +226,8 @@ Without the band the greedy solvers can exceed the target FDR at a high correlat
 study with the method `"AR1"` on AR(1) designs with a correlation of 0.9 (1,000 runs per setting, target
 FDR 0.2) each of the seven greedy solvers had an FDR of 0.21 to 0.27 without the band and of 0.13 to 0.17
 with it, at a true positive rate lower by 0.07 to 0.13. At correlations up to 0.8 the target held without
-the band as well, which then cost 0.03 to 0.05 of the true positive rate there.
+the band as well, and there the band cost 0.03 to 0.05 of the true positive rate at 0.8 and at most 0.01
+at 0.7 and below.
 
 The study shows the control up to a correlation of 0.9. At 0.95 the target no longer held (500 runs
 per setting), with an FDR of up to 0.23 for the path solver `"TLARS"` and of up to 0.30 for `"TOMP"`
@@ -231,8 +235,8 @@ with the band.
 
 ```{r greedy}
 greedy <- trex_da_selector(X, y,
-                           da_control = trex_da_control(da_method = "BT", solver_type = "TOMP", K = 10, seed = 7,
-                                                        verbose = FALSE))
+                           da_control = trex_da_control(da_method = "BT", solver_type = "TOMP",
+                                                        K = 10, seed = 7, verbose = FALSE))
 greedy$select()
 greedy$selected_indices
 ```
@@ -252,12 +256,14 @@ for (mc in seq_len(MC)) {
   X_mc[, 1] <- rnorm(n)
   for (j in 2:p) X_mc[, j] <- rho * X_mc[, j - 1] + sqrt(1 - rho^2) * rnorm(n)
   y_mc <- as.numeric(X_mc %*% beta + rnorm(n))
-  for (k in seq_along(runs)) {        # one selector after the other, each standardizes the design in place
+  # one selector after the other, each standardizes the design in place
+  for (k in seq_along(runs)) {
     s <- if (is.null(runs[[k]])) {
       trex_selector(X_mc, y_mc, trex_control = trex_control(K = 10, seed = mc, verbose = FALSE))
     } else {
       trex_da_selector(X_mc, y_mc,
-                       da_control = trex_da_control(da_method = runs[[k]], K = 10, seed = mc, verbose = FALSE))
+                       da_control = trex_da_control(da_method = runs[[k]], K = 10, seed = mc,
+                                                    verbose = FALSE))
     }
     s$select()
     m <- metric_summary(s$selected_indices, true_support)
@@ -265,7 +271,8 @@ for (mc in seq_len(MC)) {
     tpp[mc, k] <- m[["tpp"]]
   }
 }
-data.frame(selector = names(runs), FDR = round(colMeans(fdp), 3), TPR = round(colMeans(tpp), 3))
+data.frame(selector = names(runs), FDR = round(colMeans(fdp), 3), TPR = round(colMeans(tpp), 3),
+           row.names = NULL)
 ```
 
 On this design the plain selector exceeds the target, while T-Rex+DA lowers the FDR to about the target or

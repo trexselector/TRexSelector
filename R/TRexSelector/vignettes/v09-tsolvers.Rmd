@@ -31,9 +31,9 @@ A T-solver is a forward selection algorithm on the enlarged design $[\boldsymbol
 predictors and dummies that stops as soon as `T_stop` dummies are active. The T-Rex selectors run one
 inside every random experiment, and every T-solver is available as a class of its own, for a single
 terminated path, for a study of the solvers, or as a building block. The terminated form of each
-algorithm follows the T-Rex paper [@machkour2025trex], the greedy family the terminating greedy pursuits
-[@scheidt2026greedy]. A function of the prefix `tsolver_` constructs each solver, such as `tsolver_lars()`,
-and returns an object of the R6 class of that solver, here `TSolverLARS`.
+algorithm follows the T-Rex paper [@machkour2025trex], and that of the greedy family follows the
+terminating pursuits [@scheidt2026greedy]. A function of the prefix `tsolver_` constructs each
+solver, such as `tsolver_lars()`, and returns an object of the R6 class of that solver, here `TSolverLARS`.
 
 | Family | Functions                                                 | Algorithm                                                                                                       |
 | ------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -47,13 +47,13 @@ and returns an object of the R6 class of that solver, here `TSolverLARS`.
 | OMP    | `tsolver_mp()`, `tsolver_ncgmp()`                         | matching pursuit [@mallat1993mp] and non-negative constrained generalized matching pursuit [@locatello2017mpfw] |
 | AFS    | `tsolver_afs()`                                           | adaptive forward stepwise [@zhang2026afs]                                                                       |
 
-The path solvers of the least angle regression (LARS) family walk a regularization path, the greedy
-solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwise (AFS) families add
-one variable per step. The informed solvers take a `groups` vector, the Tikhonov solver a penalty
-matrix `tikhonov_K`.
+The solvers of the LARS family walk a regularization path, the greedy solvers of the OMP and the AFS
+families select one variable per step. The matching and gradient pursuits can select an active variable
+again, so they can take more steps than there are active variables. The informed solvers take a
+`groups` vector, the Tikhonov solver a penalty matrix `tikhonov_K`.
 
 `tsolver_enet_aug()` gives the path of `tsolver_enet()` and `tsolver_ienet_aug()` that of `tsolver_ienet()`
-under the same options, with the same coefficients and statistics. This holds exactly in arithmetic and
+under the same options, with the same coefficients and statistics. This holds in exact arithmetic and
 numerically on data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
 
 # One terminated path
@@ -62,6 +62,7 @@ The data are drawn with a fixed seed. `X` and `D` are double matrices, which the
 copy.
 
 ```{r data}
+library(TRexSelector)
 set.seed(31)
 n <- 100
 p <- 50
@@ -92,21 +93,24 @@ design runs from 1 to $p + L$.
 ```{r actives}
 solver$get_actives()
 solver$get_dummy_start_index()
-solver$get_actions()[1:4]
+unlist(solver$get_actions()[1:4])
 ```
 
 `get_actions()` records the path as signed codes per step in the convention of the R package lars, `+j` for
 the addition and `-j` for the removal of the variable `j`. `get_beta()` is the coefficient vector of the
 last step and `get_beta_path()` the whole path, one column per step with the all-zero start, on the
-original coefficient scale.
+original coefficient scale. `get_rss()`, `get_r2()`, `get_cp()` and `get_dof()` give the residual sum of
+squares, $R^2$, Mallows' $C_p$ and the degrees of freedom from the all-zero start on, and the LARS family
+adds `get_lambda()`, the knot of the path at the start of each step.
 
 ```{r path}
 dim(solver$get_beta_path())
 round(solver$get_beta()[true_support], 3)
 lam <- solver$get_lambda()                    # one value per step
 k <- length(lam)                              # the other diagnostics start at the all-zero step
-path_diag <- data.frame(lambda = lam, rss = tail(solver$get_rss(), k), r2 = tail(solver$get_r2(), k),
-                        cp = tail(solver$get_cp(), k), dof = tail(solver$get_dof(), k))
+path_diag <- data.frame(lambda = lam, rss = tail(solver$get_rss(), k),
+                        r2 = tail(solver$get_r2(), k), cp = tail(solver$get_cp(), k),
+                        dof = tail(solver$get_dof(), k))
 round(head(path_diag, 5), 3)
 solver$restore()    # give X and D back before the next solver claims them
 ```
@@ -119,14 +123,15 @@ the path. One solver runs to `T_stop = 1`, keeps a snapshot of its path, and con
 so the second panel extends the first.
 
 ```{r path-figure, fig.width = 9, fig.height = 3.6, out.width = "100%"}
-#| fig.cap: "T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3."
+#| fig.cap: "Figure 1: T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3."
 library(ggplot2)
 
 snapshot <- function(solver, label) {
   path <- solver$get_beta_path()                            # (p + L) x (steps + 1)
   entering <- abs(vapply(solver$get_actions(), function(a) a[1], numeric(1)))
   moved <- which(rowSums(path != 0) > 0)
-  kind <- ifelse(moved > p, "dummy", ifelse(moved %in% true_support, "true predictor", "other predictor"))
+  kind <- ifelse(moved > p, "dummy",
+                 ifelse(moved %in% true_support, "true predictor", "other predictor"))
   lines <- data.frame(panel = label, variable = rep(moved, each = ncol(path)),
                       step = rep(seq_len(ncol(path)) - 1, times = length(moved)),
                       coefficient = as.vector(t(path[moved, , drop = FALSE])),
@@ -173,8 +178,8 @@ ggplot(lines, aes(step, coefficient, group = variable, colour = kind, linetype =
 ```
 
 The true predictors enter first and keep growing, further predictors follow with small coefficients,
-and the dummies end the path. The second panel repeats the first up to its last step and continues
-from there, because the continuation walks the stored path on. The label over each step names the
+and the dummies end the path. The second panel repeats the first up to its last step and goes on from
+there, because the continuation resumes the stored path. The label over each step names the
 variable that enters.
 
 # The options
@@ -190,10 +195,10 @@ the fields it needs and ignores the rest. The arguments have defaults, so a call
 | `tie_seed`                                       | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly)                                                     |
 | `n_threads`                                      | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
 | `exch_tie_alpha`, `exch_tie_floor`               | the exchangeable-tie band of the greedy solvers                                                                                         |
-| `lambda2`                                        | the quadratic penalty of the elastic nets (0.1 by default)                                                                              |
+| `lambda2`                                        | the quadratic penalty of the elastic nets and the Tikhonov net (0.1 by default)                                                         |
 | `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches                                                                                                                |
 | `tikhonov_validated`                             | TIKNET skips its check of the penalty matrix, for a caller that has already checked it (false by default)                               |
-| `verbose`                                        | print the header of the run                                                                                                             |
+| `verbose`                                        | print the header of the run and its messages                                                                                            |
 
 ```{r tenet}
 en <- tsolver_enet(X, D, y, options = tsolver_options(lambda2 = 0.5))
@@ -209,15 +214,15 @@ the columns of `X` and `D` in place, holds the statistics, and writes the origin
 `restore()` is called or when the object is garbage collected. A second writer on a claimed matrix is an
 error, because a second in-place transformation would move the data by rounding. `y` is never written.
 
-`tsolver_enet_aug()` and `tsolver_ienet_aug()` are the exception: they standardize copies of their own and
-never write `X` or `D`.
+`tsolver_enet_aug()` and `tsolver_ienet_aug()` are the exception, because they standardize copies of their
+own and never write `X` or `D`.
 
 ```{r writer}
-X_before <- X + 0           # a copy, a plain assignment would share the buffer with X
+X_before <- X + 0                   # a copy, a plain assignment would share the buffer with X
 w <- tsolver_lasso(X, D, y)
-max(abs(X - X_before))      # the scaled columns
+signif(max(abs(X - X_before)), 3)   # the scaled columns
 w$restore()
-max(abs(X - X_before))      # restored up to rounding
+signif(max(abs(X - X_before)), 3)   # restored up to rounding
 ```
 
 A pipeline that runs several solvers on one design scales the data once in front with a scaler and
@@ -275,8 +280,8 @@ tik$get_active_predictor_indices()
 
 # Saving and loading
 
-`save()` writes the state of a solver to a file, and `load()` restores that state into a new solver on the
-same data. The loaded solver is a reader and continues the path where it was saved.
+`save()` writes the state of a solver to a file, and `load()` restores that state into a solver constructed
+on the same data. Loaded into a reader, as here, it continues the path where it was saved.
 
 ```{r save-load}
 f <- tempfile(fileext = ".bin")
@@ -287,9 +292,9 @@ b <- tsolver_lars(X, D, y_c, options = reader_opts)
 b$load(f)
 b$get_num_steps()
 b$execute_step(T_stop = 4)
-c <- tsolver_lars(X, D, y_c, options = reader_opts)
-c$execute_step(T_stop = 4)
-identical(b$get_actives(), c$get_actives())
+fresh <- tsolver_lars(X, D, y_c, options = reader_opts)
+fresh$execute_step(T_stop = 4)
+identical(b$get_actives(), fresh$get_actives())
 unlink(f)
 ```
 
@@ -310,8 +315,8 @@ invisible(sd$inverse_transform_inplace(D))
 # Examples
 
 The [TRexSelector_Examples](https://github.com/trexselector/TRexSelector_Examples/tree/main)
-repository holds runnable demos and Monte Carlo studies of every T-solver and five performance
-studies, with their results and a README per demo, in
+repository holds runnable demos and Monte Carlo studies of the T-solvers and five comparisons of their
+performance, with the results and a README per demo, in
 [R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/tsolvers),
 [Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/tsolvers) and
 [C++](https://github.com/trexselector/TRexSelector_Examples/tree/main/cpp/tsolvers).

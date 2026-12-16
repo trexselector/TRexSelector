@@ -5,9 +5,9 @@
 ## What the library does
 
 The Terminating-Random Experiments (T-Rex) selector is a variable selection method that aims to control
-the false discovery rate (FDR) at a target level set by the user, while keeping the selection power
-high, as measured by the true positive rate (TPR) \cite machkour2025trex. It applies to low- and
-high-dimensional designs but is tailored for the latter.
+the FDR at a target level set by the user, while keeping the selection power high, as measured by the true
+positive rate (TPR) \cite machkour2025trex. It applies to low- and high-dimensional designs but is tailored
+for the latter.
 
 Its inputs are a design matrix \f$\boldsymbol{X}\f$ with \f$n\f$ observations of \f$p\f$ variables, a
 response vector \f$\boldsymbol{y}\f$ of length \f$n\f$ and the target FDR. The selector runs \f$K\f$
@@ -64,17 +64,18 @@ The library has six groups of tools.
 ## Installation
 
 The library is built from source with CMake and needs a C++20 compiler. The C++ library builds on Eigen
-\cite guennebaud2010eigen for its linear algebra, on Boost \cite boost2026libraries with
-Boost.Interprocess \cite gaztanaga2008interprocess for the memory mapping and on cereal
-\cite grant2017cereal for the serialization.
+\cite guennebaud2010eigen for its linear algebra, optionally with a BLAS/LAPACK backend (Accelerate or
+OpenBLAS), on Boost \cite boost2026libraries with Boost.Interprocess \cite gaztanaga2008interprocess for the
+memory mapping and on cereal \cite grant2017cereal for the serialization.
 
 By default every function of the library runs on one thread. However, to increase the processing speed,
 the library optionally supports multi-threading with OpenMP \cite openmp2021spec. Without it, or with
 the CMake option `TREX_WITH_OPENMP=OFF`, the library builds single-threaded. The
 \ref parallelism "parallelism page" shows how to set more threads.
 
-The README of the library lists the dependencies per platform and the CMake presets. The local install
-puts the headers, the static libraries and the CMake package files under `cpp/install/`:
+The README of the library lists the dependencies per platform and the CMake presets. In the folder `cpp/`
+of a clone of the [GitHub repository](https://github.com/trexselector/TRexSelector), the local install puts
+the headers, the static libraries and the CMake package files under `cpp/install/`:
 
 ```bash
 cmake --workflow --preset local-install
@@ -86,11 +87,27 @@ Eigen, cereal and the other dependencies with it:
 
 ```cmake
 find_package(TRexSelector REQUIRED)
+add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE TRexSelector::trex_selector_methods)
 ```
 
+A project outside the install prefix passes it at configure time,
+`cmake -S . -B build -DCMAKE_PREFIX_PATH=<clone>/cpp/install`.
+
 The example programs of this guide are built exactly like that against the local install and run
-when the documentation is built. Their output is shown under the code.
+when the documentation is built. Their output is shown under the code. Each page shows the parts of one
+program of `cpp/docs/examples/`. The headers and helpers stand at file scope, and the code blocks after them
+run in their order inside `int main()`.
+
+The library carries a version of its own. The macros `TREX_LIBRARY_VERSION_MAJOR`,
+`TREX_LIBRARY_VERSION_MINOR` and `TREX_LIBRARY_VERSION_PATCH` of the header `utils/version.hpp` name it
+for the compiler and `trex::utils::library_version()` at run time, and a bug report names it. The headers of
+the selector and the metrics, and the names used on this page:
+
+\snippet{trimleft} getting_started.cpp includes
+
+\snippet{trimleft} getting_started.cpp version
+\output{getting_started.version.txt}
 
 ## Coming from 1.0.3
 
@@ -104,10 +121,6 @@ constructors and the power rules of 1.0.3 keep working for one release with a de
 
 ## A first run of the T-Rex selector
 
-The headers of the selector and the metrics, and the names used on this page:
-
-\snippet{trimleft} getting_started.cpp includes
-
 A small helper prints index vectors:
 
 \snippet{trimleft} getting_started.cpp helpers
@@ -118,12 +131,13 @@ variables, drawn with a fixed seed. Indices are 0-based.
 \snippet{trimleft} getting_started.cpp data
 \output{getting_started.data.txt}
 
-The selector is a class. It takes Eigen maps of the design and the response, so the data stay where
-they are and the design is used in place. Construct it, run it with `select()` and read the results
+The selector is a class. It takes `Eigen::Map` views of the design and the response, so the data stay
+where they are and the design is used in place. Construct it, run it with `select()` and read the results
 from its getters. The control object holds the target FDR level `tFDR`, the `seed` and the output
 `verbose` with the other settings. A fixed `seed` makes the dummy draws reproducible. The default
-`seed = -1` draws them from the hardware entropy source, so every run draws new dummies. The section
-\ref trex_selector_seeds "Seeding the selector" on page 3 covers the seeds of a Monte Carlo study.
+`seed = -1` draws them from the hardware entropy source, so every run draws new dummies. The first run
+keeps the default target of 0.1. The section \ref trex_selector_seeds "Seeding the selector" on page 3
+covers the seeds of a Monte Carlo study.
 
 \snippet{trimleft} getting_started.cpp first-run
 \output{getting_started.first-run.txt}
@@ -162,6 +176,7 @@ the family of the terminating orthogonal matching pursuit (T-OMP) \cite scheidt2
 terminating adaptive forward stepwise solver (T-AFS) connects both, because its shrinkage parameter moves
 it between forward stepwise selection and the LARS-lasso path. The \ref tsolvers "T-solvers page"
 describes all families and the control options of every solver, and every solver also runs on its own.
+The run below uses T-LASSO with 10 random experiments instead of the default 20.
 
 \snippet{trimleft} getting_started.cpp solver
 \output{getting_started.solver.txt}

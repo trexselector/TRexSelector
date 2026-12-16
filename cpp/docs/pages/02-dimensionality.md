@@ -17,7 +17,7 @@ null variables. Variable selection returns an estimate \f$\widehat{\mathcal{A}}\
 A null variable in \f$\widehat{\mathcal{A}}\f$ is a false discovery, and an active variable missing
 from it is a missed discovery. Prediction is a different goal. A model can predict well with many
 null variables on board, while a selection with false discoveries sends a laboratory
-\cite ioannidis2005false \cite macarthur2012falsepositives \cite uffelmann2021gwas
+\cite ioannidis2005false, \cite macarthur2012falsepositives, \cite uffelmann2021gwas,
 \cite tandyconnor2018dtc or an investment team \cite harvey2016crosssection after effects that are not
 there.
 
@@ -56,10 +56,10 @@ expression microarray with a hundred samples and twenty thousand genes is a high
 
 ### Low dimensionality, n ≥ p
 
-With at least as many observations as variables the least squares estimate exists, and every
+With no fewer observations than variables the least squares estimate exists, and every
 coefficient has a standard error, a test statistic and a p-value. Multiple testing is classical
-here. The Benjamini–Hochberg procedure on the \f$p\f$ p-values controls the FDR under the assumptions
-of the model and the dependence conditions of the procedure \cite benjamini1995fdr
+here. The Benjamini–Hochberg procedure on the p-values of the \f$p\f$ coefficients controls the FDR
+under the assumptions of the model and the dependence conditions of the procedure \cite benjamini1995fdr,
 \cite benjamini2001dependency. The fixed-X knockoff filter does so without p-values for
 \f$n \geq 2p\f$ \cite barber2015knockoffs. The T-Rex selector works here as well.
 
@@ -94,22 +94,24 @@ stays the same while the computation does not. Each random experiment enlarges t
 \f$L \in \{p, 2p, \ldots, 10p\}\f$ dummy columns, \f$K\f$ experiments run, and the design itself may not
 fit in memory. T-Rex+Screening runs the random experiments once as a fast first pass
 \cite machkour2023screen, memory-mapped designs keep the data on disk \cite scheidt2023bigtrex, the
-seeded dummy strategies store no dummy matrices, the greedy solvers are cheaper per step
+seeded strategies store no dummy matrices, the greedy solvers are cheaper per step
 \cite scheidt2026greedy, and the thread budgets of the library put the cores to work.
 
 ## The T-Rex selector across the regimes
 
 The selector is defined for any \f$n\f$ and \f$p\f$. One data-generating process with five active
-variables of coefficient one at \f$n = 100\f$ and three values of \f$p\f$ walks through the regimes,
-ten trials per regime with ten random experiments each, every trial with its own data and dummies.
-Indices are 0-based.
+variables of coefficient one at \f$n = 100\f$ and three values of \f$p\f$ walks from the
+low-dimensional into the high-dimensional regime, ten trials per value of \f$p\f$ with ten random
+experiments each, every trial with its own data and dummies. Indices are 0-based.
+
+The headers and names of this page:
 
 \snippet{trimleft} dimensionality.cpp includes
 
 \snippet{trimleft} dimensionality.cpp regimes
 \output{dimensionality.regimes.txt}
 
-Averaged over the ten trials, the FDP stays below the target in every regime, while the TPR falls as
-\f$p\f$ grows relative to \f$n\f$. In this example dimensionality costs power, not the control of the
-false discoveries. In the low-dimensional case the classical route exists next to the selector, and in
-the two others it does not.
+Averaged over the ten trials, the FDP stays below the default target of 0.1 at every \f$p\f$, while the
+TPR falls as \f$p\f$ grows relative to \f$n\f$. In this example dimensionality costs power, not the
+control of the false discoveries. At \f$p = 50\f$ the classical route exists next to the selector, and at
+\f$p = 200\f$ and \f$p = 1000\f$ it does not.

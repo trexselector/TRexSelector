@@ -16,10 +16,9 @@ trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 
 ## The building blocks
 
-The machine learning (ML) methods are the numerical building blocks the selectors use: scalers,
-ridge and elastic-net regression with cross-validation (the $\lambda_2$ tuners), the singular value
-decomposition (SVD) and principal component analysis (PCA) behind the sparse PCA selector, and the
-hierarchical clustering behind the dependency-aware and the grouped selectors. They are exposed as
+The ML methods are the numerical building blocks the selectors use: scalers, ridge and elastic-net
+regression with cross-validation (the $\lambda_2$ tuners), the SVD and the PCA behind T-Rex+SPCA, and the
+hierarchical clustering that the dependency-aware and the grouped selectors run. They are exposed as
 classes and functions of their own under `trexselector.ml_methods`. The data are drawn with a fixed
 seed, as a Fortran-ordered array, which the in-place methods share without a copy.
 
@@ -50,10 +49,10 @@ print("centers:", np.round(z.get_centers()[:3], 3))
 print("scales: ", np.round(z.get_scales()[:3], 3))
 X_before = X.copy(order="F")
 z.transform_inplace(X)
-print("largest |column mean| after:", np.abs(X.mean(axis=0)).max())
+print(f"largest |column mean| after: {np.abs(X.mean(axis=0)).max():.3e}")
 print("column sd after:", np.round(X.std(axis=0, ddof=1)[:3], 12))
 z.inverse_transform_inplace(X)
-print("largest difference to the original:", np.abs(X - X_before).max())
+print(f"largest difference to the original: {np.abs(X - X_before).max():.3e}")
 ```
 
 `fit_transform_inplace()` does both in one call, `get_dropped_indices()` names constant columns, and
@@ -62,21 +61,23 @@ print("largest difference to the original:", np.abs(X - X_before).max())
 ```{code-cell} python
 l2 = LpNormScaler(NormType.L2, center=True)
 l2.fit_transform_inplace(X)
-print(np.sqrt((X ** 2).sum(axis=0))[:3])
+print("column L2 norms:", np.round(np.sqrt((X ** 2).sum(axis=0))[:3], 3))
 l2.inverse_transform_inplace(X)
 ```
 
 ## Ridge regression
 
-`Ridge` solves $\min_{\boldsymbol\beta} \|\boldsymbol y - \boldsymbol X \boldsymbol\beta\|_2^2
-+ \lambda \|\boldsymbol\beta\|_2^2$ for one penalty {cite}`hoerl2000ridge`, by the primal or the
+`Ridge` solves $\min_{\boldsymbol\beta} \|\boldsymbol y - \boldsymbol X \boldsymbol\beta\|_2^2 +
+\lambda \|\boldsymbol\beta\|_2^2$ for one penalty {cite}`hoerl2000ridge`, by the primal or the
 dual Cholesky path depending on the shape of `X`. `RidgeCV` chooses the penalty by $K$-fold
-cross-validation over a geometric grid and reports the minimum and the one-standard-error rule.
+cross-validation over a geometric grid and reports the minimum and the one-standard-error rule. It
+centers the columns and scales them to unit L2 norm in every fold, so its $\lambda$ is on the scale of
+these columns, not on that of the raw `X` in `Ridge`.
 
 ```{code-cell} python
 from trexselector.ml_methods import Ridge, RidgeCV
 
-print(np.round(Ridge.solve(X, y, 1.0)[:5], 3))
+print("ridge, first five coefficients:", np.round(Ridge.solve(X, y, 1.0)[:5], 3))
 cv = RidgeCV()
 cv.fit(X, y, n_folds=5, n_lambda=50)
 print("lambda_min:", round(cv.get_cv_min(), 4), " lambda_1se:", round(cv.get_cv_1se(), 4))
@@ -84,7 +85,7 @@ print("lambda_min:", round(cv.get_cv_min(), 4), " lambda_1se:", round(cv.get_cv_
 
 The cross-validation curve is available through `get_lambdas()`, `get_cv_mse()` and `get_cv_sem()`. The
 one-standard-error choice is the largest penalty whose error stays within one standard error of the
-minimum, so its error lies between the minimum and the largest error on the grid.
+minimum.
 
 ```{code-cell} python
 errors = cv.get_cv_mse()
@@ -96,9 +97,14 @@ print(f"largest CV error on the grid: {errors.max():.3f}")
 ```
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: Cross-validation error of the ridge penalty with the minimum and the one-standard-error
+:      choice.
 import matplotlib.pyplot as plt
 
-fig, ax = plt.subplots(figsize=(6, 4))
+fig, ax = plt.subplots(figsize=(6, 4), layout="constrained")
 ax.plot(cv.get_lambdas(), cv.get_cv_mse(), label="CV error, 5 folds")
 ax.axvline(cv.get_cv_min(), color="C1", linestyle="-", label="minimum")
 ax.axvline(cv.get_cv_1se(), color="C1", linestyle="--", label="one standard error")
@@ -106,7 +112,6 @@ ax.legend()
 ax.set_xscale("log")
 ax.set_xlabel("Lambda")
 ax.set_ylabel("CV error")
-ax.set_title("Cross-validation error of the ridge penalty with the minimum and the one-standard-error choice.")
 plt.show()
 ```
 
@@ -126,7 +131,7 @@ $$
 The factor $1/(2n)$ puts its $\lambda$ on another scale than the $\lambda$ of `Ridge`. `alpha = 1` is the
 lasso, `alpha = 0` the ridge. The coefficients are reported on the original scale. The strong rules
 {cite}`tibshirani2012strong` are available through `use_strong_rule` of `fit()` and are off by
-default, as in glmnet.
+default.
 
 ```{code-cell} python
 from trexselector.ml_methods import ElasticNet, ElasticNetCV
@@ -150,8 +155,8 @@ encv.fit(X, y, alpha=0.5, n_folds=5, n_lambda=50)
 print("lambda_min:", round(encv.get_cv_min(), 4), " lambda_1se:", round(encv.get_cv_1se(), 4))
 ```
 
-Both classes accept `low_memory = True` and then run on `X` itself, a memory-mapped matrix included,
-without an allocation of the size of `X`.
+Both classes take `low_memory = True` in their constructor and then run on `X` itself, a memory-mapped
+matrix included, without an allocation of the size of `X`.
 
 ## SVD and PCA
 
@@ -168,8 +173,9 @@ print("S:", np.round(svd_res.S, 3))
 
 `PCA` takes the settings, and `fit(X, M)` takes the data and fits the top-$M$ components. It centers and
 normalizes `X` in place, the same rule as the T-solvers, and returns the result, and `restore()` undoes the
-preprocessing. A read-only array, such as a memory-mapped array opened for reading, is fitted without a write
-when both settings are off.
+preprocessing. `get_explained_variance()` returns the variance of each component, the eigenvalue of the
+sample covariance of the preprocessed `X`, not its share. A read-only array, such as a memory-mapped file
+opened for reading, is fitted without a write when both settings are off.
 
 ```{code-cell} python
 X_before = X.copy(order="F")
@@ -181,19 +187,21 @@ print("explained variance:", np.round(pca.get_explained_variance(), 3))
 print("two rows transformed:")
 print(np.round(pca.transform(np.asfortranarray(X_before[:2])), 3))
 pca.restore()
-print("largest difference to the original:", np.abs(X - X_before).max())
+print(f"largest difference to the original: {np.abs(X - X_before).max():.3e}")
 ```
 
 ## Hierarchical clustering
 
 `agglomerative_cluster()` runs agglomerative clustering on the rows of a matrix with a linkage from
 `LinkageMethod` (Ward, average, complete, single, weighted pair group method with arithmetic mean (WPGMA),
-median, centroid) and a metric from `DistanceMetric` (Euclidean, correlation, Manhattan, and two
+median, centroid) and a metric from `DistanceMetric` (squared Euclidean, correlation, Manhattan, and two
 locality-sensitive hashing (LSH) variants of the correlation distance for very wide data). Single linkage
-runs the SLINK algorithm {cite}`sibson1973slink`, the other linkages the nearest-neighbor chain
-{cite}`benzecri1982nnchain,murtagh2012overview` with the Lance-Williams update
-{cite}`lance1967linkage`. The result is a linkage matrix in the layout of SciPy, and `cut_tree()`
-cuts it into a given number of clusters.
+runs the SLINK algorithm {cite}`sibson1973slink`. The other linkages update their distances by the
+Lance-Williams formula {cite}`lance1967linkage` and run the nearest-neighbor chain
+{cite}`benzecri1982nnchain,murtagh2012overview`, apart from the centroid and the median linkage, which run
+the generic algorithm of Müllner {cite}`muellner2011modern`. The result is a linkage matrix in the layout of
+SciPy, with squared distances as heights under `DistanceMetric.EUCLIDEAN`, and `cut_tree()` cuts it into a
+given number of clusters (`cut_tree_by_height()` at a height).
 
 ```{code-cell} python
 from trexselector.ml_methods.clustering import (agglomerative_cluster, cut_tree, LinkageMethod,
@@ -217,11 +225,11 @@ distance, which is what the grouped and the dependency-aware selectors do.
 ```{code-cell} python
 link_vars = agglomerative_cluster(np.asfortranarray(X.T), LinkageMethod.SINGLE,
                                   DistanceMetric.CORRELATION)
-cut_tree(link_vars, n_objects=p, n_clusters=5)[:6]
+print("first six variables:", cut_tree(link_vars, n_objects=p, n_clusters=5)[:6])
 ```
 
-`use_memory_mapping = True` keeps the intermediate distances in memory-mapped files, and a memory-mapped `data`
-matrix is clustered in place.
+The argument `use_memory_mapping = True` of `agglomerative_cluster()` keeps the intermediate distances in
+memory-mapped files, and a data matrix in such a file is clustered in place.
 
 ## Examples
 

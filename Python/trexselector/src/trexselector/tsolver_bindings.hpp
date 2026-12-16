@@ -183,10 +183,10 @@ public:
     // API Functionality Expansions (Metrics, Path Info, Diagnostics, and State Mgmt)
     // =================================================================================
 
-    /** @brief Get the estimated Mallow's Cp values at each step. */
+    /** @brief Get the estimated Mallows' Cp values at each step. */
     std::vector<double> get_cp() const { return solver_->get_cp(); }
 
-    /** @brief Get the estimated Mallow's Cp values at each step with provided sigma squared. */
+    /** @brief Get the estimated Mallows' Cp values at each step with provided sigma squared. */
     std::vector<double> get_cp_with_sigma(double sigma_hat_sq) const {
         return static_cast<const trex::tsolvers::ad::TSolverBase*>(solver_.get())->get_cp(sigma_hat_sq);
     }
@@ -509,13 +509,13 @@ py::class_<PySolverWrapper<Solver>>& add_standard_tsolver_methods(
              "except TENETAug (TENET_AUG), TIENETAug (TIENET_AUG), and TNCGMP_LineSearch or "
              "TNCGMP_FullyCorrective (TNCGMP with the variant LINE_SEARCH or FULLY_CORRECTIVE).")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp,
-             "Get the estimated Mallow's Cp values: the all-zero start first, then one per step\n"
+             "Get the estimated Mallows' Cp values: the all-zero start first, then one per step\n"
              "(get_num_steps() + 1 values). Cp = RSS / sigma^2 - n + 2 df, NaN at a step with df >= n,\n"
              "with the noise variance sigma^2 = RSS / (n - df) of the last step with n - df > 0 and\n"
              "RSS > 0, and NaN in every entry when no step has n - df > 0 and RSS > 0. Every solver takes\n"
              "this rule.")
         .def("get_cp", &PySolverWrapper<Solver>::get_cp_with_sigma, py::arg("sigma_hat_sq"),
-             "Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start\n"
+             "Get the estimated Mallows' Cp values with provided sigma squared: the all-zero start\n"
              "first, then one per step.")
         .def("get_rss", &PySolverWrapper<Solver>::get_rss,
              "Get the residual sum of squares: the all-zero start first, then one per step\n"

@@ -34,23 +34,26 @@ sparse regression problem with five million variables was solved on a laptop [@s
 file holds the matrix as raw doubles in column-major order, the layout of R, of Eigen and of Fortran-ordered
 NumPy arrays, without a header.
 
-The file is mapped through Boost.Interprocess [@gaztanaga2008interprocess], the library of the Boost
-C++ Libraries for memory-mapped files and shared memory. In R, the bigmemory package
+The file is memory-mapped through Boost.Interprocess [@gaztanaga2008interprocess], the library of the
+Boost C++ Libraries for memory-mapped files and shared memory. In R, the bigmemory package
 [@kane2013bigmemory] established disk-backed matrices for statistics, and the first Big T-Rex
-[@scheidt2023bigtrex] was written for its `big.matrix` objects. The library binds any buffer instead,
-mapped or not, so the selectors never see where the design lives, as Figure 1 shows.
+[@scheidt2023bigtrex] was written for its `big.matrix` objects. The library binds any buffer instead, in
+memory or in a file, so the selectors never see where the design lives, as Figure 1 shows.
 
 ```{r agnostic, echo = FALSE, out.width = "90%"}
-#| fig.cap: "Figure 1: A design in memory and a design in a file reach the same implementation through one mapped view."
+#| fig.cap: >-
+#|   Figure 1: A design in memory and a design in a file reach the same implementation through one
+#|   zero-copy view.
 knitr::include_graphics("figures/memory_agnostic.png")
 ```
 
-# Creating and opening a mapped matrix
+# Creating and opening a memory-mapped matrix
 
 `mem_matrix()` creates or opens a file with its dimensions and the access mode, and an assignment to the
 handle writes the file.
 
 ```{r create}
+library(TRexSelector)
 set.seed(5)
 n <- 100
 p <- 200
@@ -80,25 +83,27 @@ tryCatch(ro[1, 1] <- 0, error = function(e) cat("error:", conditionMessage(e), "
 
 # From a matrix to a closed file
 
-`mem_matrix_from()` writes a matrix into a file in one call and returns the handle, opened in "READ_WRITE"
-mode. It replaces a file that exists. `as_mem_matrix()` does the same for a matrix and returns a handle as
-it is. `mem_create()` allocates a new file of zeros and refuses a file that exists unless
-`overwrite = TRUE`, while `mem_matrix()` opens such a file as it is. `mem_info()` returns the facts of the
-handle in a list, with the file name, the dimensions, the size in bytes, the access mode and whether the
-mapping is open.
+`mem_matrix_from()` writes a matrix into a file in one call and returns the handle, opened in
+`"READ_WRITE"` mode. It replaces a file that exists. `as_mem_matrix()` does the same for a matrix and
+returns a memory-mapped matrix unchanged. `mem_create()` allocates a new file of zeros and refuses a file
+that exists unless `overwrite = TRUE`, while `mem_matrix()` opens such a file as it is. `mem_info()`
+returns the facts of the handle in a list, with the file name, the dimensions, the size in bytes, the
+access mode and whether the handle is open.
 
-`mem_close()` writes the pages back to the file and releases the mapping before the garbage collector
-would. The handle then still answers its facts, and every access to the data is an error. `mem_unlink()`
-releases the mapping and removes the file, and it returns whether a file was removed. A selector and a
-T-solver work on the mapped memory of the handle they were constructed on, and an `MLPCA` object works on
-that of its fit, so both functions are refused while such an object is alive.
+`mem_close()` writes the pages back to the file and releases the memory mapping before the garbage
+collector would. The handle then still answers its facts, and every access to the data is an error.
+`mem_unlink()` releases the memory mapping and removes the file, and it returns whether a file was
+removed. A selector and a T-solver work on the memory-mapped data of the handle they were constructed on,
+and an `MLPCA` object works on that of its fit, so both functions are refused while such an object is
+alive.
 
 ```{r lifecycle}
 # mem_matrix_from() writes a matrix into a file and returns the handle, opened in "READ_WRITE" mode
 path_copy <- tempfile(fileext = ".bin")
 copy <- mem_matrix_from(X, path_copy)
 facts <- mem_info(copy)
-cat(facts$rows, " x ", facts$cols, ", ", facts$bytes, " bytes, open: ", facts$is_open, "\n", sep = "")
+cat(facts$rows, " x ", facts$cols, ", ", facts$bytes, " bytes, open: ", facts$is_open, "\n",
+    sep = "")
 
 # mem_create() gives a new file of zeros and refuses a file that exists
 path_zeros <- tempfile(fileext = ".bin")
@@ -107,13 +112,13 @@ max(abs(as.matrix(zeros)))
 tryCatch(mem_create(path_zeros, rows = n, cols = p),
          error = function(e) cat("mem_create() refused the file that exists\n"))
 
-# an MLPCA object works on the mapped memory of its fit, so mem_close() waits for it
+# an MLPCA object works on the memory-mapped data of its fit, so mem_close() waits for it
 pca <- ml_pca(center = FALSE, normalize = FALSE)
 res <- pca$fit(copy, M = 2)
 tryCatch(mem_close(copy), error = function(e) cat("error:", conditionMessage(e), "\n"))
 rm(pca)
 
-# mem_close() writes the pages back and releases the mapping, mem_unlink() removes the file as well
+# mem_close() writes the pages back and releases the memory mapping, mem_unlink() removes the file
 mem_close(copy)
 c(mem_info(copy)$is_open, file.exists(path_copy))
 c(mem_unlink(zeros), file.exists(path_zeros))
@@ -157,11 +162,11 @@ max(abs(as.matrix(blocks) - as.matrix(big)))
 mem_close(blocks)
 ```
 
-# Selectors on a mapped design
+# Selectors on a memory-mapped design
 
 The selectors take the handle where they take `X`. A selector centers and scales the design in place
 and restores it when `select()` returns, so the file must be open in `"READ_WRITE"` mode (the page on
-working without data copies has the contract).
+[working without data copies](v12-no-copies.html) has the contract).
 
 ```{r select}
 beta <- c(rep(1.5, 4), rep(0, p - 4))
@@ -177,7 +182,7 @@ max(abs(as.matrix(mm) - X))      # the file is restored up to rounding
 The same holds for `TRexDASelector`, `TRexGVSSelector`, `TRexScreeningSelector`,
 `TRexBiobankScreeningSelector`, `TRexSPCASelector` and `TRexTikhonovSelector`.
 `trex_control(use_memory_mapping = TRUE)` additionally keeps the dummy matrices of the random
-experiments in mapped files under the temporary directory of the R session (`tempdir()`), which
+experiments in memory-mapped files under the temporary directory of the R session (`tempdir()`), which
 `trex_set_temp_dir()` moves, for the case where $K \cdot L$ dummy columns do not fit either.
 
 One file serves one selector at a time. Do not run several selectors on the same file at the same
@@ -203,7 +208,8 @@ path_pre <- tempfile(fileext = ".bin")
 mem_close(mem_matrix_from(pre$X, path_pre))
 pre_ro <- mem_matrix(path_pre, rows = n, cols = p, mode = "READ_ONLY")
 sel_ro <- trex_selector(pre_ro, pre$y,
-                        trex_control = trex_control(K = 10, scaling_mode = "NONE", seed = 3, verbose = FALSE))
+                        trex_control = trex_control(K = 10, scaling_mode = "NONE", seed = 3,
+                                                    verbose = FALSE))
 sel_ro$select()
 identical(sel_ro$selected_indices, sel_mem$selected_indices)
 tryCatch(trex_selector(pre_ro, pre$y, trex_control = trex_control(K = 10, verbose = FALSE)),
@@ -239,11 +245,11 @@ dim(en$get_coef())
 
 # When it pays
 
-A mapped design pays when the design does not fit into memory, when several solvers share one design
-and the working set should be loaded once, and when a design is produced by a streaming process and read
-afterwards. For a design that fits comfortably in memory an R matrix is faster, since no paging happens.
-Mapped files are never read into R's heap by the backend, so the memory footprint of a run is the
-backend's working data, see `get_memory_bytes()` on the T-solvers.
+A memory-mapped design pays when the design does not fit into memory, when several solvers share one
+design and the working set should be loaded once, and when a design is produced by a streaming process and
+read afterwards. For a design that fits comfortably in memory an R matrix is faster, since no paging
+happens. Memory-mapped files are never read into R's heap by the backend, so the memory footprint of a run
+is the backend's working data, see `get_memory_bytes()` on the T-solvers.
 
 ```{r cleanup, include = FALSE}
 rm(mm, ro, big, s, pre_ro, sel_ro, copy, zeros)

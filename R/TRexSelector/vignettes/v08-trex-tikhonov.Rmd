@@ -47,6 +47,8 @@ for. Neighboring variables correlate with $\rho = 0.5$, an autoregressive design
 coefficients are small, 0.4. The data are drawn with a fixed seed, and the indices are 1-based.
 
 ```{r data}
+library(TRexSelector)
+
 set.seed(2718)
 n <- 120
 p <- 60
@@ -55,7 +57,8 @@ true_support <- 21:30
 beta <- numeric(p)
 beta[true_support] <- 0.4
 X <- matrix(rnorm(n * p), n, p)
-for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * X[, j]   # neighbors correlate with rho
+# neighbors correlate with rho
+for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * X[, j]
 y <- as.numeric(X %*% beta + rnorm(n))
 ```
 
@@ -64,18 +67,17 @@ matrix of the Matrix package. A dense base matrix is accepted everywhere a penal
 
 ```{r K}
 gamma <- diff(diag(p))                # first differences, (p - 1) x p
-if (requireNamespace("Matrix", quietly = TRUE)) {
+if (requireNamespace("Matrix", quietly = TRUE)) {   # Matrix is a suggested package
   K_chain <- trex_gamma_to_K(gamma)
-  print(class(K_chain))
-  print(dim(K_chain))
-  Matrix::nnzero(K_chain)                   # the number of non-zero entries
+  cat(class(K_chain), "of size", paste(dim(K_chain), collapse = " x "), "with",
+      Matrix::nnzero(K_chain), "non-zero entries\n")
 } else {
   K_chain <- crossprod(gamma)
 }
 K_chain[1:4, 1:4]
 ```
 
-```{r profile, fig.width = 9, fig.height = 3.8}
+```{r profile, fig.width = 9, fig.height = 3.8, fig.show = "hold"}
 #| fig.cap: >-
 #|   Figure 1: The true coefficients, a block of ten equal values (left), and the chain Laplacian K on the first
 #|   twelve variables (right). Its band couples every variable with its two neighbors.
@@ -85,9 +87,9 @@ plot(seq_len(p), beta, type = "n", xlab = "Variable", ylab = "True coefficient")
 segments(which(on), 0, which(on), beta[on], col = "#1A9850", lwd = 2)
 points(which(on), beta[on], pch = 19, col = "#1A9850")
 abline(h = 0, col = "grey40")
-corner <- as.matrix(K_chain)[1:12, 1:12]             # the chain Laplacian on the first twelve variables
-image(1:12, 1:12, t(corner[12:1, ]), zlim = c(-2, 2), xlab = "Variable", ylab = "Variable", axes = FALSE,
-      col = colorRampPalette(c("#D95F02", "#FFFFFF", "#336C68"))(101))
+corner <- as.matrix(K_chain)[1:12, 1:12]   # the chain Laplacian on the first twelve variables
+image(1:12, 1:12, t(corner[12:1, ]), zlim = c(-2, 2), xlab = "Variable", ylab = "Variable",
+      axes = FALSE, col = colorRampPalette(c("#D95F02", "#FFFFFF", "#336C68"))(101))
 axis(1, at = 1:12)
 axis(2, at = 1:12, labels = 12:1)
 nz <- which(corner != 0, arr.ind = TRUE)
@@ -102,13 +104,14 @@ The control of `trex_tikhonov_selector()` is `trex_tikhonov_control()`, which al
 penalty weight is fixed here.
 
 ```{r run}
-tik <- trex_tikhonov_selector(X, y,
-                              tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, lambda2 = 1, K = 10,
-                                                                       seed = 4, verbose = FALSE))
+tik <- trex_tikhonov_selector(
+  X, y,
+  tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, lambda2 = 1, K = 10, seed = 4,
+                                           verbose = FALSE))
 tik$select()
 tik$selected_indices
-metric_fdp(tik$selected_indices, true_support)
-metric_tpp(tik$selected_indices, true_support)
+round(metric_fdp(tik$selected_indices, true_support), 3)
+round(metric_tpp(tik$selected_indices, true_support), 3)
 tik$lambda2_used
 ```
 
@@ -130,8 +133,7 @@ field, and the power rule is a function beside it.
   returns its record.
 - The k-fold cross-validation rules consume $\boldsymbol K$: `"CV_1SE_IEN_CCD"`, `"CV_MIN_IEN_CCD"`,
   `"CV_1SE_TIK_SVD"` and `"CV_MIN_TIK_SVD"`. `cv_n_folds`, `cv_n_lambda1`, `cv_n_lambda2`,
-  `cv_dfmax_ratio` and `cv_seed` control them. They judge a fitted estimate, so on structured designs they
-  tend to pick the edges of their grid.
+  `cv_dfmax_ratio` and `cv_seed` control them. They judge a fitted estimate.
 - `trex_tikhonov_lambda2_power_rule()` runs one full selection per grid value with common dummies and
   takes the knee of that profile. It is the reference rule behind the pilot, at the cost of one selection
   per grid value, and it returns every probe's selection. Its grid and tolerance come from
@@ -146,11 +148,11 @@ under every scaling mode. Every rule reports its pick on the scale of a supplied
 can be passed as `lambda2`.
 
 ```{r pilot}
-pilot <- trex_tikhonov_selector(X, y,
-                                tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10,
-                                                                         pilot_grid = c(0, 0.3, 1, 3, 10, 30),
-                                                                         pilot_K = 4, pilot_T = 2, seed = 4,
-                                                                         verbose = FALSE))
+pilot <- trex_tikhonov_selector(
+  X, y,
+  tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10,
+                                           pilot_grid = c(0, 0.3, 1, 3, 10, 30),
+                                           pilot_K = 4, pilot_T = 2, seed = 4, verbose = FALSE))
 pilot$select()
 pilot$lambda2_used
 pilot$lambda2_pilot$grid
@@ -158,10 +160,11 @@ pilot$lambda2_pilot$counts
 ```
 
 ```{r power-rule}
-profile <- trex_tikhonov_lambda2_power_rule(X, y,
-                                            tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10,
-                                                                                     seed = 4, verbose = FALSE),
-                                            trex_lambda2_power_rule_control(grid = c(0, 0.3, 1, 3, 10, 30)))
+profile <- trex_tikhonov_lambda2_power_rule(
+  X, y,
+  tikhonov_control = trex_tikhonov_control(tikhonov_K = K_chain, K = 10, seed = 4,
+                                           verbose = FALSE),
+  rule_control = trex_lambda2_power_rule_control(grid = c(0, 0.3, 1, 3, 10, 30)))
 profile$lambda2
 profile$counts
 ```
@@ -171,11 +174,12 @@ the selection.
 
 # Dummies for a structured penalty
 
-The T-Rex selector aims to control the false discovery rate (FDR) with dummies that are exchangeable with
-the null variables under the penalty. Two mechanisms take care of that. `cluster_dummies = TRUE` (default)
-draws the dummies as per-cluster colored layers on a correlation clustering of the variables
-(`prior_groups`, or a hierarchical one with `corr_max` and `hc_linkage`), and every dummy joins the
-$\boldsymbol K$-coupling of the variable it mirrors (the folded coupling). `cluster_dummies = FALSE`
+The T-Rex selector aims to control the FDR with dummies that are exchangeable with the null variables
+under the penalty. Two mechanisms take care of that. `cluster_dummies = TRUE` (default) draws the dummies
+per cluster of a correlation clustering of the variables (`prior_groups`, or a hierarchical one with
+`corr_max` and `hc_linkage`), from a multivariate normal distribution with the sample covariance of the
+cluster, and every dummy joins the $\boldsymbol K$-coupling of the variable it mirrors (the folded
+coupling). `cluster_dummies = FALSE`
 exists for validation runs. The field `dummy_clusters` reports the clusters of a run.
 
 # Group centering

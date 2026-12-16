@@ -11,6 +11,7 @@
 
 #include <trex_selector_methods/ad/trex_core/trex.hpp>
 #include <metrics/metrics.hpp>
+#include <utils/version.hpp>
 
 using trex::trex_selector_methods::ad::trex_core::TRexSelector;
 using trex::trex_selector_methods::ad::trex_core::TRexControl;
@@ -28,6 +29,11 @@ void print_indices(const char* label, const std::vector<std::size_t>& indices) {
 
 int main() {
     DocSections doc("getting_started", DOC_OUTPUT_DIR);
+
+    doc.begin("version");
+    //! [version]
+    std::cout << trex::utils::library_version() << '\n';
+    //! [version]
 
     doc.begin("data");
     //! [data]

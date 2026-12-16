@@ -5,6 +5,7 @@
 //! [includes]
 #include <cmath>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <string>
 #include <random>
@@ -75,15 +76,12 @@ int main() {
     std::cout << Eigen::MatrixXd(K_chain).topLeftCorner(4, 4) << '\n';
     //! [penalty]
 
-    doc.begin("profile");
-    //! [profile]
-    // The data of the figure below: the true coefficients and the corner of K_chain
+    // The data of Figure 1 for the figure script: the true coefficients and the corner of K_chain
     std::ofstream beta_csv(std::string(DOC_OUTPUT_DIR) + "/trex_tikhonov.figure_beta.csv");
     for (Eigen::Index j = 0; j < p; ++j) beta_csv << j << ',' << beta[j] << '\n';
     std::ofstream k_csv(std::string(DOC_OUTPUT_DIR) + "/trex_tikhonov.figure_K.csv");
     k_csv << Eigen::MatrixXd(K_chain).topLeftCorner(12, 12).format(
         Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
-    //! [profile]
 
     doc.begin("run");
     //! [run]
@@ -97,6 +95,7 @@ int main() {
     TRexTikhonovSelector tik(X_map, y_map, tikhonov_control);
     tik.select();
     const std::vector<std::size_t>& selected = tik.get_selected_indices();
+    std::cout << std::setprecision(3);
     print_indices("selected:", selected);
     std::cout << "FDP: " << metrics::fdp(selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(selected, true_support) << '\n';

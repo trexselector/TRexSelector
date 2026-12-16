@@ -528,7 +528,7 @@ public:
     [[deprecated("Use get_beta_path()")]]
     virtual SparseBetaPath getBetaPathSparse() const final { return get_beta_path(); }
 
-    /** @brief Return the estimated Mallow's Cp values: the all-zero start first, then one per
+    /** @brief Return the estimated Mallows' Cp values: the all-zero start first, then one per
      *  step (get_num_steps() + 1 values). Cp_k = RSS_k / sigma^2 - n + 2 DoF_k, with the noise
      *  variance sigma^2 = RSS_i / (n - DoF_i) of the last step i with DoF_i < n and RSS_i > 0;
      *  NaN where DoF_k >= n, and in every entry when no step gives the estimate. Every solver
@@ -541,7 +541,7 @@ public:
     [[deprecated("Use get_cp()")]]
     virtual std::vector<double> getCp() const final { return get_cp(); }
 
-    /** @brief Return the estimated Mallow's Cp values with provided sigma squared: the all-zero
+    /** @brief Return the estimated Mallows' Cp values with provided sigma squared: the all-zero
      *  start first, then one per step. */
     std::vector<double> get_cp(double sigma_hat_sq) const;
 

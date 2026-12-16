@@ -68,9 +68,9 @@ int main() {
     const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
     const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
     const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    //! [corr]
     std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_gvs.figure_corr.csv");
     corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
-    //! [corr]
     std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_gvs.figure_corr.meta.txt");
     corr_meta << "active";
     for (std::size_t j : true_support) corr_meta << ' ' << j;
@@ -85,7 +85,6 @@ int main() {
     gvs_control.gvs_type = GVSType::EN;
     gvs_control.lambda2 = 1.0;
     gvs_control.K = 10;
-
     gvs_control.seed = 5;
     gvs_control.verbose = false;
     TRexGVSSelector gvs(X_map, y_map, gvs_control);
@@ -120,7 +119,6 @@ int main() {
     TRexGVSControl cv_control;
     cv_control.gvs_type = GVSType::EN;
     cv_control.K = 10;
-
     cv_control.seed = 5;
     cv_control.verbose = false;
     TRexGVSSelector cv(X_map, y_map, cv_control);
@@ -130,7 +128,6 @@ int main() {
     std::cout << "lambda2_used:      " << cv.get_result().lambda2_used << '\n';
     std::cout << "ran:               " << diag.ran << '\n';
     std::cout << "seconds:           " << diag.seconds << '\n';
-    std::cout << "num_profile_at_edge: " << diag.num_profile_at_edge << '\n';
     std::cout << "grid position:     " << diag.grid_index << " of " << diag.grid_size << '\n';
     std::cout << "boundary_pick:     " << diag.boundary_pick << '\n';
     //! [cv]
@@ -142,7 +139,6 @@ int main() {
     ien_control.prior_groups = std::vector<Eigen::Index>(groups.begin(), groups.end());
     ien_control.solver_type = TSolverType::TIENET;
     ien_control.K = 10;
-
     ien_control.seed = 5;
     ien_control.verbose = false;
     TRexGVSSelector ien(X_map, y_map, ien_control);
@@ -151,6 +147,7 @@ int main() {
     print_sorted("selected:", ien_selected);
     std::cout << std::defaultfloat << std::setprecision(4);
     std::cout << "lambda2_used: " << ien.get_result().lambda2_used << '\n';
+    std::cout << "num_profile_at_edge: " << ien.get_lambda2_cv_diagnostics().num_profile_at_edge << '\n';
     std::cout << "FDP: " << metrics::fdp(ien_selected, true_support) << '\n';
     std::cout << "TPP: " << metrics::tpp(ien_selected, true_support) << '\n';
     //! [ien]

@@ -575,10 +575,16 @@ print.trex_old_constants <- function(x, ...) {
   NULL
 }
 
-# A copy of a control with the values of a call of 2.0.3 written into it. A NULL value keeps the field.
-.with_run_fields <- function(control, ...) {
+# A copy of a control with the values of a call of 2.0.3 written into it. A NULL value keeps the field. A
+# list in the place of a value is a control of today in a call of 2.0.3, which stops with the order of 2.0.3.
+.with_run_fields <- function(owner, control, ...) {
   values <- list(...)
   for (name in names(values)) {
+    if (is.list(values[[name]])) {
+      stop(owner, "$new() got a list in the place of ", name, ", in the order ", .released_order(owner),
+           ". Pass the control by name, or build the selector with ", .OLD_CLASSES[[owner]][["use"]], "().",
+           call. = FALSE)
+    }
     if (!is.null(values[[name]])) control[[name]] <- values[[name]]
   }
   control
@@ -647,28 +653,28 @@ print.trex_old_constants <- function(x, ...) {
   TRexSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, control = NULL, ..., .named = NULL) {
     control <- .released_control("TRexSelector", "control", control, list(...), "trex_control", trex_control,
                                  .named)
-    list(X, y, .with_run_fields(control, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, y, .with_run_fields("TRexSelector", control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
   TRexDASelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, da_control = NULL, control = NULL, ...,
                             .named = NULL) {
     .gone_base_control("TRexDASelector", control)
     da_control <- .released_control("TRexDASelector", "da_control", da_control, list(...), "da_control",
                                     trex_da_control, .named)
-    list(X, y, .with_run_fields(da_control, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, y, .with_run_fields("TRexDASelector", da_control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
   TRexGVSSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, gvs_control = NULL, control = NULL,
                              ..., .named = NULL) {
     .gone_base_control("TRexGVSSelector", control)
     gvs_control <- .released_control("TRexGVSSelector", "gvs_control", gvs_control, list(...), "gvs_control",
                                      trex_gvs_control, .named)
-    list(X, y, .with_run_fields(gvs_control, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, y, .with_run_fields("TRexGVSSelector", gvs_control, tFDR = tFDR, seed = seed, verbose = verbose))
   },
   TRexScreeningSelector = function(X, y, seed = NULL, verbose = NULL, screen_control = NULL, control = NULL, ...,
                                    .named = NULL) {
     .gone_base_control("TRexScreeningSelector", control)
     screening_control <- .released_control("TRexScreeningSelector", "screen_control", screen_control, list(...),
                                            "screening_control", trex_screening_control, .named)
-    list(X, y, .with_run_fields(screening_control, seed = seed, verbose = verbose))
+    list(X, y, .with_run_fields("TRexScreeningSelector", screening_control, seed = seed, verbose = verbose))
   },
   TRexBiobankScreeningSelector = function(X, Y, tFDR = NULL, seed = NULL, verbose = NULL, biobank_control = NULL,
                                           screen_control = NULL, control = NULL, ..., .named = NULL) {
@@ -678,13 +684,14 @@ print.trex_old_constants <- function(x, ...) {
     biobank_control <- .released_control("TRexBiobankScreeningSelector", "biobank_control", biobank_control,
                                          list(...), "biobank_screening_control", trex_biobank_screening_control,
                                          .named)
-    list(X, Y, .with_run_fields(biobank_control, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, Y, .with_run_fields("TRexBiobankScreeningSelector", biobank_control, tFDR = tFDR, seed = seed,
+                                verbose = verbose))
   },
   TRexSPCASelector = function(X, M = NULL, tFDR = NULL, control = NULL, seed = NULL, verbose = NULL, ...,
                               .named = NULL) {
     control <- .released_control("TRexSPCASelector", "control", control, list(...), "spca_control",
                                  trex_spca_control, .named)
-    list(X, .with_run_fields(control, M = M, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, .with_run_fields("TRexSPCASelector", control, M = M, tFDR = tFDR, seed = seed, verbose = verbose))
   },
   TRexTikhonovSelector = function(X, y, tFDR = NULL, seed = NULL, verbose = NULL, tik_control = NULL, control = NULL,
                                   ..., .named = NULL) {
@@ -694,7 +701,7 @@ print.trex_old_constants <- function(x, ...) {
                                             .owns_texts("TRexTikhonovSelector")
                                             .tikhonov_control_required()
                                           }, .named)
-    list(X, y, .with_run_fields(tikhonov_control, tFDR = tFDR, seed = seed, verbose = verbose))
+    list(X, y, .with_run_fields("TRexTikhonovSelector", tikhonov_control, tFDR = tFDR, seed = seed, verbose = verbose))
   }
 )
 

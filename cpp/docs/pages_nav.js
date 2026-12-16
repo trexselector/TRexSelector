@@ -2,9 +2,48 @@
    the position between them, appended to the text block of every guide page (the contents box lays
    out the text and the page's table of contents side by side), and the dressing of the navigation
    tree: the page entries carry the short titles of the list below, their section entries are hidden
-   and the bibliography entry opens the look-ups with a rule. A new page is one more entry in the
+   and the first look-up after the pages (the Deprecated List or the bibliography) opens the look-ups
+   with a rule. A new page is one more entry in the
    list, in reading order. The main page is the overview: page 1 leads back to it and it leads to
    page 1. */
+/* The color theme: "auto" (the system), "light" or "dark", kept under the key and the values of the
+   Python guide, so one choice holds on all guides of one site. doxygen-awesome follows the system on
+   its own and takes the classes light-mode and dark-mode on <html> as a choice. */
+var trexTheme = (function () {
+  var root = document.documentElement;
+  var system = window.matchMedia("(prefers-color-scheme: dark)");
+  var choice = function () {
+    var t = null;
+    try { t = localStorage.getItem("theme"); } catch (e) { /* storage blocked: auto */ }
+    return t === "light" || t === "dark" ? t : "auto";
+  };
+  var apply = function (t) {
+    root.setAttribute("data-theme-choice", t);
+    root.classList.toggle("light-mode", t === "light");
+    root.classList.toggle("dark-mode", t === "dark");
+  };
+  /* the order of the Python guide: every click changes what the page shows */
+  var cycle = function () {
+    var t = choice(), d = system.matches;
+    var next = t === "auto" ? (d ? "light" : "dark") : t === "light" ? (d ? "dark" : "auto") : (d ? "auto" : "light");
+    try { localStorage.setItem("theme", next); } catch (e) { /* storage blocked: this page only */ }
+    apply(next);
+  };
+  apply(choice());
+  return { cycle: cycle };
+})();
+
+var trexThemeButton =
+  '<button class="trex-theme" type="button" title="Color theme: auto, light or dark"' +
+  ' aria-label="Color theme: auto, light or dark">' +
+  '<svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+  '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>' +
+  '<svg class="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+  ' stroke-linecap="round"><circle cx="12" cy="12" r="4"/>' +
+  '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' +
+  '</svg><svg class="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
+  ' stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>';
+
 function trexAddNav() {
   var home = ["index.html", "Overview"];
   var pages = [
@@ -31,8 +70,9 @@ function trexAddNav() {
   var bar = document.createElement("header");
   bar.className = "trex-topbar";
   bar.innerHTML = '<a class="brand" href="' + home[0] + '">TRexSelector</a>' +
-                  '<span class="sub">C++ library guide</span><span class="where"></span>';
+                  '<span class="sub">C++ library guide</span><span class="where"></span>' + trexThemeButton;
   if (cur >= 0) bar.querySelector(".where").textContent = "Page " + (cur + 1) + " of " + pages.length;
+  bar.querySelector(".trex-theme").addEventListener("click", trexTheme.cycle);
   document.body.insertBefore(bar, document.body.firstChild);
 
   /* the tree is built by navtree.js after this script runs and grows when a node is expanded, so
@@ -40,7 +80,9 @@ function trexAddNav() {
   var short = {};
   pages.forEach(function (p) { short[p[0]] = p[1]; });
   var tree = document.getElementById("nav-tree-contents");
+  var lookups = ["deprecated.html", "citelist.html"];
   var dress = function () {
+    var first = null;
     Array.prototype.slice.call(tree.querySelectorAll("a[href]")).forEach(function (a) {
       var file = a.getAttribute("href").split("/").pop().split("#")[0];
       var li = a.closest("li");
@@ -49,8 +91,13 @@ function trexAddNav() {
         if (span && span.textContent !== short[file]) span.textContent = short[file];
         li.classList.add("trex-page");
       }
-      if (file === "citelist.html" && li) li.classList.add("trex-lookups");
+      if (!first && li && lookups.indexOf(file) >= 0) first = li;
     });
+    /* one rule, above the first look-up in the order of the tree; a class change is no tree change */
+    Array.prototype.slice.call(tree.querySelectorAll("li.trex-lookups")).forEach(function (li) {
+      if (li !== first) li.classList.remove("trex-lookups");
+    });
+    if (first) first.classList.add("trex-lookups");
   };
   if (tree) {
     dress();

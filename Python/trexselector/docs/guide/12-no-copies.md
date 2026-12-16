@@ -17,11 +17,11 @@ trexselector.utils.set_num_threads(min(2, trexselector.utils.get_max_threads()))
 ## The rule
 
 The backend works on the caller's data wherever possible. A NumPy array is bound by its memory
-address, a memory-mapped file by its mapping, and the preprocessing a method needs is applied in
-place and undone afterwards. A design of several gigabytes is therefore held once, by NumPy or by
+address, a memory-mapped file through an `Eigen::Map` of the file, and the preprocessing a method needs
+is applied in place and undone afterwards. A design of several gigabytes is therefore held once, by NumPy or by
 the file, and not a second time by the backend. This page states the contract that makes it safe.
 The bindings hand the memory of a NumPy array {cite}`harris2020numpy` to the C++ core through
-pybind11 {cite}`jakob2017pybind11`, as an Eigen map {cite}`guennebaud2010eigen` of the same buffer,
+pybind11 {cite}`jakob2017pybind11`, as an `Eigen::Map` {cite}`guennebaud2010eigen` of the same buffer,
 and a memory-mapped file through Boost.Interprocess {cite}`gaztanaga2008interprocess`.
 
 ## Pass double matrices
@@ -53,10 +53,10 @@ sel_f.restore()
 ## Selectors: in place at construction, back at the end
 
 A selector centers and scales `X` in place when it is constructed and writes the original values
-back when `select()` returns. The values come back up to rounding, because centering, scaling and
-their inverse are floating-point operations. In between, `X` holds the working design. `restore()`
+back when `select()` returns. They come back up to rounding, because centering, scaling and their
+inverse are floating-point operations. In between, `X` holds the working design. `restore()`
 writes back early for a selector that will not run, and a selector that is garbage collected without
-running writes back in its finalizer. A `select()` that ends with an error writes back at once and
+running writes back in its finalizer. A `select()` that ends with an error writes back immediately and
 retires the selector. A selector runs once. After `select()` the design is back at its original
 scale, so a second `select()` on the same object raises `RuntimeError`, and a new selector is
 constructed for a new run.
@@ -73,7 +73,7 @@ control.verbose = False
 sel = tsn.TRexSelector(X, y, control)
 print(np.round(np.sqrt((X ** 2).sum(axis=0))[:3], 6))   # the working design: unit columns
 sel.select()
-print(np.max(np.abs(X - X_before)))                      # restored up to rounding
+print(f"{np.max(np.abs(X - X_before)):.2e}")              # restored up to rounding
 ```
 
 ## T-solvers: writers and readers
@@ -87,6 +87,8 @@ that centers it and the in-place transforms of a scaler. The `restore()` of a T-
 arrays it was constructed on.
 
 ```{code-cell} python
+import textwrap
+
 from trexselector.tsolvers.ad import TSolverOptions
 from trexselector.tsolvers.ad.lars_based import TSolverLARS, TSolverLASSO
 
@@ -95,7 +97,7 @@ w1 = TSolverLARS(X, D, y)
 try:
     TSolverLASSO(X, D, y)
 except RuntimeError as e:
-    print("error:", str(e)[:90], "...")
+    print(textwrap.fill(f"error: {e}", 90))
 w1.restore(X, D, y)
 ```
 
@@ -118,7 +120,7 @@ r1.execute_step(T_stop=2)
 r2.execute_step(T_stop=2)
 sx.inverse_transform_inplace(X)
 sd.inverse_transform_inplace(D)
-print(np.max(np.abs(X - X_before)))
+print(f"{np.max(np.abs(X - X_before)):.2e}")
 ```
 
 `y` is never written. The solver centers an internal copy of the response.
@@ -129,12 +131,12 @@ print(np.max(np.abs(X - X_before)))
 reader on pre-scaled data, or into a writer constructed with the same options on the same raw data,
 which then keeps the duty to write back.
 
-## Mapped files are never read into memory
+## The backend never copies a memory-mapped file
 
 A memory-mapped matrix is bound through the same interface as a NumPy array. The backend touches the
 pages it needs and the file keeps the data, so the working set of a run is the backend's own
-buffers, never a copy of the design. The accessor `to_numpy()` of the handle is a view of the
-mapping as well, and element access reads from the file, so no accessor copies the design either.
+buffers, never a copy of the design. The accessor `to_numpy()` of the handle is a view of the file
+as well, and element access reads from the file, so no accessor copies the design either.
 
 A file opened in `READ_ONLY` mode cannot be written and its view is an array that is not writable, so
 it serves exactly the code that only reads. That is a selector under `ScalingMode.NONE`, which takes
@@ -149,11 +151,11 @@ The ridge and elastic-net classes have a `low_memory` engine, made for $p \gg n$
 allocates a copy of `X`. The ridge engine forms $n \times n$ kernels instead, which are smaller than `X`
 only when $n < p$.
 
-| Class          | `low_memory = False`                                                                                                                                  | `low_memory = True`                                                                                        |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `RidgeCV`      | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
-| `ElasticNet`   | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix                                                               | coordinate descent on `X` itself, no allocation of the size of `X`                                         |
-| `ElasticNetCV` | one working copy per fit                                                                                                                              | every fold on `X` itself with a training mask                                                              |
+| Class          | `low_memory = False`                                                                                                   | `low_memory = True`                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `RidgeCV`      | each fold gathers and standardizes its training rows and takes a thin SVD, about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
+| `ElasticNet`   | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix                                | coordinate descent on `X` itself, no allocation of the size of `X`                                         |
+| `ElasticNetCV` | one working copy per fit                                                                                               | every fold on `X` itself with a training mask                                                              |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors
 that tune $\lambda_2$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines,

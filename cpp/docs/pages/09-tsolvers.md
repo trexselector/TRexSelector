@@ -8,35 +8,35 @@ A T-solver is a forward selection algorithm on the enlarged design \f$[\boldsymb
 D]\f$ of predictors and dummies that stops as soon as `T_stop` dummies are active. The T-Rex
 selectors run one inside every random experiment, and every T-solver is available as a class of its
 own, for a single terminated path, for a study of the solvers, or as a building block. The
-terminated form of each algorithm follows the T-Rex paper \cite machkour2025trex, the greedy family
-the terminating greedy pursuits \cite scheidt2026greedy. The classes live in three namespaces under
-`trex::tsolvers::ad::linear_model`, one per family, and each family has an umbrella header that
+terminated form of each algorithm follows the T-Rex paper \cite machkour2025trex, and that of the greedy
+family follows the terminating pursuits \cite scheidt2026greedy. The classes live in three namespaces
+under `trex::tsolvers::ad::linear_model`, one per family, and each family has an umbrella header that
 includes its solvers.
 
-| Family | Header           | Classes                                    | Algorithm                                                                                                                    |
-| ------ | ---------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| LARS   | `lars_based.hpp` | TSolverLARS, TSolverLASSO, TSolverStepwise | least angle regression and its lasso and stepwise modifications \cite efron2004lars and \cite tibshirani1996lasso            |
-| LARS   | `lars_based.hpp` | TSolverStagewise                           | forward stagewise \cite hastie2007stagewise and \cite tibshirani2015stagewise                                                |
-| LARS   | `lars_based.hpp` | TSolverENET, TSolverENETAug                | the elastic net \cite zou2005elasticnet, Gram based and row augmented                                                        |
-| LARS   | `lars_based.hpp` | TSolverIENET, TSolverIENETAug              | the informed elastic net \cite machkour2023ien, pathwise and row augmented                                                   |
-| LARS   | `lars_based.hpp` | TSolverTIKNET                              | the Tikhonov net, pathwise                                                                                                   |
-| OMP    | `omp_based.hpp`  | TSolverOMP, TSolverOOLS                    | orthogonal matching pursuit and orthogonal least squares \cite pati1993omp, \cite chen1989ols and \cite blumensath2007ompols |
-| OMP    | `omp_based.hpp`  | TSolverGP, TSolverACGP                     | gradient and approximate conjugate gradient pursuit \cite blumensath2008gp                                                   |
-| OMP    | `omp_based.hpp`  | TSolverMP, TSolverNCGMP                    | matching pursuit \cite mallat1993mp and non-negative constrained generalized matching pursuit \cite locatello2017mpfw        |
-| AFS    | `afs_based.hpp`  | TSolverAFS                                 | adaptive forward stepwise \cite zhang2026afs                                                                                 |
+| Family | Header           | Classes                                          | Algorithm                                                                                                                    |
+| ------ | ---------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| LARS   | `lars_based.hpp` | `TSolverLARS`, `TSolverLASSO`, `TSolverStepwise` | least angle regression and its lasso and stepwise modifications \cite efron2004lars, \cite tibshirani1996lasso               |
+| LARS   | `lars_based.hpp` | `TSolverStagewise`                               | forward stagewise \cite hastie2007stagewise, \cite tibshirani2015stagewise                                                   |
+| LARS   | `lars_based.hpp` | `TSolverENET`, `TSolverENETAug`                  | the elastic net \cite zou2005elasticnet, Gram based and row augmented                                                        |
+| LARS   | `lars_based.hpp` | `TSolverIENET`, `TSolverIENETAug`                | the informed elastic net \cite machkour2023ien, pathwise and row augmented                                                   |
+| LARS   | `lars_based.hpp` | `TSolverTIKNET`                                  | the Tikhonov net, pathwise                                                                                                   |
+| OMP    | `omp_based.hpp`  | `TSolverOMP`, `TSolverOOLS`                      | orthogonal matching pursuit and orthogonal least squares \cite pati1993omp, \cite chen1989ols, \cite blumensath2007ompols    |
+| OMP    | `omp_based.hpp`  | `TSolverGP`, `TSolverACGP`                       | gradient and approximate conjugate gradient pursuit \cite blumensath2008gp                                                   |
+| OMP    | `omp_based.hpp`  | `TSolverMP`, `TSolverNCGMP`                      | matching pursuit \cite mallat1993mp and non-negative constrained generalized matching pursuit \cite locatello2017mpfw        |
+| AFS    | `afs_based.hpp`  | `TSolverAFS`                                     | adaptive forward stepwise \cite zhang2026afs                                                                                 |
 
-The path solvers of the least angle regression (LARS) family walk a regularization path, the greedy
-solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwise (AFS) families add
-one variable per step. The informed solvers take a `groups` vector, the Tikhonov solver a sparse
-penalty matrix `tikhonov_K`.
+The solvers of the LARS family walk a regularization path, the greedy solvers of the OMP and the AFS
+families select one variable per step. The matching and gradient pursuits can select an active variable
+again, so they can take more steps than there are active variables. The informed solvers take a
+`groups` vector, the Tikhonov solver a sparse penalty matrix `tikhonov_K`.
 
-TSolverENETAug gives the path of TSolverENET and TSolverIENETAug that of TSolverIENET under the same
-options, with the same coefficients and statistics. This holds exactly in arithmetic and numerically on
-data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
+`TSolverENETAug` gives the path of `TSolverENET` and `TSolverIENETAug` that of `TSolverIENET` under the
+same options, with the same coefficients and statistics. This holds in exact arithmetic and numerically
+on data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
 
-The headers and names of this page, and three helpers. The first prints index vectors, the second
+The headers and names of this page, and two helpers. The first prints index vectors, the second
 constructs a solver of a given type as a reader, runs it to three dummies and prints its steps and
-active predictors, and the third writes a snapshot of a path for the figure:
+active predictors:
 
 \snippet{trimleft} tsolvers.cpp includes
 
@@ -44,12 +44,12 @@ active predictors, and the third writes a snapshot of a path for the figure:
 
 ## One terminated path
 
-The data are drawn with a fixed seed. `X` and `D` are column-major Eigen matrices, mapped into the
-solvers, which share them without a copy.
+The data are drawn with a fixed seed. `X` and `D` are column-major Eigen matrices, which the solvers
+take as an `Eigen::Map` and share without a copy.
 
 \snippet{trimleft} tsolvers.cpp data
 
-A solver is constructed on `X`, `D`, `y` and a TSolverOptions object, and `execute_step()` runs the
+A solver is constructed on `X`, `D`, `y` and a `TSolverOptions` object, and `execute_step()` runs the
 path until `T_stop` dummies are active. The path can be continued by calling `execute_step()` again
 with a larger `T_stop`.
 
@@ -65,7 +65,10 @@ design runs from 0 to \f$p + L - 1\f$.
 `get_actions()` records the path as signed codes per step in the convention of the R package lars,
 `+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `get_beta()`
 is the coefficient vector of the last step and `get_beta_path()` the whole path, one sparse step
-after the other with the all-zero start, on the original coefficient scale.
+after the other with the all-zero start, on the original coefficient scale. `get_rss()`, `get_r2()`,
+`get_cp()` and `get_dof()` give the residual sum of squares, \f$R^2\f$, Mallows' \f$C_p\f$ and the
+degrees of freedom from the all-zero start on, and the LARS family adds `get_lambda()`, the knot of the
+path at the start of each step.
 
 \snippet{trimleft} tsolvers.cpp beta
 \output{tsolvers.beta.txt}
@@ -74,9 +77,9 @@ after the other with the all-zero start, on the original coefficient scale.
 
 The coefficient paths of a terminated run show what the solver does. A predictor enters at a step and
 its coefficient grows from there, and a dummy that enters marks one of the `T_stop` crossings that end
-the path. One solver runs to `T_stop = 1`, writes a snapshot of its path, and continues to `T_stop = 3`,
-so the second panel extends the first. The documentation build draws the two snapshots with matplotlib
-(`figures/make_figures.py`, run by `build_docs.sh`).
+the path. One solver runs to `T_stop = 1`, keeps a snapshot of its path, and continues to `T_stop = 3`,
+so the second panel extends the first. The documentation build writes the two snapshots to files and
+draws them with matplotlib (`figures/make_figures.py`, run by `build_docs.sh`).
 
 \snippet{trimleft} tsolvers.cpp figure
 \output{tsolvers.figure.txt}
@@ -84,13 +87,13 @@ so the second panel extends the first. The documentation build draws the two sna
 \image html tsolvers_path.png "Figure 1: T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3." width=90%
 
 The true predictors enter first and keep growing, further predictors follow with small coefficients,
-and the dummies end the path. The second panel repeats the first up to its last step and continues
-from there, because the continuation walks the stored path on. The label over each step names the
+and the dummies end the path. The second panel repeats the first up to its last step and goes on from
+there, because the continuation resumes the stored path. The label over each step names the
 variable that enters.
 
 ## The options
 
-TSolverOptions holds every input except the data, the same struct for every solver. A solver reads
+`TSolverOptions` holds every input except the data, the same struct for every solver. A solver reads
 the fields it needs and ignores the rest. The fields have defaults, so a designated initializer sets
 only what differs.
 
@@ -102,10 +105,10 @@ only what differs.
 | `tie_seed`                                       | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly)                                                     |
 | `n_threads`                                      | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
 | `exch_tie_alpha`, `exch_tie_floor`               | the exchangeable-tie band of the greedy solvers                                                                                         |
-| `lambda2`                                        | the quadratic penalty of the elastic nets (0.1 by default)                                                                              |
+| `lambda2`                                        | the quadratic penalty of the elastic nets and the Tikhonov net (0.1 by default)                                                         |
 | `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches                                                                                                                |
 | `tikhonov_validated`                             | TIKNET skips its check of the penalty matrix, for a caller that has already checked it (false by default)                               |
-| `verbose`                                        | print the header of the run                                                                                                             |
+| `verbose`                                        | print the header of the run and its messages                                                                                            |
 
 \snippet{trimleft} tsolvers.cpp options
 \output{tsolvers.options.txt}
@@ -118,8 +121,8 @@ back when `restore()` is called or when the object is destroyed. A second writer
 matrix throws, because a second in-place transformation would move the data by rounding. `y` is
 never written.
 
-TSolverENETAug and TSolverIENETAug are the exception: they standardize copies of their own and never
-write `X` or `D`.
+`TSolverENETAug` and `TSolverIENETAug` are the exception, because they standardize copies of their own
+and never write `X` or `D`.
 
 \snippet{trimleft} tsolvers.cpp writers
 \output{tsolvers.writers.txt}
@@ -162,8 +165,8 @@ The last section removes the folder of the saved state.
 ## Examples
 
 The [TRexSelector_Examples](https://github.com/trexselector/TRexSelector_Examples/tree/main)
-repository holds runnable demos and Monte Carlo studies of every T-solver and five performance
-studies, with their results and a README per demo, in
+repository holds runnable demos and Monte Carlo studies of the T-solvers and five comparisons of their
+performance, with the results and a README per demo, in
 [R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/tsolvers),
 [Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/tsolvers) and
 [C++](https://github.com/trexselector/TRexSelector_Examples/tree/main/cpp/tsolvers).

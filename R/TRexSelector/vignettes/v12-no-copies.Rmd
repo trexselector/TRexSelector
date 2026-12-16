@@ -28,21 +28,23 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 # The rule
 
 The backend works on the caller's data wherever possible. An R matrix is bound by its memory address,
-a memory-mapped file by its mapping, and the preprocessing a method needs is applied in place and undone
-afterwards. A design of several gigabytes is therefore held once, by R or by the file, and not a second
-time by the backend. This page states the contract that makes it safe. The bindings hand the memory of
-an R matrix to the C++ core through Rcpp [@eddelbuettel2011rcpp] and RcppEigen [@bates2013rcppeigen],
-as an Eigen map [@guennebaud2010eigen] of the same buffer, and a memory-mapped file through
-Boost.Interprocess [@gaztanaga2008interprocess].
+a memory-mapped file through an `Eigen::Map` of the file, and the preprocessing a method needs is applied
+in place and undone afterwards. A design of several gigabytes is therefore held once, by R or by the
+file, and not a second time by the backend. This page states the contract that makes it safe. The
+bindings hand the memory of an R matrix to the C++ core through Rcpp [@eddelbuettel2011rcpp] and
+RcppEigen [@bates2013rcppeigen], as an `Eigen::Map` [@guennebaud2010eigen] of the same buffer, and a
+memory-mapped file through Boost.Interprocess [@gaztanaga2008interprocess].
 
 # Pass double matrices
 
-R stores a matrix of whole numbers as integers. The backend binds double storage, so an integer matrix,
-a data frame or a logical matrix is converted first, and the conversion is a copy by R's own rules. The
-conversion happens visibly in R before the call, once, and a double matrix passes through untouched.
-To keep a large design copy-free, create it as double.
+R stores a matrix of whole numbers as integers. The backend binds double storage, so the R functions
+convert an integer matrix, a data frame or a logical matrix before they hand it to the backend. The
+conversion is a copy by R's own rules, made once, and the selector then works on the copy. A double matrix
+passes through untouched. To keep a large design copy-free, create it as double or convert it once, as
+below.
 
 ```{r double}
+library(TRexSelector)
 Xi <- matrix(sample(0:2, 60 * 20, replace = TRUE), 60, 20)
 storage.mode(Xi)
 storage.mode(Xi) <- "double"     # one explicit conversion, then zero-copy from here on
@@ -52,12 +54,12 @@ storage.mode(Xi)
 # Selectors: in place at construction, back at the end
 
 A selector centers and scales `X` in place when it is constructed and writes the original values back
-when `select()` returns. The values come back up to rounding, because centering, scaling and their
-inverse are floating-point operations. In between, `X` holds the working design. `restore()` writes back
-early for a selector that will not run, and a selector that is garbage collected without running writes
-back in its finalizer. A `select()` that ends with an error writes back at once and retires the selector.
-A selector runs once. After `select()` the design is back at its original scale, so a second `select()`
-on the same object is an error, and a new selector is constructed for a new run.
+when `select()` returns. They come back up to rounding, because centering, scaling and their inverse are
+floating-point operations. In between, `X` holds the working design. `restore()` writes back early for a
+selector that will not run, and a selector that is garbage collected without running writes back in its
+finalizer. A `select()` that ends with an error writes back immediately and retires the selector. A
+selector runs once. After `select()` the design is back at its original scale, so a second `select()` on
+the same object is an error, and a new selector is constructed for a new run.
 
 ```{r selector}
 set.seed(1)
@@ -69,7 +71,7 @@ X_before <- X + 0                      # a copy, a plain assignment would share 
 sel <- trex_selector(X, y, trex_control = trex_control(K = 10, seed = 2, verbose = FALSE))
 round(sqrt(colSums(X^2))[1:3], 6)     # the working design: unit columns
 sel$select()
-max(abs(X - X_before))                 # restored up to rounding
+signif(max(abs(X - X_before)), 3)     # restored up to rounding
 ```
 
 # T-solvers: writers and readers
@@ -83,7 +85,8 @@ as well.
 ```{r writers}
 D <- matrix(rnorm(n * p), n, p)
 w1 <- tsolver_lars(X, D, y)
-tryCatch(tsolver_lasso(X, D, y), error = function(e) cat("error:", substr(conditionMessage(e), 1, 90), "...\n"))
+tryCatch(tsolver_lasso(X, D, y),
+         error = function(e) cat(strwrap(paste("error:", conditionMessage(e)), 90), sep = "\n"))
 w1$restore()
 ```
 
@@ -104,7 +107,7 @@ r1$execute_step(T_stop = 2)
 r2$execute_step(T_stop = 2)
 invisible(sx$inverse_transform_inplace(X))
 invisible(sd$inverse_transform_inplace(D))
-max(abs(X - X_before))
+signif(max(abs(X - X_before)), 3)
 ```
 
 `y` is never written. The solver centers an internal copy of the response.
@@ -115,7 +118,7 @@ max(abs(X - X_before))
 on pre-scaled data, or into a writer constructed with the same options on the same raw data, which then
 keeps the duty to write back.
 
-# Mapped files are never read into memory
+# The backend never copies a memory-mapped file
 
 A memory-mapped matrix is bound through the same interface as an R matrix. The backend touches the
 pages it needs and the file keeps the data, so the working set of a run is the backend's own buffers,
@@ -134,11 +137,11 @@ The ridge and elastic-net classes have a `low_memory` engine, made for $p \gg n$
 copy of `X`. The ridge engine forms $n \times n$ kernels instead, which are smaller than `X` only when
 $n < p$.
 
-| Class            | `low_memory = FALSE`                                                                                                                                  | `low_memory = TRUE`                                                                                        |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `MLRidgeCV`      | each fold gathers and standardizes its training rows and takes a thin singular value decomposition (SVD), about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
-| `MLElasticNet`   | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix                                                               | coordinate descent on `X` itself, no allocation of the size of `X`                                         |
-| `MLElasticNetCV` | one working copy per fit                                                                                                                              | every fold on `X` itself with a training mask                                                              |
+| Class            | `low_memory = FALSE`                                                                                                   | `low_memory = TRUE`                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `MLRidgeCV`      | each fold gathers and standardizes its training rows and takes a thin SVD, about three to four copies of `X` in flight | the dual (kernel) form, $n \times n$ kernels accumulated from column blocks read in place, memory $O(n^2)$ |
+| `MLElasticNet`   | coordinate descent on a centered and standardized working copy, one $n \times p$ matrix                                | coordinate descent on `X` itself, no allocation of the size of `X`                                         |
+| `MLElasticNetCV` | one working copy per fit                                                                                               | every fold on `X` itself with a training mask                                                              |
 
 The two engines compute the same estimator on the same grid and agree to rounding. The selectors that
 tune $\lambda_2$ by cross-validation (T-Rex+GVS, T-Rex+SPCA and T-Rex+Tikhonov) use these engines, and the

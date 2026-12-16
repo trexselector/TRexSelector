@@ -77,7 +77,7 @@ class TSolverAFS:
     @typing.overload
     def get_cp(self) -> list[float]:
         """
-        Get the estimated Mallow's Cp values: the all-zero start first, then one per step
+        Get the estimated Mallows' Cp values: the all-zero start first, then one per step
         (get_num_steps() + 1 values). Cp = RSS / sigma^2 - n + 2 df, NaN at a step with df >= n,
         with the noise variance sigma^2 = RSS / (n - df) of the last step with n - df > 0 and
         RSS > 0, and NaN in every entry when no step has n - df > 0 and RSS > 0. Every solver takes
@@ -86,7 +86,7 @@ class TSolverAFS:
     @typing.overload
     def get_cp(self, sigma_hat_sq: typing.SupportsFloat | typing.SupportsIndex) -> list[float]:
         """
-        Get the estimated Mallow's Cp values with provided sigma squared: the all-zero start
+        Get the estimated Mallows' Cp values with provided sigma squared: the all-zero start
         first, then one per step.
         """
     def get_dof(self) -> list[int]:

@@ -21,8 +21,8 @@ T-Rex calibration on every phenotype is expensive, and most phenotypes yield no 
 
 T-Rex+Screening {cite}`machkour2023screen` offers a fast first pass. It runs the random experiments
 once, without the L-loop and the T-loop, with $K$ experiments of $p$ dummies each, stopped at the first
-dummy. Instead of aiming to control the false discovery rate (FDR) at a target level, it estimates the
-FDR from the selection, as one over the number of selected variables, or 1 when nothing is selected.
+dummy. Instead of aiming to control the FDR at a target level, it estimates the FDR from the selection,
+as one over the number of selected variables, or 1 when there is none.
 
 Biobank screening wraps this fast pass in a decision rule per phenotype. If the estimated FDR falls
 inside an acceptance window, the screening result is kept. Otherwise, the full T-Rex selector runs as a
@@ -72,13 +72,13 @@ control.verbose = False
 scr = tsn.TRexScreeningSelector(X, y, control)
 res = scr.select()
 print("selected:     ", scr.selected_indices)
-print("estimated FDR:", res.estimated_FDR)
-print("FDP:", metrics.fdp(scr.selected_indices, true_support))
-print("TPP:", metrics.tpp(scr.selected_indices, true_support))
+print("estimated FDR:", round(res.estimated_FDR, 3))
+print("FDP:", round(metrics.fdp(scr.selected_indices, true_support), 3))
+print("TPP:", round(metrics.tpp(scr.selected_indices, true_support), 3))
 ```
 
-The estimated FDR does not bound the false discovery proportion (FDP) of a single run, as the section
-"A response without signal" shows.
+The estimated FDR does not bound the FDP of a single run, as the section "A response without signal"
+shows.
 
 Two fields keep the coefficients of the run. `avg_beta` holds the coefficient of each original variable
 at the stop, averaged over the experiments, and `dummy_betas` collects the non-zero dummy coefficients,
@@ -115,7 +115,7 @@ boot = tsn.TRexScreeningSelector(X, y, boot_control)
 boot_res = boot.select()
 print("bootstrap_used:  ", boot_res.bootstrap_used)
 print(f"confidence_level: {boot_res.confidence_level:g}")
-print("estimated FDR:   ", boot_res.estimated_FDR)
+print("estimated FDR:   ", round(boot_res.estimated_FDR, 3))
 print("selected:        ", boot.selected_indices)
 ```
 
@@ -182,20 +182,24 @@ Its control, `TRexBiobankScreeningControl`, sets the acceptance window through `
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings
 serve both the screening runs and the fallback selector. The target level of the fallback is the
 field `tFDR` of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and
-the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed.
+the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed. Each variant
+whose estimate lies in the window is accepted. Of two accepted variants the one with the larger
+estimate is kept, and the bootstrap variant on a tie.
 
-The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with the seed `seed + i`.
-A single-phenotype run with that seed reproduces it exactly. `select()` returns one record per
-phenotype, or a single record instead of a list when `Y` has one phenotype.
+The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with `seed + i`. A
+single-phenotype run with that seed reproduces it exactly. `select()` returns one record per
+phenotype, or a single record instead of a list when `Y` is a vector.
 
 ```{code-cell} python
-Y = np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n), rng.standard_normal(n)])
+Y = np.asfortranarray(np.column_stack([y, X @ (0.5 * beta) + rng.standard_normal(n),
+                                       rng.standard_normal(n)]))
 phenotypes = ["strong", "weak", "null"]
 
 biobank_screening_control = tsn.TRexBiobankScreeningControl()
 biobank_screening_control.K = 20
 biobank_screening_control.lower_bound_FDR = 0.05
 biobank_screening_control.upper_bound_FDR = 0.15
+biobank_screening_control.tFDR = 0.1
 
 biobank_screening_control.seed = 3
 bio = tsn.TRexBiobankScreeningSelector(X, Y, biobank_screening_control)
@@ -214,6 +218,9 @@ for r in records:
           f"{round(r.estimated_FDR, 3):>15}  {r.method_used:<24}{str(r.fallback_used):>9}")
 print("selected for 'strong':", records[0].selected_indices)
 ```
+
+On these data the screening of every phenotype falls outside the window, so the fallback gives all three
+selections.
 
 Each record also keeps the ordinary and the bootstrap screening results (`selected_indices_ordinary`,
 `estimated_FDR_bootstrap`, ...), so you can audit the decision. `get_statistics(results)`, a method of

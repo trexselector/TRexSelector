@@ -28,10 +28,10 @@ old_threads <- trex_set_num_threads(min(2L, trex_get_max_threads()))
 # How the selector works
 
 The T-Rex selector turns a forward selection method, which grows a model one variable at a time, into a
-procedure that aims to control the false discovery rate (FDR) at a target set by the user
-[@machkour2025trex]. It lets dummy variables, drawn independently of the data, compete with the original
-variables. The [dimensionality page](v02-dimensionality.html) defines the FDR and the true positive rate
-(TPR). The selector proceeds in five steps.
+procedure that aims to control the FDR at a target set by the user [@machkour2025trex]. It lets dummy
+variables, drawn independently of the data, compete with the original variables. The
+[dimensionality page](v02-dimensionality.html) defines the FDR and the TPR. The selector proceeds in five
+steps.
 
 1. Generate $K$ dummy matrices $\boldsymbol D_1, \ldots, \boldsymbol D_K$ with $L$ columns of independent
    standard normal entries each.
@@ -40,8 +40,7 @@ variables. The [dimensionality page](v02-dimensionality.html) defines the FDR an
 3. Run the forward selection method on each enlarged design and terminate it as soon as $T$ dummies have
    entered. The original variables included up to that point form the candidate set $\mathcal C_k(T)$ of
    random experiment $k$, and the dummies are discarded.
-4. Raise $T$ by one and repeat step 3 while the estimate of the false discovery proportion (FDP) stays
-   within the target.
+4. Raise $T$ by one and repeat step 3 while the estimate of the FDP stays within the target.
 5. Fuse the $K$ candidate sets into the selection through the relative occurrences of the variables.
 
 ```{r scheme, echo = FALSE, out.width = "100%"}
@@ -91,12 +90,12 @@ simulations over a wide range of settings.
 
 # The calibration
 
-The calibration sets the number of dummies $L$, the stopping time $T$ and the voting level $v$ from the
-data and the target alone. The L-loop starts with $L = p$ dummies and adds $p$ at a time until the FDP
-estimate at the reference voting level $\tilde v = 0.75$ no longer exceeds the target, or until $L$
-reaches the cap of `max_dummy_multiplier` times $p$. The T-loop then raises $T$ one dummy at a time until
-the estimate at the highest voting level exceeds the target, or until $\lceil n / 2 \rceil$ under
-`use_max_T_stop`. `T_stop` is the stopping time at which it ended.
+The calibration sets the number of dummies $L$, the stopping time $T$ and the voting level $v$ from the data and
+the target alone. The L-loop starts with $L = p$ dummies and adds $p$ at a time until the FDP estimate at the
+reference voting level $\tilde v = 0.75$, or the highest grid level below it, no longer exceeds the target, or
+until $L$ reaches the cap of `max_dummy_multiplier` times $p$. The T-loop then raises $T$ one dummy at a time until
+the estimate at the highest voting level exceeds the target, or until $\lceil n / 2 \rceil$ under `use_max_T_stop`.
+`T_stop` is the stopping time at which it ended.
 
 The voting grid runs from 0.5 in steps of $1/K$ up to its last level below 1, 0.95 for $K = 20$, as in the
 T-Rex paper. A relative occurrence is a multiple of $1/K$, so that last level selects the variables that
@@ -149,6 +148,7 @@ double matrix is the layout the core reads without a copy (see the section on th
 are 1-based.
 
 ```{r data}
+library(TRexSelector)
 set.seed(123)
 n <- 100
 p <- 150
@@ -169,8 +169,8 @@ ggplot(heat, aes(col, row, fill = value)) +
   geom_raster() +
   annotate("segment", x = true_support, xend = true_support, y = -0.06 * nrow(corr), yend = 0.4,
            colour = "#1A9850", linewidth = 0.8) +
-  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
-                       name = "|correlation|") +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"),
+                       limits = c(0, 1), name = "|correlation|") +
   scale_y_reverse() +
   coord_equal() +
   labs(x = "Variable", y = "Variable") +
@@ -186,9 +186,9 @@ sel$selected_indices
 ## Seeding the selector
 
 `seed`, an argument of the control, initializes the dummy draws. With a fixed seed a run is reproducible on
-one platform. The dummies
-come from the C++ standard library's random engines, whose Normal distribution differs between standard
-library implementations, so a seeded run on macOS, Linux and Windows draws different dummies and can
+one platform. The dummies are drawn with the random engines and distributions of the C++ standard library. The
+engines give the same numbers on every platform, but the distributions, the normal one included, differ between
+standard library implementations, so a seeded run on macOS, Linux and Windows draws different dummies and can
 select differently in the borderline cases.
 
 A seed of 0 or more makes a run deterministic. A Monte Carlo study gives every trial a seed of its own,
@@ -212,13 +212,13 @@ selection (one row each when `T_stop` is 1). The rows are 1-based, so the row of
 call, so the returned list is kept when it is read more than once.
 
 ```{r fdp-hat}
-fdp <- sel$FDP_hat_mat          # stopping times x voting levels
+fdp_hat <- sel$FDP_hat_mat      # stopping times x voting levels
 R_mat <- sel$R_mat              # selected variables per cell
-dim(fdp)
+dim(fdp_hat)
 dim(R_mat)
-round(fdp[sel$T_stop, ], 3)     # row of T_stop
+round(fdp_hat[sel$T_stop, ], 3) # row of T_stop
 if (sel$T_star > 0) {           # T_star is 0 when no cell is feasible
-  print(round(fdp[sel$T_star, ], 3))
+  print(round(fdp_hat[sel$T_star, ], 3))
   print(R_mat[sel$T_star, ])
 }
 ```
@@ -229,7 +229,8 @@ if (sel$T_star > 0) {           # T_star is 0 when no cell is feasible
 #|   entered at least one candidate set. The selection holds the variables above the dashed voting level, and
 #|   the true support stands out.
 library(ggplot2)
-occurrence <- data.frame(variable = seq_len(p), phi = sel$Phi_mat[sel$T_star, ],   # the row of the selection
+# phi: the row of the selection
+occurrence <- data.frame(variable = seq_len(p), phi = sel$Phi_mat[sel$T_star, ],
                          kind = ifelse(seq_len(p) %in% true_support, "true support", "other"))
 occurrence <- occurrence[occurrence$phi > 0, ]   # the variables that entered at least once
 level <- data.frame(v = sel$v_thresh, rule = "voting level")
@@ -264,8 +265,8 @@ Rademacher and logistic distributions through its argument `type`, `trex_dummy_d
 `trex_dummy_distribution("STUDENT_T", df = 3)` and so on.
 
 ```{r dummies}
-control <- trex_control(dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3), K = 10, seed = 4,
-                        verbose = FALSE)
+control <- trex_control(dummy_distribution = trex_dummy_distribution("STUDENT_T", df = 3),
+                        K = 10, seed = 4, verbose = FALSE)
 t_sel <- trex_selector(X, y, control)
 t_sel$select()
 t_sel$selected_indices
@@ -285,10 +286,10 @@ t_sel$selected_indices
 | `"SKIPL"`              | no L-loop, the cap `max_dummy_multiplier` is used directly        | $K$ matrices |
 
 `"SKIPL"` skips the calibration of $L$ and runs with the cap at once. Under a large fixed $L$ without the
-stagnation stop its FDP estimate is anti-conservative, because the T-loop runs deep and the same few null
-variables keep entering across the random experiments. In the Examples demo 04 (signal-to-noise ratio 5,
-$T$ about 145) `"SKIPL"` with $L = 20\,p$ under T-LARS reached an FDR of 0.133 at a target of 0.1, and
-0.026 when the stagnation stop was on. The selector therefore warns from a cap of 10 on, the default,
+stagnation stop its FDP estimate is anti-conservative, because the T-loop runs deep and the same few null variables
+keep entering across the random experiments. In the Examples demo 04 (signal-to-noise ratio 5, $T$ about 145)
+`"SKIPL"` with $L = 20\,p$ under T-LARS reached an FDR of 0.130 to 0.133 at a target of 0.1 in R, Python and C++,
+and 0.021 to 0.026 when the stagnation stop was on. The selector therefore warns from a cap of 10 on, the default,
 whenever a path solver runs without the stop, and the calibrated strategies are the safe choice.
 
 The seeded strategies store nothing and suit designs where the $K \cdot L$ dummy columns do not fit in
@@ -303,8 +304,8 @@ for (s in c("HCONCAT", "STANDARD", "SEEDED")) {
   control <- trex_control(lloop_strategy = s, K = 10, seed = 4, verbose = FALSE)
   s_sel <- trex_selector(X, y, control)
   s_sel$select()
-  cat(sprintf("%-10s L/p = %d  T_stop = %d  selected: %s\n", s, s_sel$dummy_multiplier_L, s_sel$T_stop,
-              paste(s_sel$selected_indices, collapse = " ")))
+  cat(sprintf("%-10s L/p = %d  T_stop = %d  selected: %s\n", s, s_sel$dummy_multiplier_L,
+              s_sel$T_stop, paste(s_sel$selected_indices, collapse = " ")))
 }
 ```
 
@@ -317,9 +318,9 @@ centers `X` and `y` and divides each column of `X` by its L2 norm, `"ZSCORE"` di
 standard deviation instead, and the dummies follow the same convention. `"NONE"` takes `X` and `y` as
 supplied, for a design that was preprocessed by the caller or for a dictionary whose columns must not be
 centered (steering vectors, Fourier atoms). `trex_normalize_design()` reproduces the selector's own
-preprocessing. `precentered = TRUE` states that the caller centered `X` and `y`, and a pre-normalized design
-under `"NONE"` then selects exactly as the raw design under `"L2"`. It returns a list of class
-`NormalizedDesign` with the normalized copies `X` and `y` and their parameters `params`.
+preprocessing and returns a list of class `NormalizedDesign` with the normalized copies `X` and `y` and their
+parameters `params`. `precentered = TRUE` states that the caller centered `X` and `y`, and a pre-normalized
+design under `"NONE"` then selects exactly as the raw design under `"L2"`.
 
 ```{r none}
 d <- trex_normalize_design(X, y, scaling_mode = "L2")
@@ -342,7 +343,7 @@ The selector centers and scales `X` in place at construction and writes the orig
 holds the working design. `restore()` gives it back early when a constructed selector will not run. The
 binding hands a double matrix to the core as it is. A matrix of another type, such as an integer matrix,
 is converted first, and the selector then works on that converted copy while the caller's matrix stays
-untouched. The page on working without data copies has the full contract.
+untouched. The page on [working without data copies](v12-no-copies.html) has the full contract.
 
 ```{r restore}
 X_before <- X + 0           # a copy, a plain assignment would share the buffer with X
@@ -354,12 +355,11 @@ max(abs(X - X_before))      # restored up to rounding
 
 # The FDR in a small simulation
 
-A Monte Carlo study over five target levels, in which every trial draws its own data and its own dummies.
-The metrics of the package evaluate a selection when the true support is known. `metric_fdp()` and
-`metric_tpp()` compute the FDP and the true positive proportion (TPP) from index sets, and
-`metric_fdp_dense()` and `metric_tpp_dense()` from coefficient vectors. `metric_summary()` returns them
-with the precision, the F1 score and the three counts in one named vector, and the study calls it once per
-trial.
+A Monte Carlo study over five target levels, in which every trial draws its own data and its own dummies. The
+metrics of the package evaluate a selection when the true support is known. `metric_fdp()` and `metric_tpp()`
+compute the FDP and the TPP from index sets, and `metric_fdp_dense()` and `metric_tpp_dense()` from coefficient
+vectors. `metric_summary()` returns them with the precision, the F1 score and the three counts in one named vector,
+and the study calls it once per trial.
 
 ```{r mc}
 tFDR_vec <- c(0.01, 0.05, 0.1, 0.2, 0.3)
@@ -385,8 +385,8 @@ data.frame(tFDR = tFDR_vec, FDR = colMeans(fdp), TPR = colMeans(tpp))
 #| fig.width: 8.5
 #| fig.height: 3.4
 #| fig.cap: >-
-#|   Figure 5: The FDP averaged over 25 trials against the target (left) and the TPR (right). Averaged over the
-#|   25 trials, the FDP stays below the target at every level.
+#|   Figure 5: The FDP (left) and the TPP (right) against the target FDR, each averaged over 25 trials. The
+#|   averaged FDP stays below the target at every level.
 levels_fdr_tpr <- c("FDR", "TPR")
 study <- rbind(data.frame(tFDR = tFDR_vec, value = colMeans(fdp), metric = "FDR"),
                data.frame(tFDR = tFDR_vec, value = colMeans(tpp), metric = "TPR"))

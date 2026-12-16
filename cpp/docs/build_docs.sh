@@ -9,8 +9,14 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 PREFIX=${TREX_INSTALL_PREFIX:-$HERE/../install}
 STATUS=0
 
-# The version shown in the page header, read from the library's CMake project.
-TREX_VERSION=$(awk '/^project\(TRexSelector/ {f=1} f && /VERSION/ {print $2; exit}' "$HERE/../CMakeLists.txt")
+# The version shown in the page header, from the three macros of version.hpp, which CMake reads as well.
+TREX_VERSION=$(awk '$1 == "#define" { v[$2] = $3 }
+    END { p = "TREX_LIBRARY_VERSION_"; print v[p "MAJOR"] "." v[p "MINOR"] "." v[p "PATCH"] }' \
+    "$HERE/../src/utils/version.hpp")
+if ! [[ "$TREX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "no version in cpp/src/utils/version.hpp: '$TREX_VERSION'" >&2
+    exit 1
+fi
 export TREX_VERSION
 
 echo "=== configure and build the examples ($(date +%H:%M:%S))"
@@ -48,6 +54,8 @@ fi
 
 echo "=== doxygen $TREX_VERSION ($(date +%H:%M:%S))"
 mkdir -p "$HERE/_build"
+# Only the pages of this run go into the folder, none of an older build.
+rm -rf "$HERE/_build/html"
 # Doxygen 1.18.0 as released dies at random with a bus error, see the README for the patch.
 (cd "$HERE" && doxygen Doxyfile > "$HERE/_build_doxygen.log" 2>&1)
 rc=$?

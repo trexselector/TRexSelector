@@ -587,6 +587,25 @@ test_that("a control of another kind and a value in the place of the base contro
 })
 
 
+test_that("a control of today in the place of a value of a call of 2.0.3 stops with the order of 2.0.3", {
+  data(Gauss_data, package = "TRexSelector", envir = environment())
+  X <- Gauss_data$X[, 1:15] + 0
+  y <- Gauss_data$y
+  expect_error(with_old_names(suppressWarnings(TRexSelector$new(X, y, trex_control(seed = 1)),
+                                               classes = "deprecatedWarning")),
+               paste("TRexSelector$new() got a list in the place of tFDR, in the order",
+                     "TRexSelector$new(X, y, tFDR, seed, verbose, control). Pass the control by name, or build the",
+                     "selector with trex_selector()."), fixed = TRUE)
+  expect_error(with_old_names(suppressWarnings(TRexScreeningSelector$new(X, y, trex_screening_control()),
+                                               classes = "deprecatedWarning")),
+               paste("TRexScreeningSelector$new() got a list in the place of seed, in the order",
+                     "TRexScreeningSelector$new(X, y, seed, verbose, screen_control, control)."), fixed = TRUE)
+  expect_error(with_old_names(suppressWarnings(TRexSPCASelector$new(X, trex_spca_control()),
+                                               classes = "deprecatedWarning")),
+               "TRexSPCASelector$new() got a list in the place of M", fixed = TRUE)
+})
+
+
 test_that("a derived control list is refused with its selector", {
   data(Gauss_data, package = "TRexSelector", envir = environment())
   X <- Gauss_data$X[, 1:15] + 0

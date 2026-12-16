@@ -20,8 +20,8 @@ A T-solver is a forward selection algorithm on the enlarged design $[\boldsymbol
 of predictors and dummies that stops as soon as `T_stop` dummies are active. The T-Rex selectors run
 one inside every random experiment, and every T-solver is available as a class of its own, for a
 single terminated path, for a study of the solvers, or as a building block. The terminated form of
-each algorithm follows the T-Rex paper {cite}`machkour2025trex`, the greedy family the terminating
-greedy pursuits {cite}`scheidt2026greedy`. The classes live in the three submodules of
+each algorithm follows the T-Rex paper {cite}`machkour2025trex`, and that of the greedy family follows
+the terminating pursuits {cite}`scheidt2026greedy`. The classes live in the three submodules of
 `trexselector.tsolvers.ad`.
 
 | Family | Submodule    | Classes                                          | Algorithm                                                                                                                 |
@@ -36,13 +36,13 @@ greedy pursuits {cite}`scheidt2026greedy`. The classes live in the three submodu
 | OMP    | `omp_based`  | `TSolverMP`, `TSolverNCGMP`                      | matching pursuit {cite}`mallat1993mp` and non-negative constrained generalized matching pursuit {cite}`locatello2017mpfw` |
 | AFS    | `afs_based`  | `TSolverAFS`                                     | adaptive forward stepwise {cite}`zhang2026afs`                                                                            |
 
-The path solvers of the least angle regression (LARS) family walk a regularization path, the greedy
-solvers of the orthogonal matching pursuit (OMP) and the adaptive forward stepwise (AFS) families add
-one variable per step. The informed solvers take a `groups` array, the Tikhonov solver a penalty
-matrix `tikhonov_K`.
+The solvers of the LARS family walk a regularization path, the greedy solvers of the OMP and the AFS
+families select one variable per step. The matching and gradient pursuits can select an active variable
+again, so they can take more steps than there are active variables. The informed solvers take a
+`groups` array, the Tikhonov solver a penalty matrix `tikhonov_K`.
 
 `TSolverENETAug` gives the path of `TSolverENET` and `TSolverIENETAug` that of `TSolverIENET` under the
-same options, with the same coefficients and statistics. This holds exactly in arithmetic and numerically
+same options, with the same coefficients and statistics. This holds in exact arithmetic and numerically
 on data without ties, and not for the pure T-LARS inner path of `tenet_aug_use_lars`.
 
 ## One terminated path
@@ -53,7 +53,6 @@ solvers share without a copy. A C-ordered array, the default layout of NumPy, is
 
 ```{code-cell} python
 import numpy as np
-import trexselector as tsn
 
 rng = np.random.default_rng(31)
 n = 100
@@ -94,7 +93,9 @@ print("first actions:    ", solver.get_actions()[:4])
 `get_actions()` records the path as signed codes per step in the convention of the R package lars,
 `+(j + 1)` for the addition and `-(j + 1)` for the removal of the 0-based variable `j`. `get_beta()`
 is the coefficient vector of the last step and `get_beta_path()` the whole path, one column per step
-with the all-zero start, on the original coefficient scale.
+with the all-zero start, on the original coefficient scale. `get_rss()`, `get_r2()`, `get_cp()` and
+`get_dof()` give the residual sum of squares, $R^2$, Mallows' $C_p$ and the degrees of freedom from the
+all-zero start on, and the LARS family adds `get_lambda()`, the knot of the path at the start of each step.
 
 ```{code-cell} python
 print("beta path:", solver.get_beta_path().shape)
@@ -104,7 +105,8 @@ k = len(lam)                                 # the other diagnostics start at th
 path_diag = np.column_stack([lam, solver.get_rss()[-k:], solver.get_r2()[-k:],
                              solver.get_cp()[-k:], solver.get_dof()[-k:]])
 print("lambda, rss, r2, cp, dof per step:")
-print(np.round(path_diag[:5], 3))
+with np.printoptions(suppress=True):
+    print(np.round(path_diag[:5], 3))
 solver.restore(X, D, y)    # give X and D back before the next solver claims them
 ```
 
@@ -116,6 +118,10 @@ the path. One solver runs to `T_stop = 1`, keeps a snapshot of its path, and con
 so the second panel extends the first.
 
 ```{code-cell} python
+:mystnb:
+:  figure:
+:    caption: |
+:      Figure 1: T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3.
 import matplotlib.pyplot as plt
 
 
@@ -154,7 +160,7 @@ s.execute_step(T_stop=3)
 second = snapshot(s)
 s.restore(X, D, y)
 
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True, layout="constrained")
 draw_path(ax1, *first, "T_stop = 1")
 draw_path(ax2, *second, "T_stop = 3, continued")
 ax1.set_ylabel("Coefficient")
@@ -163,13 +169,12 @@ handles = [plt.Line2D([], [], color="C0", linewidth=1.8, label="true predictor")
            plt.Line2D([], [], color="C1", linestyle="--", label="dummy"),
            plt.Line2D([], [], color="C1", linestyle=":", linewidth=0.9, label="dummy enters")]
 fig.legend(handles=handles, loc="outside center right")
-fig.suptitle("T-LARS paths terminated at T_stop = 1 and continued to T_stop = 3.", fontsize=9)
 plt.show()
 ```
 
 The true predictors enter first and keep growing, further predictors follow with small coefficients,
-and the dummies end the path. The second panel repeats the first up to its last step and continues
-from there, because the continuation walks the stored path on. The label over each step names the
+and the dummies end the path. The second panel repeats the first up to its last step and goes on from
+there, because the continuation resumes the stored path. The label over each step names the
 variable that enters.
 
 ## The options
@@ -186,10 +191,10 @@ one by one.
 | `tie_seed`                                       | the seed of the tie-break engine (0 by default, so exact ties resolve reproducibly)                                                     |
 | `n_threads`                                      | the thread budget of the solver's own passes (1 serial, at least 1, and a pass splits only above about a million entries of the design) |
 | `exch_tie_alpha`, `exch_tie_floor`               | the exchangeable-tie band of the greedy solvers                                                                                         |
-| `lambda2`                                        | the quadratic penalty of the elastic nets (0.1 by default)                                                                              |
+| `lambda2`                                        | the quadratic penalty of the elastic nets and the Tikhonov net (0.1 by default)                                                         |
 | `rho_afs`, `ncgmp_variant`, `tenet_aug_use_lars` | solver-specific switches                                                                                                                |
 | `tikhonov_validated`                             | TIKNET skips its check of the penalty matrix, for a caller that has already checked it (false by default)                               |
-| `verbose`                                        | print the header of the run                                                                                                             |
+| `verbose`                                        | print the header of the run and its messages                                                                                            |
 
 ```{code-cell} python
 from trexselector.tsolvers.ad.lars_based import TSolverENET
@@ -208,17 +213,17 @@ back when `restore()` is called or when the object is garbage collected. A secon
 claimed array is an error, because a second in-place transformation would move the data by rounding.
 `y` is never written.
 
-`TSolverENETAug` and `TSolverIENETAug` are the exception: they standardize copies of their own and
-never write `X` or `D`.
+`TSolverENETAug` and `TSolverIENETAug` are the exception, because they standardize copies of their own
+and never write `X` or `D`.
 
 ```{code-cell} python
 from trexselector.tsolvers.ad.lars_based import TSolverLASSO
 
 X_before = X.copy(order="F")
 w = TSolverLASSO(X, D, y)
-print("the scaled columns:      ", np.abs(X - X_before).max())
+print(f"the scaled columns:      {np.abs(X - X_before).max():.2e}")
 w.restore(X, D, y)
-print("restored up to rounding: ", np.abs(X - X_before).max())
+print(f"restored up to rounding: {np.abs(X - X_before).max():.2e}")
 ```
 
 A pipeline that runs several solvers on one design scales the data once in front with a scaler and
@@ -276,8 +281,8 @@ print("TIKNET:", tik.get_num_steps(), "steps, predictors", tik.get_active_predic
 
 ## Saving and loading
 
-`save()` writes the state of a solver to a file, and `load()` restores that state into a new solver on
-the same data. The loaded solver is a reader and continues the path where it was saved.
+`save()` writes the state of a solver to a file, and `load()` restores that state into a solver
+constructed on the same data. Loaded into a reader, as here, it continues the path where it was saved.
 
 ```{code-cell} python
 import os
@@ -293,9 +298,10 @@ b = TSolverLARS(X, D, y_c, reader_opts)
 b.load(f)
 print("steps after load:", b.get_num_steps())
 b.execute_step(T_stop=4)
-c = TSolverLARS(X, D, y_c, reader_opts)
-c.execute_step(T_stop=4)
-print("same actives:", b.get_actives() == c.get_actives())
+fresh = TSolverLARS(X, D, y_c, reader_opts)
+fresh.execute_step(T_stop=4)
+print("same actives:", b.get_actives() == fresh.get_actives())
+shutil.rmtree(work_dir)
 ```
 
 ## Memory
@@ -311,14 +317,13 @@ a.get_memory_bytes()
 :tags: [remove-cell]
 sx.inverse_transform_inplace(X)
 sd.inverse_transform_inplace(D)
-shutil.rmtree(work_dir)
 ```
 
 ## Examples
 
 The [TRexSelector_Examples](https://github.com/trexselector/TRexSelector_Examples/tree/main)
-repository holds runnable demos and Monte Carlo studies of every T-solver and five performance
-studies, with their results and a README per demo, in
+repository holds runnable demos and Monte Carlo studies of the T-solvers and five comparisons of their
+performance, with the results and a README per demo, in
 [R](https://github.com/trexselector/TRexSelector_Examples/tree/main/R/tsolvers),
 [Python](https://github.com/trexselector/TRexSelector_Examples/tree/main/Python/tsolvers) and
 [C++](https://github.com/trexselector/TRexSelector_Examples/tree/main/cpp/tsolvers).

@@ -3,9 +3,11 @@
 #include "doc_output.hpp"
 
 //! [includes]
+#include <cstddef>
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -26,6 +28,22 @@ using trex::ml_methods::scaler_methods::LpNormScaler;
 using trex::ml_methods::model_selection::RidgeCV;
 //! [includes]
 
+//! [helpers]
+// Break a long message into lines of at most `width` characters, at word boundaries
+std::string wrap_lines(const std::string& text, std::size_t width = 90) {
+    std::istringstream words(text);
+    std::string word, line, out;
+    while (words >> word) {
+        if (!line.empty() && line.size() + 1 + word.size() > width) {
+            out += line + '\n';
+            line.clear();
+        }
+        line += (line.empty() ? "" : " ") + word;
+    }
+    return out + line;
+}
+//! [helpers]
+
 int main() {
     DocSections doc("no_copies", DOC_OUTPUT_DIR);
 
@@ -36,7 +54,7 @@ int main() {
     Eigen::MatrixXi Xi = Eigen::MatrixXi::NullaryExpr(60, 20, [&] { return digits(gen); });
 
     // The library binds double storage. An integer matrix is cast once, by the caller,
-    // and the map shares the storage of the cast
+    // and the Eigen::Map shares the storage of the cast
     Eigen::MatrixXd Xf = Xi.cast<double>();
     Eigen::Map<Eigen::MatrixXd> Xf_map(Xf.data(), Xf.rows(), Xf.cols());
     std::cout << std::boolalpha << (Xf_map.data() == Xf.data()) << '\n';
@@ -54,7 +72,6 @@ int main() {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
     TRexControl control;
     control.K = 10;
-
     control.seed = 2;
     control.verbose = false;
     TRexSelector sel(X_map, y_map, control);
@@ -74,7 +91,7 @@ int main() {
     try {
         TSolverLASSO w2(X_map, D_map, y_map);   // a second writer on claimed matrices
     } catch (const std::logic_error& e) {
-        std::cout << "error: " << std::string(e.what()).substr(0, 90) << " ...\n";
+        std::cout << wrap_lines(std::string("error: ") + e.what()) << '\n';
     }
     w1.restore(X_map, D_map, y_map);
     //! [writers]

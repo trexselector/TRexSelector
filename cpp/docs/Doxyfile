@@ -12,7 +12,9 @@ OUTPUT_LANGUAGE        = English
 INPUT                  = pages ../src
 FILE_PATTERNS          = *.hpp *.md
 RECURSIVE              = YES
-EXCLUDE_SYMBOLS        = detail *::detail *::detail::*
+# The namespace Eigen holds only the cereal hooks of the library. Documented, it would turn every
+# "Eigen" of the guide pages into a link to that page.
+EXCLUDE_SYMBOLS        = detail *::detail *::detail::* Eigen Eigen::*
 # The notes of the SD family inside the source tree are not guide pages.
 EXCLUDE_PATTERNS       = */src/*.md
 STRIP_FROM_PATH        = ../src

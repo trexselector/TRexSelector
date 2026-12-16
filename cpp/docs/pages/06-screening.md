@@ -9,8 +9,8 @@ T-Rex calibration on every phenotype is expensive, and most phenotypes yield no 
 
 T-Rex+Screening \cite machkour2023screen offers a fast first pass. It runs the random experiments once,
 without the L-loop and the T-loop, with \f$K\f$ experiments of \f$p\f$ dummies each, stopped at the
-first dummy. Instead of aiming to control the false discovery rate (FDR) at a target level, it estimates
-the FDR from the selection, as one over the number of selected variables, or 1 when nothing is selected.
+first dummy. Instead of aiming to control the FDR at a target level, it estimates the FDR from the
+selection, as one over the number of selected variables, or 1 when there is none.
 
 Biobank screening wraps this fast pass in a decision rule per phenotype. If the estimated FDR falls
 inside an acceptance window, the screening result is kept. Otherwise, the full T-Rex selector runs as a
@@ -34,8 +34,8 @@ The data are synthetic and drawn with a fixed seed, with five active variables o
 As on \ref trex_selector "page 3", the variables are independent, so their correlations resemble
 Figure 3 there.
 
-The control of TRexScreeningSelector is TRexScreeningControl, which sets the options of T-Rex+Screening
-and also holds the settings of TRexControl, such as `K`. `select()` returns the base result, and
+The control of `TRexScreeningSelector` is `TRexScreeningControl`, which sets the options of T-Rex+Screening
+and also holds the settings of `TRexControl`, such as `K`. `select()` returns the base result, and
 `get_result()` the screening result with the estimated FDR. Every screening field of that result is a
 getter of the selector as well, such as `get_estimated_FDR()`.
 
@@ -50,8 +50,8 @@ Three base settings follow special rules under T-Rex+Screening.
 \snippet{trimleft} screening.cpp screen
 \output{screening.screen.txt}
 
-The estimated FDR does not bound the false discovery proportion (FDP) of a single run, as the section
-"A response without signal" shows.
+The estimated FDR does not bound the FDP of a single run, as the section "A response without signal"
+shows.
 
 Two fields keep the coefficients of the run. `avg_beta` holds the coefficient of each original variable
 at the stop, averaged over the experiments, and `dummy_betas` collects the non-zero dummy coefficients,
@@ -63,7 +63,7 @@ dummies are drawn for every experiment.
 
 ### A bootstrap confidence interval
 
-Setting `use_bootstrap_ci = true` in the TRexScreeningControl selects the variables by their averaged
+Setting `use_bootstrap_ci = true` in the `TRexScreeningControl` selects the variables by their averaged
 coefficients instead of their votes. It resamples the non-zero dummy coefficients `R_boot` times, at
 least twice, to build a confidence interval for their mean, and selects every variable whose averaged
 coefficient lies outside that interval. The estimated FDR stays one over the number of selected
@@ -80,7 +80,7 @@ to match.
 
 ### Dependent variables
 
-`screening_method` makes the screening dependency-aware, with the ScreeningMethod enum. The dummies stay
+`screening_method` makes the screening dependency-aware, with the `ScreeningMethod` enum. The dummies stay
 independent, and each variant penalizes a variable that closely resembles its correlated neighbors,
 through a comparison within a group of variables. The variants differ in how that group arises. All of
 them read the correlation coefficient `corr_coef` and the threshold `rho_thresh_da` (0.02 by default).
@@ -125,18 +125,20 @@ noise, the fallback returned no variable in about 99 % of the runs.
 
 ## Biobank screening
 
-TRexBiobankScreeningSelector screens one or more phenotypes against a single genotype matrix. The
-constructor takes `Y` as a vector map for one phenotype or as a matrix map with one column per
-phenotype.
+`TRexBiobankScreeningSelector` screens one or more phenotypes against a single genotype matrix. The
+constructor takes `Y` as an `Eigen::Map` of a vector for one phenotype or of a matrix with one column
+per phenotype.
 
-Its control, TRexBiobankScreeningControl, sets the acceptance window through `lower_bound_FDR` and
+Its control, `TRexBiobankScreeningControl`, sets the acceptance window through `lower_bound_FDR` and
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings
 serve both the screening runs and the fallback selector. The target level of the fallback is the
 field `tFDR` of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and
-the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed.
+the bootstrap variant are always computed, and `HCONCAT` and `SKIPL` stay not allowed. Each variant
+whose estimate lies in the window is accepted. Of two accepted variants the one with the larger
+estimate is kept, and the bootstrap variant on a tie.
 
-The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with the seed `seed + i`.
-A single-phenotype run with that seed reproduces it exactly. `select()` returns one record per
+The phenotypes draw independent dummies, because phenotype `i` (0-based) runs with `seed + i`. A
+single-phenotype run with that seed reproduces it exactly. `select()` returns one record per
 phenotype, and `screen_phenotype()` returns a single record instead of a vector.
 
 \snippet{trimleft} screening.cpp biobank
@@ -157,7 +159,7 @@ the fallback, and the averages of `estimated_FDR` and of the number of selected 
 ## Large designs
 
 Both screening selectors accept a memory-mapped design matrix (the `get_map()` view of a
-MemoryMappedMatrix, see \ref memory_mapping "the memory-mapping page"). Biobank screening also accepts a
+`MemoryMappedMatrix`, see \ref memory_mapping "the memory-mapping page"). Biobank screening also accepts a
 memory-mapped response matrix `Y`, which it only reads. Pairing the screening with memory-mapped designs
 is what made it possible to solve sparse regression problems with five million variables on a laptop
 \cite scheidt2023bigtrex.

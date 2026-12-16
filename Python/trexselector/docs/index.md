@@ -16,17 +16,17 @@ R package and the user guide for C++ present the same content.
 The method family grows within a series of papers, of which the following three form the theoretical core
 so far:
 
-> J. Machkour, M. Muma, and D. P. Palomar, "The terminating-random experiments selector: Fast
-> high-dimensional variable selection with false discovery rate control," *Signal Processing*,
-> vol. 231, article 109894, 2025. (<https://doi.org/10.1016/j.sigpro.2025.109894>)
+> J. Machkour, M. Muma, and D. P. Palomar, "The Terminating-Random Experiments selector: Fast high-dimensional
+> variable selection with false discovery rate control," Signal Process., vol. 231, Art. no. 109894, 2025,
+> [doi: 10.1016/j.sigpro.2025.109894](https://doi.org/10.1016/j.sigpro.2025.109894).
 >
-> J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control for
-> dependent variables," *Signal Processing*, vol. 234, article 109990, 2025.
-> (<https://doi.org/10.1016/j.sigpro.2025.109990>)
+> J. Machkour, M. Muma, and D. P. Palomar, "High-dimensional false discovery rate control for dependent
+> variables," Signal Process., vol. 234, Art. no. 109990, 2025,
+> [doi: 10.1016/j.sigpro.2025.109990](https://doi.org/10.1016/j.sigpro.2025.109990).
 >
-> T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual dummies: Enabling scalable FDR-controlled
-> variable selection via sequential sampling of null features," arXiv:2604.07464, 2026.
-> (<https://arxiv.org/abs/2604.07464>)
+> T. Koka, J. Machkour, D. P. Palomar, and M. Muma, "Virtual dummies: Enabling scalable FDR-controlled variable
+> selection via sequential sampling of null features," [arXiv:2604.07464](https://arxiv.org/abs/2604.07464),
+> 2026 (Submitted to J. Mach. Learn. Res.).
 
 ## User guide
 
@@ -63,6 +63,8 @@ T-Rex publications <https://github.com/trexselector/TRexSelector/blob/main/PUBLI
 
 - The [API reference](api/index.md), every class and function of the package with its docstring.
 - The [bibliography](references.md), the literature that the pages cite.
+- [OpenMP on your platform](https://github.com/trexselector/TRexSelector/blob/main/OPENMP.md), how each package
+  gets its threads on Windows, Linux and macOS.
 - [T-Rex publications](https://github.com/trexselector/TRexSelector/blob/main/PUBLICATIONS.md), every paper of
   the method family.
 - The [CITATION.cff](https://github.com/trexselector/TRexSelector/blob/main/CITATION.cff) of the repository gives

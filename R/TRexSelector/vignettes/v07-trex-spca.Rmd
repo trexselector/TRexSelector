@@ -33,17 +33,18 @@ component can be read as a small set of variables. The sparse PCA of Zou, Hastie
 [@zou2006spca] obtains such loadings from an elastic net per component, and its implementation `spca()` in
 the R package elasticnet [@zou2020elasticnet] leaves the sparsity of each component to the user. The T-Rex
 sparse PCA (T-Rex+SPCA) [@machkour2024spca] selects the variables of each component with the T-Rex
-selector at a target false discovery rate (FDR). Like `spca()`, it assembles the loadings with a small
-ridge penalty of $10^{-6}$ (`lambda2_ridge_loadings`). For each of the $M$ components, ordinary PCA
-supplies the response, a T-Rex+GVS run with the elastic net selects the variables for it at the target
-FDR, and a sparse loading vector is assembled from the selected set. The selection of every component aims
-to control the FDR at the target.
+selector at a target FDR. Like `spca()`, it assembles the loadings with a small ridge penalty of $10^{-6}$
+(`lambda2_ridge_loadings`). For each of the $M$ components, ordinary PCA supplies the response, a T-Rex+GVS
+run with the elastic net selects the variables for it at the target FDR, and a sparse loading vector is
+assembled from the selected set. The selection of every component aims to control the FDR at the target.
 
 # Data with two sparse factors
 
 Two latent factors, the first loading on variables 1 to 10 and the second on 31 to 40, plus noise.
 
 ```{r data}
+library(TRexSelector)
+
 set.seed(77)
 n <- 200
 p <- 60
@@ -51,7 +52,8 @@ Z_true <- matrix(rnorm(n * 2), n, 2)
 V_true <- matrix(0, p, 2)
 V_true[1:10, 1] <- 1 / sqrt(10)
 V_true[31:40, 2] <- 1 / sqrt(10)
-X <- 6 * Z_true[, 1] %*% t(V_true[, 1]) + 3 * Z_true[, 2] %*% t(V_true[, 2]) + matrix(rnorm(n * p), n, p)
+X <- 6 * Z_true[, 1] %*% t(V_true[, 1]) + 3 * Z_true[, 2] %*% t(V_true[, 2]) +
+  matrix(rnorm(n * p), n, p)
 ```
 
 ```{r corr, fig.width = 5.5, fig.height = 4.6}
@@ -63,10 +65,10 @@ corr <- abs(cor(X))   # absolute correlations of the columns
 heat <- data.frame(row = as.vector(row(corr)), col = as.vector(col(corr)), value = as.vector(corr))
 ggplot(heat, aes(col, row, fill = value)) +
   geom_raster() +
-  annotate("segment", x = c(1:10, 31:40), xend = c(1:10, 31:40), y = -0.06 * nrow(corr), yend = 0.4,
-           colour = "#1A9850", linewidth = 0.8) +
-  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"), limits = c(0, 1),
-                       name = "|correlation|") +
+  annotate("segment", x = c(1:10, 31:40), xend = c(1:10, 31:40), y = -0.06 * nrow(corr),
+           yend = 0.4, colour = "#1A9850", linewidth = 0.8) +
+  scale_fill_gradientn(colours = c("#FFFFFF", "#BFDDDA", "#6BB2AD", "#336C68", "#1E3F3C"),
+                       limits = c(0, 1), name = "|correlation|") +
   scale_y_reverse() +
   coord_equal() +
   labs(x = "Variable", y = "Variable") +
@@ -91,6 +93,11 @@ The results are the scores `Z` ($n \times M$), the sparse loadings `V` ($p \time
 sets, and the explained variance. The selector has a field for each of them, such as `Z`, beside
 `get_result()`.
 
+Sparse components are not orthogonal in general, so the explained variance is adjusted for the
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
+variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
+total variance of the centered `X`.
+
 ```{r fields}
 dim(spca$Z)
 dim(spca$V)
@@ -98,8 +105,8 @@ round(spca$adjusted_explained_variance, 3)
 round(spca$cumulative_explained_variance, 3)
 ```
 
-The non-zero entries of the two loading vectors and the share of each squared norm that falls on its true
-support. The true supports are variables 1 to 10 and 31 to 40.
+The block below prints the non-zero entries of the two loading vectors and the share of each squared norm
+that falls on the true support, variables 1 to 10 for the first loading and 31 to 40 for the second.
 
 ```{r nonzero}
 supports <- list(1:10, 31:40)
@@ -130,15 +137,10 @@ ggplot(loadings, aes(variable, loading, colour = kind)) +
         legend.background = element_rect(fill = "white", colour = "grey60"))
 ```
 
-Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
-variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
-total variance of the centered `X`.
-
 # The control
 
-The constructor takes one control, `trex_spca_control()`. It takes the assembly of the loadings, the settings
-of the group selector of each component (`trex_gvs_control()`) and those of its random experiments
+`trex_spca_selector()` takes one control, `trex_spca_control()`. It holds the assembly of the loadings, the
+settings of the group selector of each component (`trex_gvs_control()`) and those of its random experiments
 (`trex_control()`) on one level.
 
 - `spca_mode`: `"ACTIVE_SET"` (default) assembles the loading by a ridge regression of the component on the
@@ -152,8 +154,8 @@ of the group selector of each component (`trex_gvs_control()`) and those of its 
   other solver is refused.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of the inner selector.
 
-T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so three inherited
-settings follow a rule of this selector.
+T-Rex+SPCA is defined on the elastic net and not on the IEN, so three inherited settings follow a rule of
+this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |
@@ -164,7 +166,8 @@ settings follow a rule of this selector.
 The thresholded mode keeps the top $|A|$ entries of the ordinary loading, which can lie outside the selected set.
 
 ```{r thresholded}
-thr <- trex_spca_selector(X, spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10, seed = 9))
+thr <- trex_spca_selector(
+  X, spca_control = trex_spca_control(spca_mode = "THRESHOLDED", K = 10, seed = 9))
 thr$select()
 for (m in 1:2) cat(sprintf("loading %d, non-zero at:", m), which(thr$V[, m] != 0), "\n")
 round(thr$cumulative_explained_variance, 3)

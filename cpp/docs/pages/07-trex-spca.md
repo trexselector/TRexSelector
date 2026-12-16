@@ -10,11 +10,11 @@ component can be read as a small set of variables. The sparse PCA of Zou, Hastie
 \cite zou2006spca obtains such loadings from an elastic net per component, and its implementation
 `spca()` in the R package elasticnet \cite zou2020elasticnet leaves the sparsity of each component to
 the user. The T-Rex sparse PCA (T-Rex+SPCA) \cite machkour2024spca selects the variables of each
-component with the T-Rex selector at a target false discovery rate (FDR). Like `spca()`, it assembles
-the loadings with a small ridge penalty of \f$10^{-6}\f$ (`lambda2_ridge_loadings`). For each of the
-\f$M\f$ components, ordinary PCA supplies the response, a T-Rex+GVS run with the elastic net selects the
-variables for it at the target FDR, and a sparse loading vector is assembled from the selected set. The
-selection of every component aims to control the FDR at the target.
+component with the T-Rex selector at a target FDR. Like `spca()`, it assembles the loadings with a
+small ridge penalty of \f$10^{-6}\f$ (`lambda2_ridge_loadings`). For each of the \f$M\f$ components,
+ordinary PCA supplies the response, a T-Rex+GVS run with the elastic net selects the variables for it at
+the target FDR, and a sparse loading vector is assembled from the selected set. The selection of every
+component aims to control the FDR at the target.
 
 ## Data with two sparse factors
 
@@ -50,42 +50,43 @@ The results are the scores `Z` (\f$n \times M\f$), the sparse loadings `V` (\f$p
 selected sets, and the explained variance. The selector has a getter for each of them, such as
 `get_Z()`, beside `get_result()`.
 
+Sparse components are not orthogonal in general, so the explained variance is adjusted for the
+non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
+variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
+total variance of the centered `X`.
+
 \snippet{trimleft} trex_spca.cpp fields
 \output{trex_spca.fields.txt}
 
-The non-zero entries of the two loading vectors and the share of each squared norm that falls on its
-true support. The true supports are variables 0 to 9 and 30 to 39.
+The block below prints the non-zero entries of the two loading vectors and the share of each squared
+norm that falls on the true support, variables 0 to 9 for the first loading and 30 to 39 for the
+second.
 
 \snippet{trimleft} trex_spca.cpp loadings
 \output{trex_spca.loadings.txt}
 
 \image html trex_spca_loadings.png "Figure 2: The two sparse loading vectors. The true supports are variables 0 to 9 and 30 to 39." width=90%
 
-Sparse components are not orthogonal in general, so the explained variance is adjusted for the
-non-orthogonality by a QR decomposition of the scores. `adjusted_explained_variance` is the adjusted
-variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
-total variance of the centered `X`.
-
 ## The control
 
-The constructor takes one control, a TRexSPCAControl. It holds the assembly of the loadings, the
-settings of the group selector of each component (TRexGVSControl) and those of its random
-experiments (TRexControl) on one level.
+The constructor takes one control, a `TRexSPCAControl`. It holds the assembly of the loadings, the
+settings of the group selector of each component (`TRexGVSControl`) and those of its random
+experiments (`TRexControl`) on one level.
 
 - `spca_mode`: `SPCAMode::ACTIVE_SET` (default) assembles the loading by a ridge
   regression of the component on the selected variables with penalty `lambda2_ridge_loadings`,
   `SPCAMode::THRESHOLDED` keeps the top \f$|A|\f$ ordinary loadings and normalizes them.
 - `lambda2` and `lambda2_method`: the elastic-net penalty of the inner group
   selector, fixed or chosen by ridge cross-validation (`CV_1SE_CCD` by default when `lambda2 < 0`).
-  A value of 0 is the lasso case without the ridge part.
+  A value of 0 is the lasso case without the ridge part and gives a warning.
 - `solver_type`: `TSolverType::TENET_AUG` or `TENET`, two forms of the same elastic net.
-  TRexSPCAControl starts with `TENET_AUG`, the form of the paper, while TRexGVSControl starts with
+  `TRexSPCAControl` starts with `TENET_AUG`, the form of the paper, while `TRexGVSControl` starts with
   `TENET`. Any other solver is refused with `std::invalid_argument`.
 - `K` and `max_dummy_multiplier`: the random experiments and the dummy cap of
   the inner selector.
 
-T-Rex+SPCA is defined on the elastic net and not on the informed elastic net (IEN), so three inherited
-settings follow a rule of this selector.
+T-Rex+SPCA is defined on the elastic net and not on the IEN, so three inherited settings follow a rule
+of this selector.
 
 | Field            | Rule under T-Rex+SPCA                                                |
 | ---------------- | -------------------------------------------------------------------- |

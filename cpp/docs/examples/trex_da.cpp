@@ -74,9 +74,9 @@ int main() {
     const Eigen::MatrixXd Xc = X.rowwise() - X.colwise().mean();
     const Eigen::VectorXd norms = Xc.colwise().norm().transpose();
     const Eigen::MatrixXd corr = (Xc.transpose() * Xc).cwiseQuotient(norms * norms.transpose()).cwiseAbs();
+    //! [corr]
     std::ofstream corr_csv(std::string(DOC_OUTPUT_DIR) + "/trex_da.figure_corr.csv");
     corr_csv << corr.format(Eigen::IOFormat(Eigen::FullPrecision, Eigen::DontAlignCols, ",", "\n")) << '\n';
-    //! [corr]
     std::ofstream corr_meta(std::string(DOC_OUTPUT_DIR) + "/trex_da.figure_corr.meta.txt");
     corr_meta << "active";
     for (std::size_t j : true_support) corr_meta << ' ' << j;
@@ -88,7 +88,6 @@ int main() {
     Eigen::Map<Eigen::VectorXd> y_map(y.data(), n);
     TRexControl control;
     control.K = 10;
-
     control.seed = 7;
     control.verbose = false;
     TRexSelector plain(X_map, y_map, control);
@@ -157,13 +156,13 @@ int main() {
 
     doc.begin("greedy");
     //! [greedy]
-    TRexDAControl bt_control;
-    bt_control.solver_type = TSolverType::TOMP;
-    bt_control.K = 10;
-    bt_control.da_method = DAMethod::BT;
-    bt_control.seed = 7;
-    bt_control.verbose = false;
-    TRexDASelector greedy(X_map, y_map, bt_control);
+    TRexDAControl greedy_control;
+    greedy_control.solver_type = TSolverType::TOMP;
+    greedy_control.K = 10;
+    greedy_control.da_method = DAMethod::BT;
+    greedy_control.seed = 7;
+    greedy_control.verbose = false;
+    TRexDASelector greedy(X_map, y_map, greedy_control);
     greedy.select();
     print_indices("selected:", greedy.get_selected_indices());
     //! [greedy]
