@@ -758,6 +758,12 @@ test_that("a selector and a writer that hold memory-mapped files give them back 
   fx <- tempfile(fileext = ".bin")
   fd <- tempfile(fileext = ".bin")
   on.exit(unlink(c(fx, fd)), add = TRUE)
+  # The child inherits the variables: system2(env = ) writes them as shell syntax, which Windows lacks
+  old <- Sys.getenv(c("R_LIBS", "OMP_NUM_THREADS"), unset = NA)
+  on.exit({
+    for (v in names(old)) if (is.na(old[[v]])) Sys.unsetenv(v) else do.call(Sys.setenv, as.list(old[v]))
+  }, add = TRUE)
+  Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep), OMP_NUM_THREADS = "2")
   Xf <- X + 5
   for (what in c("selector", "writer")) {
     mem_close(mem_matrix_from(Xf, fx))
@@ -767,15 +773,20 @@ test_that("a selector and a writer that hold memory-mapped files give them back 
     } else {
       "s <- tsolver_lars(m, md, y, options = tsolver_options(normalize = TRUE, intercept = TRUE))"
     }
+    # Forward slashes: a backslash of a Windows path would be an escape in the code of the child
     code <- paste0("suppressMessages(library(TRexSelector)); ",
-                   "m <- mem_matrix('", fx, "', ", n, ", ", p, "); ",
-                   "md <- mem_matrix('", fd, "', ", n, ", ", d, "); ",
+                   "m <- mem_matrix('", normalizePath(fx, winslash = "/"), "', ", n, ", ", p, "); ",
+                   "md <- mem_matrix('", normalizePath(fd, winslash = "/"), "', ", n, ", ", d, "); ",
                    "y <- as.numeric(seq_len(", n, ")); ", build, "; invisible(s)")
     rscript <- file.path(R.home("bin"), "Rscript")
-    status <- system2(rscript, c("-e", shQuote(code)), stdout = FALSE, stderr = FALSE,
-                      env = c(paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep)),
-                              "OMP_NUM_THREADS=2"))
-    expect_identical(status, 0L, label = what)
+    # The output of the child stands in the text of a failure, and the status is checked here, not warned
+    out <- withCallingHandlers(
+      system2(rscript, c("-e", shQuote(code)), stdout = TRUE, stderr = TRUE),
+      warning = function(w) if (grepl("had status", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
+    )
+    status <- attr(out, "status")
+    expect_identical(if (is.null(status)) 0L else as.integer(status), 0L,
+                     label = paste0(what, ", output of the child: ", paste(out, collapse = " | ")))
     back <- mem_matrix(fx, n, p, "READ_ONLY")
     expect_equal(back[seq_len(n), seq_len(p)], Xf, tolerance = 1e-12, label = what)
     mem_close(back)

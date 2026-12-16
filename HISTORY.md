@@ -10,6 +10,30 @@ every name that changed, with a script that rewrites the old names in user code.
 
 ### 2026-12-15
 
+#### Fix: The R test of a session end runs on Windows as well
+
+- The R jobs on Windows, R release and R-devel, ended with exit code 1 after the push of c67fb2ce. The log of
+  R release shows two failures, both of the test that dc8c3ee6 added for C11: the second R process, which
+  builds a selector and a writer on memory-mapped files, ended with status 5 instead of 0. The test relied on
+  Unix twice. It wrote the path of `tempfile()` into the code of the child, and the backslashes of a Windows
+  path are escapes in R code. It set `R_LIBS` and `OMP_NUM_THREADS` through `system2(env = )`, which writes
+  them as shell syntax in front of the command, while Windows puts them on the command line of Rscript. The
+  code takes forward slashes now, and the child inherits the two variables from the test.
+- The log does not tell which of the two gave the status 5, because the test discarded the output of the
+  child. It keeps that output now and shows it in the text of a failure, so a next failure names its cause.
+  A child that fails on purpose gives one failure with its output and no warning.
+- The test of `mem_matrix_from()` that replaces a mapped file passed on Windows and stays as it is. His word of
+  2026-12-15: "As proposed", the raw logs from him. The two test files pass on macOS with 214 and 212
+  expectations, and the next run of the workflow confirms the cure on Windows.
+- Round bc on the working tree of the two commits (2026-12-15, 20:49 to 22:06, build_2026-12-15i, logs in
+  notes/tools/platform/logs_round_bc_worktree_c67fb2ce_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its
+  three builds.
+
 #### Fix: The texts of the release say what the code does
 
 - E1: README.md said that the results are identical across languages. The selections are, the real numbers can
