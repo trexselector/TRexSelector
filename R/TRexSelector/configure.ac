@@ -1,4 +1,4 @@
-AC_INIT([TRexSelector], [2.0.3])
+AC_INIT([TRexSelector], [2.1.0])
 
 # Find the R compiler and flags
 : ${R_HOME=`R RHOME`}

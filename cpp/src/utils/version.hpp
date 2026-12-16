@@ -22,8 +22,8 @@
 
 // One number per line: cpp/CMakeLists.txt reads these lines by their names
 #define TREX_LIBRARY_VERSION_MAJOR 1
-#define TREX_LIBRARY_VERSION_MINOR 0
-#define TREX_LIBRARY_VERSION_PATCH 3
+#define TREX_LIBRARY_VERSION_MINOR 1
+#define TREX_LIBRARY_VERSION_PATCH 0
 
 // =========================================================================
 
@@ -36,7 +36,7 @@ namespace trex::utils {
  * @details The R package and the Python package carry version numbers of their own. This is the version
  *          of the library they are built from: trex_library_version() in R and
  *          trexselector.utils.library_version() in Python return it.
- * @return The version, for example "1.0.3".
+ * @return The version, for example "1.1.0".
  */
 inline std::string library_version() {
     return std::to_string(TREX_LIBRARY_VERSION_MAJOR) + "." + std::to_string(TREX_LIBRARY_VERSION_MINOR) + "." +

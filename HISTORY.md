@@ -5,10 +5,78 @@
 The feature release after C++ 1.0.3, R 2.0.3 and Python 1.0.3, not published yet. The coordinate-descent
 solver family is excluded from the three packages, as their deprecation texts announced. A naming pass
 gives the three packages one set of names, C++ first. C++ users have to rename, and MIGRATION.md lists
-every name that changed, with a script that rewrites the old names in user code. The version files read C++
-1.0.3, R 2.0.3 and Python 1.0.3 until the release is prepared.
+every name that changed, with a script that rewrites the old names in user code. Some results change as well,
+and the block below lists what changes for code of the earlier versions. The version files name C++ 1.1.0, R
+2.1.0 and Python 1.1.0 since 2026-12-15.
+
+### Breaking changes since C++ 1.0.3 / R 2.0.3 / Python 1.0.3
+
+- The coordinate-descent solver family is gone from the three packages: `TCDLASSO`, `TCDENET`, `TCDIENET` and
+  `TCDTIKNET` with their base class and their solver names, and the options that only the family read, such as
+  the `cd_` options, `kappa_dummy`, `fold_dummies`, `group_penalty` and `fold_dummy_coupling`. A call that names
+  one of them is an error. `TLASSO`, `TENET`, `TIENET` and `TIKNET` solve the same problems, and the selections
+  of the other solvers do not change.
+- Names. The three packages share one set of names, C++ first, and MIGRATION.md lists every old and new name.
+  In C++ the types, the enumeration types and the enumerators keep their old names for one release with a
+  deprecation warning, and so do the old include paths, while functions and struct fields change at once.
+  `tools/migration/migrate_cpp_names.py` rewrites the old names in user code. In R and Python every old name
+  stays for one release and warns, with a `deprecatedWarning` in R and a `FutureWarning` in Python.
+- One control per selector. A selector takes its data and one control, which derives from the base control and
+  holds every setting on one level, the target `tFDR`, the `seed` and `verbose` included. The constructors and
+  power rules of C++ 1.0.3 and the calls of R 2.0.3 and Python 1.0.3 with these settings as arguments run for
+  one release with a deprecation warning. A base control beside the derived one is an error that names the new
+  way: `control` of the derived R classes, `screen_control` of the biobank selector and the nested controls of
+  Python.
+- The voting grid ends at `1 - 1/K` for an even `K`, as in the T-Rex paper, and no longer at `1 - eps`. So
+  `voting_grid`, `FDP_hat_mat` and `R_mat` have one column less, and a selection of the variables that all `K`
+  random experiments include reports `v_thresh = 0.95` for `K = 20`. The selections of T-Rex do not change,
+  while the T-loop of T-Rex+DA can stop earlier.
+- Defaults that change results. `cv_n_lambda` of T-Rex+GVS is 100 instead of 1,000, so the default rule of
+  lambda2 chooses on a coarser grid. T-Rex+SPCA runs component m with the seed plus m, counted from 0, where
+  1.0.3 and 2.0.3 derived a hash of the seed, so a seeded run draws other dummies. `eps` of the dense metrics
+  of R and Python is machine epsilon, as in C++, instead of 1e-15.
+- The elastic-net quartet gives the results of its twins. T-ENET-Aug honors `normalize` and `intercept` at every
+  lambda2, T-IENET-Aug returns its coefficients on the original scale with the intercept and bounds its active
+  set by n - 1 + M, and RSS, R-squared, Cp and the residuals count the n data rows. `get_lambda()` of T-ENET
+  gives one value per step, and its current lambda1 is `get_alpha()`.
+- Files. A T-solver file of this release names the class of its solver, and a load of a file of another class
+  stops. C++ 1.0.3, R 2.0.3 and Python 1.0.3 cannot read such a file, while their own files load in this
+  release.
+- Checks. `tol` must be positive and finite in the three packages, where a selector of 1.0.3 and 2.0.3 replaced
+  `tol <= 0` and NaN by machine epsilon. R refuses an abbreviated option string, a control list with a field it
+  does not know and a count with a fraction.
+- R follows C++ and Python in its counts and records. `$get_beta()` of a T-solver returns the p + L
+  coefficients, `$get_rss()`, `$get_r2()`, `$get_cp()` and `$get_dof()` start with the all-zero start,
+  `$get_actives()`, `$get_inactives()` and `$get_active_dummy_indices()` count in the merged index space, and
+  `grid_index` of `lambda2_cv_diagnostics` counts from 1. The records of the lambda2 rules and of the biobank
+  screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
+  the library are R warnings, so `options(warn = 2)` turns them into errors.
 
 ### 2026-12-15
+
+#### The release files carry R 2.1.0, C++ 1.1.0 and Python 1.1.0
+
+- DESCRIPTION, configure.ac and the regenerated configure (autoconf 2.73) name 2.1.0, and inst/CITATION is
+  regenerated. `cpp/src/utils/version.hpp` with its vendored copy, pyproject.toml and CITATION.cff name 1.1.0.
+  The release date of CITATION.cff follows on the day of the GitHub release.
+- The section gains the block "Breaking changes since C++ 1.0.3 / R 2.0.3 / Python 1.0.3", as section 5 of the
+  release plan asks of a release that changes the interface, and its first paragraph names the new versions.
+  His word of 2026-12-15: the block and cran-comments.md drafted by the session, read by him before the round.
+- cran-comments.md describes 2.1.0. The lines on win-builder and R-hub follow after their runs. README.md, knit
+  again from README.Rmd, is unchanged.
+- The source archive of the Python package is trexselector-1.1.0.tar.gz with 337 files, all of them tracked,
+  and `twine check --strict` passed.
+- Round bc on the working tree of the two commits (2026-12-15, 20:49 to 22:06, build_2026-12-15i, logs in
+  notes/tools/platform/logs_round_bc_worktree_c67fb2ce_2026-12-15), green on all eight steps: C++ 920 of 920
+  on macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,045 on macOS and
+  5,030 on Ubuntu without a failure, pytest 1,441 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its
+  three builds.
+- Round bb before it (2026-12-15, 19:49 to 20:45, build_2026-12-15h, logs in
+  notes/tools/platform/logs_round_bb_worktree_c67fb2ce_2026-12-15) ran on the release files alone and was green
+  on all eight steps as well.
 
 #### Fix: The R test of a session end runs on Windows as well
 
