@@ -52,6 +52,19 @@ and the block below lists what changes for code of the earlier versions. The ver
   screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
   the library are R warnings, so `options(warn = 2)` turns them into errors.
 
+### 2026-12-17
+
+#### The R workflow also runs on Windows Server 2022, the Windows of CRAN
+
+- win-builder checked the test copy of 17ba6635 under R-devel on Windows Server 2022 (build 20348) and reports
+  two failed tests of test-mem_matrix.R. Windows refused to remove a file that a memory mapping still holds,
+  "could not replace ...: access denied". The same tests passed on windows-latest, which runs Windows Server
+  2025, so the workflow did not see the failure.
+- The R Package workflow gains a job on windows-2022, the Windows Server of the checks of CRAN and win-builder.
+  Its first run, on the code of 17ba6635, is to show the two failures (Fabian's word, 2026-12-17). The next
+  commit cures them.
+- The commit changes the workflow and this file alone, so no platform round precedes it.
+
 ### 2026-12-16
 
 #### Fix: Page 1 writes out the FDR again, and an R source file ends with a newline

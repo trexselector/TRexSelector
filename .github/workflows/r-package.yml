@@ -41,7 +41,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        # windows-2022 has the Windows Server of CRAN and win-builder, which refused
+        # to remove a memory-mapped file that windows-latest (Server 2025) removed.
+        os: [ubuntu-24.04, macos-latest, windows-latest, windows-2022]
         openmp: ["yes"]
         r-version: ["release"]
         include:
