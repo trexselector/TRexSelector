@@ -63,11 +63,14 @@ jobs:
       # -----------------------------------------------------------------------
       # Configure
       # -----------------------------------------------------------------------
+      # OpenMP is optional in the library: the matrix job requires it, so a missed
+      # runtime fails here instead of a green single-threaded build
       - name: Configure (Ubuntu)
         if: runner.os == 'Linux'
         run: |
           cmake -S cpp -B cpp/build/ci \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_REQUIRE_FIND_PACKAGE_OpenMP=ON \
             -DTREX_PORTABLE_BUILD=ON
 
       - name: Configure (macOS)
@@ -77,6 +80,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER="$(brew --prefix llvm)/bin/clang" \
             -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++" \
+            -DCMAKE_REQUIRE_FIND_PACKAGE_OpenMP=ON \
             -DTREX_PORTABLE_BUILD=ON
 
       # The LLVM OpenMP runtime (libomp140.x86_64.dll) ships with Visual Studio
@@ -104,6 +108,7 @@ jobs:
         run: >
           cmake -S cpp -B cpp/build/ci
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DCMAKE_REQUIRE_FIND_PACKAGE_OpenMP=ON
           -DTREX_PORTABLE_BUILD=ON
           -DTREX_USE_BLAS_LAPACK=OFF
 
@@ -137,7 +142,7 @@ jobs:
           }
 
       - name: Test
-        run: ctest --test-dir cpp/build/ci -C Release --output-on-failure
+        run: ctest --test-dir cpp/build/ci -C Release --output-on-failure --no-tests=error
 
   # ---------------------------------------------------------------------------
   # Single-threaded build: TREX_WITH_OPENMP=OFF keeps the path without OpenMP
@@ -172,6 +177,8 @@ jobs:
       # The switch must reach every target: no OpenMP flag in any compile command
       - name: Check that no target compiles with OpenMP
         run: |
+          test -s cpp/build/ci-no-openmp/compile_commands.json \
+            || { echo "::error::compile_commands.json is missing, the check has nothing to read"; exit 1; }
           if grep -q -e '-fopenmp' cpp/build/ci-no-openmp/compile_commands.json; then
             echo "::error::TREX_WITH_OPENMP=OFF, but a target still compiles with -fopenmp"
             exit 1
@@ -182,7 +189,7 @@ jobs:
         run: cmake --build cpp/build/ci-no-openmp --parallel "$(getconf _NPROCESSORS_ONLN)"
 
       - name: Test
-        run: ctest --test-dir cpp/build/ci-no-openmp --output-on-failure
+        run: ctest --test-dir cpp/build/ci-no-openmp --output-on-failure --no-tests=error
 
       # The installed package config of a single-threaded build must not ask
       # for OpenMP: the consumer configures with OpenMP disabled

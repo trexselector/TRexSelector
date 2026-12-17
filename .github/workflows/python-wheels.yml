@@ -8,11 +8,13 @@ on:
     paths:
       - 'Python/**'
       - 'cpp/**'
+      - 'tools/migration/**'
       - '.github/workflows/python-wheels.yml'
   pull_request:
     paths:
       - 'Python/**'
       - 'cpp/**'
+      - 'tools/migration/**'
       - '.github/workflows/python-wheels.yml'
   release:
     types: [published]
@@ -152,6 +154,16 @@ jobs:
             CMAKE_ARGS="-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake"
           CIBW_BEFORE_BUILD_WINDOWS: pip install delvewheel
           CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: delvewheel repair --add-path C:/libomp -w {dest_dir} {wheel}
+
+      # cibuildwheel drops an identifier that its selector filters out without a
+      # word, so every Python version of CIBW_BUILD must have its wheel
+      - name: Check that every Python version has a wheel
+        shell: bash
+        run: |
+          for v in 310 311 312 313 314 315; do
+            ls wheelhouse/*-cp$v-cp$v-*.whl > /dev/null 2>&1 \
+              || { echo "::error::no cp$v wheel on ${{ matrix.os }}"; exit 1; }
+          done
 
       - name: Upload wheel artifacts
         uses: actions/upload-artifact@v7

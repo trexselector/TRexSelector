@@ -101,8 +101,10 @@ if [ "${1:-}" = "--check" ]; then
         # (e.g. a CMakeLists.txt-only stub) vendors to empty, and git does
         # not track empty directories — without pruning, the check demands
         # a directory a fresh checkout can never contain.
-        diff_out=$(rsync -rlci --prune-empty-dirs --delete --dry-run "${RSYNC_EXCLUDES[@]}" \
-            "$CPP_SRC/$tree/" "src/$tree/" | grep -v '^\.' || true)
+        # rsync runs on its own: a failure (a renamed source tree) must not pass as "in sync"
+        rsync_out=$(rsync -rlci --prune-empty-dirs --delete --dry-run "${RSYNC_EXCLUDES[@]}" \
+            "$CPP_SRC/$tree/" "src/$tree/") || { echo "ERROR: rsync failed for src/$tree/" >&2; exit 2; }
+        diff_out=$(printf '%s\n' "$rsync_out" | grep -v '^\.' || true)
         if [ -n "$diff_out" ]; then
             echo "DIVERGED: src/$tree/"
             echo "$diff_out" | sed 's/^/    /'

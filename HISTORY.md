@@ -54,6 +54,38 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-17
 
+#### Fix: The workflow steps fail when they did not do their work
+
+- The step "Run testthat suite" of the R Package workflow passed its R code as a multi-line `Rscript -e`. On the
+  Windows runners (windows-latest, its R-devel job and windows-2022) it ended after one second without a test
+  and without an error. So the step showed green while the R tests ran on Windows only inside `R CMD check`,
+  where the tests that need the repository skip. The step had worked so since the first commit of the
+  workflow. The job windows-2022 of 2c3c90c5 showed it: the step passed in one second, and `R CMD check`
+  failed the two tests that win-builder failed. The step writes its code into a file outside the package now,
+  which `R CMD build` leaves out, runs it with `Rscript` and fails unless the line with the totals counts at
+  least one passed test.
+- An audit of the four workflows by an agent (notes/research/release_check/windows_audit/workflows_audit.md)
+  found six more places where a step could pass without doing its work, all six fixed by Fabian's word
+  (2026-12-17):
+  - The vendor check (`bundle_for_cran.sh --check`) took a failure of `rsync` for "in sync", so a renamed source
+    folder under cpp/src would pass. `rsync` runs on its own now, and a failure stops the check with exit 2.
+  - The C++ jobs and the R jobs on Linux and Windows built without OpenMP, without a sign, when OpenMP was not
+    found, and the thread tests skipped themselves. The C++ configure requires OpenMP now
+    (`CMAKE_REQUIRE_FIND_PACKAGE_OpenMP`), and the R jobs look for `-fopenmp` in their compile lines. macOS
+    stays out of the R check, because CRAN's macOS R has no OpenMP flags.
+  - `ctest` passed when it found no test. It fails then now (`--no-tests=error`).
+  - The check of the C++ build without OpenMP passed when its `compile_commands.json` was missing. It requires
+    the file now.
+  - A change of `tools/migration/` started neither the R nor the Python workflow, although both test suites
+    read those files. Both path lists name the folder now.
+  - The Python workflow checks that every Python version of `CIBW_BUILD` has its wheel. cibuildwheel 4.3.5
+    builds them today (1.0.3 has 19 files on PyPI), and the check keeps a dropped version from going unseen.
+- Local probes with the bash options of the runners (`-e -o pipefail`): the test step passed with the tests
+  and failed without them, the vendor check failed with exit 2 on a missing source folder and passed on the
+  tree, and the three workflows parse.
+- The commit changes the workflows, the vendor script and this file alone. The vendor script is not part of the
+  R tarball (`.Rbuildignore`), so no platform round precedes the commit.
+
 #### The R workflow also runs on Windows Server 2022, the Windows of CRAN
 
 - win-builder checked the test copy of 17ba6635 under R-devel on Windows Server 2022 (build 20348) and reports

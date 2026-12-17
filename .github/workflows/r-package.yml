@@ -7,11 +7,13 @@ on:
     paths:
       - 'R/**'
       - 'cpp/src/**'
+      - 'tools/migration/**'
       - '.github/workflows/r-package.yml'
   pull_request:
     paths:
       - 'R/**'
       - 'cpp/src/**'
+      - 'tools/migration/**'
       - '.github/workflows/r-package.yml'
   workflow_dispatch:
 
@@ -65,8 +67,8 @@ jobs:
     # configure reads TREX_OPENMP=no; any other value leaves the probes on.
     env:
       TREX_OPENMP: ${{ matrix.openmp }}
-    # Windows runners default to PowerShell; the multi-line Rscript steps
-    # below are written for a POSIX shell (Rtools ships bash).
+    # Windows runners default to PowerShell; the steps below are written for a
+    # POSIX shell (Rtools ships bash).
     defaults:
       run:
         shell: bash
@@ -91,6 +93,14 @@ jobs:
       - name: Install package
         run: R CMD INSTALL --no-docs R/TRexSelector 2>&1 | tee install.log
 
+      # The OpenMP build must compile with OpenMP: a missed flag would give a green
+      # sequential build. CRAN's macOS R has no OpenMP flags, so macOS stays out.
+      - name: Check that the OpenMP build compiles with OpenMP
+        if: matrix.openmp == 'yes' && runner.os != 'macOS'
+        run: |
+          grep -q -e '-fopenmp' install.log \
+            || { echo "::error::the build compiled without OpenMP"; exit 1; }
+
       # The switch must reach every object: configure reports the sequential
       # build and no compile line carries an OpenMP flag.
       - name: Check that the sequential build compiles without OpenMP
@@ -102,14 +112,21 @@ jobs:
             exit 1
           fi
 
+      # The code goes through a file: as a multi-line Rscript -e it ran on Windows
+      # without a test and passed. The file lies outside the package, so R CMD
+      # build leaves it out, and the step fails without its TOTAL line.
       - name: Run testthat suite
         working-directory: R/TRexSelector
         run: |
-          Rscript -e 'library(TRexSelector)
-                      res <- testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
-                      df <- as.data.frame(res)
-                      cat(sprintf("TOTAL: %d passed, %d failed, %d skipped\n",
-                          sum(df$passed), sum(df$failed), sum(df$skipped)))'
+          cat > ../../ci_run_tests.R <<'EOF'
+          library(TRexSelector)
+          res <- testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
+          df <- as.data.frame(res)
+          cat(sprintf("TOTAL: %d passed, %d failed, %d skipped\n",
+                      sum(df$passed), sum(df$failed), sum(df$skipped)))
+          EOF
+          Rscript ../../ci_run_tests.R 2>&1 | tee ../../ci_tests.log
+          grep -q '^TOTAL: [1-9]' ../../ci_tests.log
 
       # R CMD check on the built tarball. The --no-docs install above never
       # parses the Rd pages, so an unparseable page would go unnoticed
