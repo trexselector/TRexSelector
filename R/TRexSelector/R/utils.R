@@ -380,7 +380,8 @@ trex_normalize_design <- function(X, y, scaling_mode = "L2", eps = 1e-6, n_threa
 #'              a \code{MemoryMappedMatrix} handle pointing to it.
 #'
 #' @param data A \code{numeric} \code{matrix}.
-#' @param filename String destination file path.
+#' @param filename String destination file path. A file that exists is replaced. Windows can refuse to
+#'   replace a file that an open matrix maps, so close that matrix first with [mem_close()].
 #' @param ... Takes the old name \code{mat} of the argument \code{data} for one release. The old
 #'   name is deprecated and warns.
 #'
@@ -561,8 +562,9 @@ mem_matrix <- function(filename, rows, cols, mode = "READ_WRITE") {
 #' @param filename Path of the new file.
 #' @param rows Number of rows.
 #' @param cols Number of columns.
-#' @param overwrite If `TRUE`, a file that exists is replaced. The default is `FALSE`, which is an
-#'   error for a file that exists.
+#' @param overwrite If `TRUE`, a file that exists is replaced. Windows can refuse to replace a file that
+#'   an open matrix maps, so close that matrix first with [mem_close()]. The default is `FALSE`, which is
+#'   an error for a file that exists.
 #'
 #' @return A memory-mapped matrix of zeros, an object of the classes `MemoryMappedMatrix` and
 #'   `mmap_matrix`, opened in "READ_WRITE" mode.
@@ -696,7 +698,8 @@ mem_close <- function(x) {
 #'
 #' @details
 #' The object stays as a closed handle, as after [mem_close()]. The call is refused while an object
-#' still holds the matrix, as [mem_close()] is.
+#' still holds the matrix, as [mem_close()] is. Windows can refuse to remove a file that another open
+#' matrix maps, so close that matrix first with [mem_close()].
 #'
 #' @param x A memory-mapped matrix, as [mem_matrix()] and [mem_create()] return it.
 #'
@@ -740,8 +743,8 @@ is_mem_matrix <- function(x) {
 #'   `filename` and opened, as [mem_matrix_from()] does it.
 #'
 #' @param x A memory-mapped matrix or a numeric matrix.
-#' @param filename Path of the backing file for a numeric matrix. A file that exists is replaced.
-#'   The argument is not used for a memory-mapped matrix.
+#' @param filename Path of the backing file for a numeric matrix. A file that exists is replaced, as
+#'   [mem_matrix_from()] does it. The argument is not used for a memory-mapped matrix.
 #'
 #' @return A memory-mapped matrix, an object of the classes `MemoryMappedMatrix` and `mmap_matrix`.
 #'

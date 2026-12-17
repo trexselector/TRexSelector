@@ -54,6 +54,40 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-17
 
+#### Fix: The tests of a replaced memory-mapped file pass on the Windows of CRAN
+
+- The test of `mem_create()` with `overwrite = TRUE` read the file through a read-only `mem_matrix()` that it
+  left to the garbage collector, so on Windows Server 2022 the mapping still held the file when `overwrite`
+  removed it. The test closes its reader now and checks the overwrite alone, on every system.
+- The test of `mem_matrix_from()` on a file that an open mapping holds expected the replacement on every
+  system. It accepts a refusal on Windows alone now. The file then keeps its bytes, and the error names the
+  cause. On macOS and Linux a refusal fails the test, and its text shows the cause. The Python test of
+  `from_array()` does the same, and the C++ case, which ran only outside Windows (`#ifndef _WIN32`), checks both
+  outcomes as well, so no system skips it (Fabian's word, 2026-12-17: no problem is left unresolved).
+- On Windows the error of `create()`, `from_matrix()` and `unlink()` adds the likely cause: "Windows can refuse to
+  replace or remove a file that an open matrix maps: close that matrix first (mem_close() in R,
+  MemoryMappedMatrix.close() in Python)." `unlink()` gave the bare system text before, when a second matrix
+  mapped its file. The C++ header, the R help of `mem_create()`, `mem_matrix_from()`, `as_mem_matrix()` and
+  `mem_unlink()`, the Python docstrings of `create()`, `from_array()` and `unlink()` say the same, and page 11
+  of the guides gains the sentence on the three surfaces.
+- A new test on the three surfaces removes a file through `unlink()` while a second matrix maps it. The other
+  matrix keeps its bytes, and only Windows may refuse, with the file kept and the cause named.
+- Many R tests leave a handle open and remove its file in `on.exit(unlink(f))`. On Windows that removal fails
+  without a word, and a handle has no finalizer at the end of the session, so the files stayed in the temp
+  folder. A last test file (test-zz-files-left.R) releases the handles of the earlier tests by two garbage
+  collections, removes the files that are left and checks that none stays.
+- The three points above came from an audit of the test suites by an agent
+  (notes/research/release_check/windows_audit/tests_audit.md), all three fixed by Fabian's word (2026-12-17). The
+  audit found no other test that fails on Windows Server 2022.
+- Round bg on the working tree of the commit (2026-12-17, 12:11 to 13:36, build_2026-12-17b, logs in
+  notes/tools/platform/logs_round_bg_worktree_ad0efcef_2026-12-17), green on all eight steps: C++ 921 of 921 on
+  macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,054 on macOS and 5,039
+  on Ubuntu without a failure or a warning, pytest 1,443 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three
+  builds. Round bf on the tree before the three points of the audit was green as well (10:28 to 11:49).
+
 #### Fix: The workflow steps fail when they did not do their work
 
 - The step "Run testthat suite" of the R Package workflow passed its R code as a multi-line `Rscript -e`. On the

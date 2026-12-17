@@ -92,6 +92,8 @@ access mode and whether the handle is open.
 
 `mem_close()` writes the pages back to the file and releases the memory mapping before the garbage
 collector would. The handle then still answers its facts, and every access to the data is an error.
+Windows can refuse to replace or remove a file that an open handle maps, so a handle is closed before its
+file is replaced or removed.
 `mem_unlink()` releases the memory mapping and removes the file, and it returns whether a file was
 removed. A selector and a T-solver work on the memory-mapped data of the handle they were constructed on,
 and an `MLPCA` object works on that of its fit, so both functions are refused while such an object is

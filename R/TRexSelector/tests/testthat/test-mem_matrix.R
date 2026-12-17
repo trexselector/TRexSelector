@@ -149,11 +149,15 @@ test_that("mem_create refuses a file that exists unless overwrite is TRUE", {
   mem_close(mm)
 
   expect_error(mem_create(f, rows = 2, cols = 2), "exists. Pass overwrite = TRUE", fixed = TRUE)
-  # The refused call left the file as it was
-  expect_identical(as.matrix(mem_matrix(f, 2, 2, mode = "READ_ONLY"))[1, 1], 5)
+  # The refused call left the file as it was. The reader is closed, because Windows cannot replace a
+  # file that a mapping holds
+  reader <- mem_matrix(f, 2, 2, mode = "READ_ONLY")
+  expect_identical(as.matrix(reader)[1, 1], 5)
+  mem_close(reader)
 
   again <- mem_create(f, rows = 2, cols = 3, overwrite = TRUE)
   expect_identical(as.matrix(again), matrix(0, 2, 3))
+  mem_close(again)
 })
 
 
@@ -675,16 +679,55 @@ test_that("a logical index of a memory-mapped matrix stops, as a number where a 
 })
 
 
-test_that("mem_matrix() keeps a file that holds data as it is, and mem_matrix_from() replaces a mapped file", {
+test_that("mem_matrix() keeps a file that holds data as it is", {
   f <- tempfile(fileext = ".bin")
   on.exit(unlink(f), add = TRUE)
   first <- mem_matrix_from(matrix(as.numeric(1:20), 4, 5), f)
   expect_error(mem_matrix(f, rows = 2, cols = 3), "has 160 bytes, and the 2 x 3 matrix needs 48", fixed = TRUE)
   expect_error(mem_matrix(f, rows = 100, cols = 100), "has 160 bytes", fixed = TRUE)
   expect_identical(file.size(f), 160)
-  second <- mem_matrix_from(matrix(1.5, 2, 3), f)
-  expect_identical(first[4, 5], 20)   # the first mapping keeps its bytes
-  expect_identical(second[2, 3], 1.5)
+  expect_identical(first[4, 5], 20)
   mem_close(first)
-  mem_close(second)
+})
+
+
+test_that("mem_matrix_from() replaces a mapped file, and the first mapping keeps its bytes", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  first <- mem_matrix_from(matrix(as.numeric(1:20), 4, 5), f)
+  second <- tryCatch(mem_matrix_from(matrix(1.5, 2, 3), f), error = function(e) e)
+  if (inherits(second, "error")) {
+    # Only Windows may refuse (Server 2022 does), and then the file stays and the text names the cause
+    expect_identical(.Platform$OS.type, "windows", info = conditionMessage(second))
+    expect_match(conditionMessage(second), "could not replace '", fixed = TRUE)
+    expect_match(conditionMessage(second), "close that matrix first (mem_close() in R, ", fixed = TRUE)
+    expect_identical(file.size(f), 160)
+  } else {
+    expect_identical(second[2, 3], 1.5)
+    expect_identical(file.size(f), 48)
+    mem_close(second)
+  }
+  expect_identical(first[4, 5], 20)
+  mem_close(first)
+})
+
+
+test_that("mem_unlink() removes a file that a second handle maps, and that handle keeps its bytes", {
+  f <- tempfile(fileext = ".bin")
+  on.exit(unlink(f), add = TRUE)
+  first <- mem_matrix_from(matrix(as.numeric(1:20), 4, 5), f)
+  second <- mem_matrix(f, rows = 4, cols = 5)
+  removed <- tryCatch(mem_unlink(second), error = function(e) e)
+  if (inherits(removed, "error")) {
+    # Only Windows may refuse (Server 2022 does), and then the file stays and the text names the cause
+    expect_identical(.Platform$OS.type, "windows", info = conditionMessage(removed))
+    expect_match(conditionMessage(removed), "could not remove '", fixed = TRUE)
+    expect_match(conditionMessage(removed), "close that matrix first (mem_close() in R, ", fixed = TRUE)
+    expect_identical(file.size(f), 160)
+  } else {
+    expect_true(removed)
+    expect_false(file.exists(f))
+  }
+  expect_identical(first[4, 5], 20)
+  mem_close(first)
 })

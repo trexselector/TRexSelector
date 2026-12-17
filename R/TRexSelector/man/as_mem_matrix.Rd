@@ -9,8 +9,8 @@ as_mem_matrix(x, filename)
 \arguments{
 \item{x}{A memory-mapped matrix or a numeric matrix.}
 
-\item{filename}{Path of the backing file for a numeric matrix. A file that exists is replaced.
-The argument is not used for a memory-mapped matrix.}
+\item{filename}{Path of the backing file for a numeric matrix. A file that exists is replaced, as
+\code{\link[=mem_matrix_from]{mem_matrix_from()}} does it. The argument is not used for a memory-mapped matrix.}
 }
 \value{
 A memory-mapped matrix, an object of the classes \code{MemoryMappedMatrix} and \code{mmap_matrix}.

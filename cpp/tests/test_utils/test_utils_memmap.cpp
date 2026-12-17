@@ -353,7 +353,8 @@ TEST(MemMapTest, CreateGivesZerosAndRefusesAnExistingFile) {
 
 /** @brief The constructor opens a file that holds data as it is: another shape, a larger one or a zero
  *  dimension is refused and the file keeps its bytes. A new or an empty file is sized. from_matrix()
- *  replaces a file, so a mapping that is still open keeps its own bytes. */
+ *  replaces a file, so a mapping that is still open keeps its own bytes. Windows may refuse that with a
+ *  text that names the cause. */
 TEST(MemMapTest, AnOpenKeepsAFileThatHoldsDataAsItIs) {
     using trex::utils::memmap::AccessMode;
     using trex::utils::memmap::MemoryMappedMatrix;
@@ -388,14 +389,53 @@ TEST(MemMapTest, AnOpenKeepsAFileThatHoldsDataAsItIs) {
     }
     EXPECT_EQ(std::filesystem::file_size(empty), 12u * sizeof(double));
 
-#ifndef _WIN32
     // A second from_matrix() on a mapped file replaces the file: the first mapping keeps its bytes
     auto first = MemoryMappedMatrix<double>::from_matrix(data, file);
-    auto second = MemoryMappedMatrix<double>::from_matrix(Eigen::MatrixXd::Constant(2, 3, 1.5), file);
-    EXPECT_EQ(first(2, 3), 12.0);
-    EXPECT_TRUE(second.get_map() == Eigen::MatrixXd::Constant(2, 3, 1.5));
-    EXPECT_EQ(std::filesystem::file_size(file), 6u * sizeof(double));
+    try {
+        auto second = MemoryMappedMatrix<double>::from_matrix(Eigen::MatrixXd::Constant(2, 3, 1.5), file);
+        EXPECT_TRUE(second.get_map() == Eigen::MatrixXd::Constant(2, 3, 1.5));
+        EXPECT_EQ(std::filesystem::file_size(file), 6u * sizeof(double));
+    } catch (const std::runtime_error& e) {
+        // Only Windows may refuse (Server 2022 does), and then the file stays and the text names the cause
+#if defined(_WIN32) || defined(_WIN64)
+        EXPECT_NE(std::string(e.what()).find("could not replace '" + file + "'"), std::string::npos) << e.what();
+        EXPECT_NE(std::string(e.what()).find("close that matrix first (mem_close() in R, "
+                                             "MemoryMappedMatrix.close() in Python)."), std::string::npos)
+            << e.what();
+        EXPECT_EQ(std::filesystem::file_size(file), 12u * sizeof(double));
+#else
+        FAIL() << "a POSIX file system replaces a mapped file, got: " << e.what();
 #endif
+    }
+    EXPECT_EQ(first(2, 3), 12.0);
+}
+
+
+/** @brief unlink() removes a file that a second matrix maps, and that matrix keeps its own bytes. Windows may
+ *  refuse that with a text that names the cause. */
+TEST(MemMapTest, UnlinkRemovesAFileThatASecondMatrixMaps) {
+    using trex::utils::memmap::MemoryMappedMatrix;
+    const ScratchFolder folder("unlink_mapped");
+    const std::string file = folder.file("data.bin");
+    const Eigen::MatrixXd data = counting_matrix();
+    auto first = MemoryMappedMatrix<double>::from_matrix(data, file);
+    MemoryMappedMatrix<double> second(file, 3, 4);
+    try {
+        EXPECT_TRUE(second.unlink());
+        EXPECT_FALSE(std::filesystem::exists(file));
+    } catch (const std::runtime_error& e) {
+        // Only Windows may refuse (Server 2022 does), and then the file stays and the text names the cause
+#if defined(_WIN32) || defined(_WIN64)
+        EXPECT_NE(std::string(e.what()).find("could not remove '" + file + "'"), std::string::npos) << e.what();
+        EXPECT_NE(std::string(e.what()).find("close that matrix first (mem_close() in R, "
+                                             "MemoryMappedMatrix.close() in Python)."), std::string::npos)
+            << e.what();
+        EXPECT_EQ(std::filesystem::file_size(file), 12u * sizeof(double));
+#else
+        FAIL() << "a POSIX file system removes a mapped file, got: " << e.what();
+#endif
+    }
+    EXPECT_EQ(first(2, 3), 12.0);
 }
 
 

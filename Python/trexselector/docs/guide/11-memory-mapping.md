@@ -89,6 +89,8 @@ dimensions, the size in bytes, the access mode and whether the handle is open.
 
 `close()` writes the pages back to the file and releases the memory mapping before the handle is
 deleted. The handle then still answers its facts, and every access to the data raises an error.
+Windows can refuse to replace or remove a file that an open handle maps, so a handle is closed before its
+file is replaced or removed.
 `unlink()` releases the memory mapping and removes the file, and it returns whether a file was removed.
 A view of `to_numpy()` reads the memory-mapped file, so both are refused with a `BufferError` while a
 view is alive, also one that a selector or a T-solver holds.

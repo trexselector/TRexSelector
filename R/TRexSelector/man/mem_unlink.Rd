@@ -17,7 +17,8 @@ Releases the mapping and removes the backing file.
 }
 \details{
 The object stays as a closed handle, as after \code{\link[=mem_close]{mem_close()}}. The call is refused while an object
-still holds the matrix, as \code{\link[=mem_close]{mem_close()}} is.
+still holds the matrix, as \code{\link[=mem_close]{mem_close()}} is. Windows can refuse to remove a file that another open
+matrix maps, so close that matrix first with \code{\link[=mem_close]{mem_close()}}.
 }
 \examples{
 f <- tempfile(fileext = ".bin")

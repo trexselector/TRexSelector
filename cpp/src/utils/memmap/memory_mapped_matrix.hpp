@@ -130,7 +130,8 @@ public:
      *
      * @details The constructor opens an existing file as it is. create()
      *  always starts from zeros, and it does not touch an existing file
-     *  unless it is told to.
+     *  unless it is told to. Windows can refuse to replace a file that an
+     *  open matrix maps, so close that matrix first.
      *
      * @param filename The path of the new file.
      * @param rows Number of rows in the matrix.
@@ -140,7 +141,8 @@ public:
      * @return The matrix, opened READ_WRITE. The object is returned in place,
      *         without a copy or a move.
      *
-     * @throws std::runtime_error if the file exists and overwrite is false.
+     * @throws std::runtime_error if the file exists and overwrite is false,
+     *         or if the existing file cannot be removed.
      */
     static MemoryMappedMatrix create(
         const std::string& filename,
@@ -152,8 +154,9 @@ public:
     /**
      * @brief Write a matrix into a backing file and open it READ_WRITE.
      *
-     * @details An existing file is replaced. A column-major matrix or
-     *  Eigen::Map is read without a copy.
+     * @details An existing file is replaced. Windows can refuse to replace
+     *  a file that an open matrix maps, so close that matrix first. A
+     *  column-major matrix or Eigen::Map is read without a copy.
      *
      * @param data The matrix to write (not empty).
      * @param filename The path of the backing file.
@@ -162,6 +165,7 @@ public:
      *         READ_WRITE and returned in place.
      *
      * @throws std::invalid_argument if data has no entries.
+     * @throws std::runtime_error if the existing file cannot be removed.
      */
     static MemoryMappedMatrix from_matrix(
         const Eigen::Ref<const MatrixType>& data,
@@ -239,7 +243,9 @@ public:
      * @brief Release the mapping and remove the backing file.
      *
      * @details The pages are not written back, because the file leaves. The
-     *  object stays as a closed handle, as after close().
+     *  object stays as a closed handle, as after close(). Windows can refuse
+     *  to remove a file that another open matrix maps, so close that matrix
+     *  first.
      *
      * @return True if a file was removed, false if it was already gone.
      *

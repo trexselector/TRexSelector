@@ -92,12 +92,12 @@ class MemoryMappedMatrix:
     @staticmethod
     def create(filename: str, rows: typing.SupportsInt | typing.SupportsIndex, cols: typing.SupportsInt | typing.SupportsIndex, overwrite: bool = False) -> MemoryMappedMatrix:
         """
-        Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. The constructor opens a file that exists as it is and refuses one of another size. create() always starts from zeros, and it raises RuntimeError for a file that exists unless overwrite is True, which replaces the file.
+        Create a new backing file filled with zeros and open it with AccessMode.READ_WRITE. The constructor opens a file that exists as it is and refuses one of another size. create() always starts from zeros, and it raises RuntimeError for a file that exists unless overwrite is True, which replaces the file. Windows can refuse to replace a file that an open matrix maps, so close that matrix first.
         """
     @staticmethod
     def from_array(data: typing.Any, filename: str) -> MemoryMappedMatrix:
         """
-        Write a 2D array into a backing file and open it with AccessMode.READ_WRITE. A file that exists is replaced. A float64 array in column-major (Fortran) layout is read without a copy, and any other real array is written through the mapping without a temporary of its size. Returns the matrix with the shape and the entries of data. Raises ValueError for an array that is not 2D or has no entries, and TypeError for an array that does not hold real numbers.
+        Write a 2D array into a backing file and open it with AccessMode.READ_WRITE. A file that exists is replaced. Windows can refuse to replace a file that an open matrix maps, so close that matrix first. A float64 array in column-major (Fortran) layout is read without a copy, and any other real array is written through the mapping without a temporary of its size. Returns the matrix with the shape and the entries of data. Raises ValueError for an array that is not 2D or has no entries, and TypeError for an array that does not hold real numbers.
         """
     def __getitem__(self, idx: tuple) -> typing.Any:
         """
@@ -161,7 +161,7 @@ class MemoryMappedMatrix:
         """
     def unlink(self) -> bool:
         """
-        Release the mapping and remove the backing file. The pages are not written back, because the file leaves. The object stays as a closed handle, as after close(). Returns True if a file was removed and False if it was already gone. Raises BufferError while a view of to_numpy() is alive.
+        Release the mapping and remove the backing file. The pages are not written back, because the file leaves. The object stays as a closed handle, as after close(). Windows can refuse to remove a file that another open matrix maps, so close that matrix first. Returns True if a file was removed and False if it was already gone. Raises BufferError while a view of to_numpy() is alive.
         """
     def write_block(self, row_start: typing.SupportsInt | typing.SupportsIndex, row_count: typing.SupportsInt | typing.SupportsIndex, col_start: typing.SupportsInt | typing.SupportsIndex, col_count: typing.SupportsInt | typing.SupportsIndex, values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64]) -> None:
         """

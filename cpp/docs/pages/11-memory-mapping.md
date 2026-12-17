@@ -51,6 +51,8 @@ dimensions, the size in bytes, the access mode and whether the handle is open.
 
 `close()` writes the pages back to the file and releases the memory mapping before the destructor
 would. The handle then still answers its facts, and every access to the data throws an exception.
+Windows can refuse to replace or remove a file that an open handle maps, so a handle is closed before its
+file is replaced or removed.
 `unlink()` releases the memory mapping and removes the file, and it returns whether a file was removed.
 An `Eigen::Map` that was handed out before is no longer valid after either call, so a selector or a
 T-solver that holds one is finished first.

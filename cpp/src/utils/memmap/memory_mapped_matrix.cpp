@@ -9,6 +9,7 @@
 // =============================================================================
 
 // std includes
+#include <cctype>
 #include <complex>
 #include <filesystem>
 #include <fstream>
@@ -36,6 +37,38 @@
 
 // Embedded into namespace trex::utils::memmap
 namespace trex::utils::memmap {
+
+// ================================================================================
+
+namespace {
+
+/**
+ * @brief The text of a replacement or a removal that the file system refused.
+ *
+ * @param where The function that tried, such as "create".
+ * @param verb What it tried, "replace" or "remove".
+ * @param filename The file that could not be removed.
+ * @param ec The error of the removal.
+ *
+ * @return The text, with the likely cause on Windows.
+ */
+std::string file_refused_text(const std::string& where, const std::string& verb, const std::string& filename,
+                              const std::error_code& ec) {
+    std::string reason = ec.message();
+    while (!reason.empty() && (reason.back() == '.' || std::isspace(static_cast<unsigned char>(reason.back())))) {
+        reason.pop_back();
+    }
+    std::string text = "MemoryMappedMatrix: " + where + "(): could not " + verb + " '" + filename + "': " + reason +
+                       ".";
+#if defined(_WIN32) || defined(_WIN64)
+    // Windows Server 2022 refuses to remove a file that a mapping holds
+    text += " Windows can refuse to replace or remove a file that an open matrix maps: close that matrix first "
+            "(mem_close() in R, MemoryMappedMatrix.close() in Python).";
+#endif
+    return text;
+}
+
+}  // namespace
 
 // ================================================================================
 
@@ -85,8 +118,7 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::create(
         std::error_code ec;
         fs::remove(filename, ec);
         if (ec) {
-            throw std::runtime_error(
-                "MemoryMappedMatrix: create(): could not replace '" + filename + "': " + ec.message());
+            throw std::runtime_error(file_refused_text("create", "replace", filename, ec));
         }
     }
     return MemoryMappedMatrix(filename, rows, cols, AccessMode::READ_WRITE);
@@ -109,8 +141,7 @@ MemoryMappedMatrix<Scalar> MemoryMappedMatrix<Scalar>::from_matrix(
         std::error_code ec;
         fs::remove(filename, ec);
         if (ec) {
-            throw std::runtime_error(
-                "MemoryMappedMatrix: from_matrix(): could not replace '" + filename + "': " + ec.message());
+            throw std::runtime_error(file_refused_text("from_matrix", "replace", filename, ec));
         }
     }
     return MemoryMappedMatrix(data, filename);
@@ -268,8 +299,7 @@ bool MemoryMappedMatrix<Scalar>::unlink() {
     std::error_code ec;
     const bool removed = std::filesystem::remove(filename_, ec);
     if (ec) {
-        throw std::runtime_error(
-            "MemoryMappedMatrix: unlink(): could not remove '" + filename_ + "': " + ec.message());
+        throw std::runtime_error(file_refused_text("unlink", "remove", filename_, ec));
     }
     return removed;
 }

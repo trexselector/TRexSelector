@@ -9,7 +9,8 @@ mem_matrix_from(data, filename, ...)
 \arguments{
 \item{data}{A \code{numeric} \code{matrix}.}
 
-\item{filename}{String destination file path.}
+\item{filename}{String destination file path. A file that exists is replaced. Windows can refuse to
+replace a file that an open matrix maps, so close that matrix first with \code{\link[=mem_close]{mem_close()}}.}
 
 \item{...}{Takes the old name \code{mat} of the argument \code{data} for one release. The old
 name is deprecated and warns.}

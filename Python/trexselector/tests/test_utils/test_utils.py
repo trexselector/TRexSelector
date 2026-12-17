@@ -3,6 +3,7 @@ Tests for utility functions: MemoryMappedMatrix and the OpenMP helpers.
 """
 import os
 import re
+import sys
 import tempfile
 
 import numpy as np
@@ -617,8 +618,7 @@ def test_an_element_write_counts_a_negative_index_from_the_end(tmp_path):
 
 
 def test_an_open_keeps_a_file_that_holds_data_as_it_is(tmp_path):
-    """The constructor refuses a file that holds data of another size, and the file keeps its bytes. A file that
-    from_array() replaces while another mapping is open leaves that mapping its own bytes."""
+    """The constructor refuses a file that holds data of another size, and the file keeps its bytes."""
     data = np.asfortranarray(np.arange(20.0).reshape(4, 5))
     path = str(tmp_path / "data.bin")
     MemoryMappedMatrix.from_array(data, path).close()
@@ -627,12 +627,48 @@ def test_an_open_keeps_a_file_that_holds_data_as_it_is(tmp_path):
     with pytest.raises(ValueError, match="rows and cols must be >= 1"):
         MemoryMappedMatrix(path, 0, 3)
     assert os.path.getsize(path) == 160
+
+
+def test_from_array_replaces_a_mapped_file(tmp_path):
+    """from_array() replaces a file while another mapping of it is open, and that mapping keeps its own bytes.
+    Only Windows may refuse (Server 2022 does), and then the file stays and the text names the cause."""
+    data = np.asfortranarray(np.arange(20.0).reshape(4, 5))
+    path = str(tmp_path / "data.bin")
+    MemoryMappedMatrix.from_array(data, path).close()
     first = MemoryMappedMatrix(path, 4, 5)
-    second = MemoryMappedMatrix.from_array(np.asfortranarray(np.ones((2, 3))), path)
+    try:
+        second = MemoryMappedMatrix.from_array(np.asfortranarray(np.ones((2, 3))), path)
+    except RuntimeError as error:
+        assert sys.platform == "win32", str(error)
+        assert "could not replace '" in str(error)
+        assert "close that matrix first (mem_close() in R, MemoryMappedMatrix.close() in Python)." in str(error)
+        assert os.path.getsize(path) == 160
+    else:
+        np.testing.assert_array_equal(second.to_numpy(), np.ones((2, 3)))
+        assert os.path.getsize(path) == 48
+        second.close()
     assert first[3, 4] == 19.0
-    np.testing.assert_array_equal(second.to_numpy(), np.ones((2, 3)))
     first.close()
-    second.close()
+
+
+def test_unlink_removes_a_file_that_a_second_matrix_maps(tmp_path):
+    """unlink() removes a file while a second matrix of it is open, and that matrix keeps its own bytes. Only
+    Windows may refuse (Server 2022 does), and then the file stays and the text names the cause."""
+    path = str(tmp_path / "data.bin")
+    first = MemoryMappedMatrix.from_array(np.asfortranarray(np.arange(20.0).reshape(4, 5)), path)
+    second = MemoryMappedMatrix(path, 4, 5)
+    try:
+        removed = second.unlink()
+    except RuntimeError as error:
+        assert sys.platform == "win32", str(error)
+        assert "could not remove '" in str(error)
+        assert "close that matrix first (mem_close() in R, MemoryMappedMatrix.close() in Python)." in str(error)
+        assert os.path.getsize(path) == 160
+    else:
+        assert removed is True
+        assert not os.path.exists(path)
+    assert first[3, 4] == 19.0
+    first.close()
 
 
 def test_the_in_place_writers_meet_the_claims_of_overlapping_views():

@@ -13,8 +13,9 @@ mem_create(filename, rows, cols, overwrite = FALSE)
 
 \item{cols}{Number of columns.}
 
-\item{overwrite}{If \code{TRUE}, a file that exists is replaced. The default is \code{FALSE}, which is an
-error for a file that exists.}
+\item{overwrite}{If \code{TRUE}, a file that exists is replaced. Windows can refuse to replace a file that
+an open matrix maps, so close that matrix first with \code{\link[=mem_close]{mem_close()}}. The default is \code{FALSE}, which is
+an error for a file that exists.}
 }
 \value{
 A memory-mapped matrix of zeros, an object of the classes \code{MemoryMappedMatrix} and
