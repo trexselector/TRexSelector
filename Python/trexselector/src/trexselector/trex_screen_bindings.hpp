@@ -156,9 +156,9 @@ inline void bind_trex_screen(py::module& m) {
         "extended with screening-specific fields. "
         "It can be pickled, and the pickle loads in the version of the package that wrote it.")
         .def_readonly("estimated_FDR", &TRexScreeningResult::estimated_FDR, "Estimated false discovery rate, "
-            "one over the number of selected variables. An empty selection reports 1. It rests on the expected "
-            "number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of "
-            "TRexScreeningSelector).")
+            "one over the number of selected variables, and 0 for an empty selection, which makes no false "
+            "discovery. It rests on the expected number of false discoveries, about one, and is no bound on the "
+            "FDP of a run (see the notes of TRexScreeningSelector).")
         .def_readonly("bootstrap_used", &TRexScreeningResult::bootstrap_used, "Whether the confidence-based "
             "screening (bootstrap) made the selection.")
         .def_readonly("confidence_level", &TRexScreeningResult::confidence_level, "Confidence level that the "
@@ -197,8 +197,9 @@ inline void bind_trex_screen(py::module& m) {
         "estimate, one over the number of selected variables, rests on that expected number of\n"
         "false discoveries and is no bound on the FDP of a run: with two or more variables selected\n"
         "on noise it is 0.5 or less, while every one of them is false. TRexBiobankScreeningSelector\n"
-        "accepts a screening result only when the estimate lies in its window and runs the T-Rex\n"
-        "selector otherwise, which selected nothing on noise in about 99 % of the runs.\n"
+        "accepts a screening result only when the estimate lies in its window and the selection is\n"
+        "not empty, and runs the T-Rex selector otherwise, which selected nothing on noise in about\n"
+        "99 % of the runs.\n"
         "\n"
         "L-loop strategies. The screening takes the strategies STANDARD (default), SEEDED,\n"
         "PERMUTATION and PERMUTATION_SEEDED. SEEDED gives the results of STANDARD and keeps one\n"
@@ -233,7 +234,7 @@ inline void bind_trex_screen(py::module& m) {
             "Return the TRexScreeningResult of the last select().")
         .def("get_estimated_FDR",
             [](const PyScreenTRexSelector& self) { return self.screening_selector().get_estimated_FDR(); },
-            "Estimated FDR of the last run, 1 / max(1, R) with R selected variables.")
+            "Estimated FDR of the last run, 1 / R with R selected variables, and 0 for an empty selection.")
         .def("get_bootstrap_used",
             [](const PyScreenTRexSelector& self) { return self.screening_selector().get_bootstrap_used(); },
             "Whether the confidence-based screening (bootstrap) made the selection of the last run.")

@@ -25,8 +25,8 @@
 #' expected number of false discoveries and is no bound on the FDP of a run: with two or more
 #' variables selected on noise it is 0.5 or less, while every one of them is false.
 #' \code{\link{TRexBiobankScreeningSelector}} accepts a screening result only when the estimate lies
-#' in its window and runs the T-Rex selector otherwise, which selected nothing on noise in about 99 %
-#' of the runs.
+#' in its window and the selection is not empty, and runs the T-Rex selector otherwise, which
+#' selected nothing on noise in about 99 % of the runs.
 #'
 #' @section L-loop strategies:
 #' The screening takes the strategies \code{"STANDARD"} (default), \code{"SEEDED"},
@@ -119,9 +119,10 @@
     }
   ),
   active = list(
-    #' @field estimated_FDR The estimated FDR, one over the number of selected variables. An
-    #'   empty selection reports 1. It rests on the expected number of false discoveries, about
-    #'   one, and is no bound on the FDP of a run (see the section "A response without signal").
+    #' @field estimated_FDR The estimated FDR, one over the number of selected variables, and 0 for
+    #'   an empty selection, which makes no false discovery. It rests on the expected number of
+    #'   false discoveries, about one, and is no bound on the FDP of a run (see the section "A
+    #'   response without signal").
     estimated_FDR = function(value) {
       if (!missing(value)) {
         .read_only(self, "estimated_FDR")

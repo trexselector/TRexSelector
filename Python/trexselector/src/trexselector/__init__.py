@@ -868,9 +868,9 @@ class TRexScreeningSelector(TRexSelector):
 
     @property
     def estimated_FDR(self) -> float:
-        """Estimated FDR of the last run, 1 / max(1, R) with R selected variables, so an
-        empty selection reports 1. The field of the same name of ``TRexScreeningResult``,
-        as the five that follow."""
+        """Estimated FDR of the last run, 1 / R with R selected variables, and 0 for an empty
+        selection, which makes no false discovery. The field of the same name of
+        ``TRexScreeningResult``, as the five that follow."""
         return self._selector.get_estimated_FDR()
 
     @property

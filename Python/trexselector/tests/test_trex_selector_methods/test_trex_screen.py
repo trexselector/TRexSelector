@@ -223,8 +223,9 @@ def test_screen_rejects_invalid_bootstrap_parameters(signal_data, field, value, 
 
 
 @pytest.mark.parametrize("use_bootstrap", [False, True])
-def test_screen_empty_selection_reports_one(use_bootstrap):
-    """The estimated FDR is one over the number of selected variables, and 1 for an empty selection."""
+def test_screen_empty_selection_reports_zero(use_bootstrap):
+    """The estimated FDR is one over the number of selected variables, and 0 for an empty selection, which
+    makes no false discovery."""
     rng = np.random.default_rng(21)
     n, p = 80, 40
     X = np.asfortranarray(rng.standard_normal((n, p)))
@@ -242,7 +243,7 @@ def test_screen_empty_selection_reports_one(use_bootstrap):
     screen_ctrl.verbose = False
     res = trexselector.TRexScreeningSelector(X.copy(order="F"), y_orth, screen_ctrl).select()
     assert np.asarray(res.selected_var).sum() == 0
-    assert res.estimated_FDR == pytest.approx(1.0)
+    assert res.estimated_FDR == 0.0
 
     y_signal = 5 * X[:, 1] - 5 * X[:, 9] + 5 * X[:, 20] + 0.1 * y_noise
     control = trexselector.TRexScreeningControl(seed=5, verbose=False)
@@ -373,7 +374,7 @@ def test_screen_base_attributes_hold_the_fixed_values_of_a_screening_run():
     assert np.asarray(sel.FDP_hat_mat).shape == (1, 1)
     assert np.asarray(sel.FDP_hat_mat)[0, 0] == 0.0
     assert np.array_equal(np.asarray(sel.Phi_prime).ravel(), np.asarray(sel.Phi_mat).ravel())
-    assert res.estimated_FDR == 1.0 / max(1, n_selected)
+    assert res.estimated_FDR == min(1, n_selected) / max(1, n_selected)
 
     # The fields of the screening without bootstrap and without a filter
     assert not res.bootstrap_used
@@ -417,7 +418,9 @@ def test_the_selector_has_the_fields_of_its_result_as_properties(signal_data, fa
     res = sel.select()
     for name in names:
         assert np.array_equal(np.asarray(getattr(sel, name)), np.asarray(getattr(res, name))), name
-    assert sel.estimated_FDR > 0
+    # The value that select() computed, also for an empty selection
+    selected = int(np.asarray(res.selected_var).sum())
+    assert sel.estimated_FDR == min(1, selected) / max(1, selected)
     assert len(sel.avg_beta) == p
     assert isinstance(sel.bootstrap_used, bool) and isinstance(sel.confidence_level, float)
     with pytest.raises(AttributeError):

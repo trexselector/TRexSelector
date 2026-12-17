@@ -160,7 +160,7 @@ struct TRexBiobankScreeningStatistics {
 /**
  * @brief Biobank screening with the T-Rex selector: per phenotype the fast screening
  *        (T-Rex+Screening), and the T-Rex selector as fallback when no FDR estimate of
- *        the screening lies in the accepted range.
+ *        the screening lies in the accepted range or the accepted selection is empty.
  *
  * @details Implements Algorithm 1 of the screening paper, a way to screen thousands of
  *          phenotypes efficiently.
@@ -171,7 +171,8 @@ struct TRexBiobankScreeningStatistics {
  *  its bootstrap variant. A variant is accepted when its estimate lies in
  *  [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one with the larger
  *  estimate is taken, and the bootstrap variant on a tie. With no accepted variant the
- *  T-Rex selector runs at the target level tFDR.
+ *  T-Rex selector runs at the target level tFDR, and so it does when the taken variant
+ *  selected nothing (step 2.3 of Algorithm 1). The estimate of an empty selection is 0.
  *
  *  Both estimates come from one set of K experiments. The screening runs once, and the
  *  bootstrap variant is derived from its coefficients.
@@ -463,12 +464,12 @@ protected:
 
 
     /**
-     * @brief Apply Algorithm 1's decision logic (Step 2.2).
+     * @brief Apply Algorithm 1's decision logic (Steps 2.2 and 2.3).
      *
-     * @details Choses between:
+     * @details Chooses between:
      *      - Bootstrap-CI T-Rex+Screening result A_G^(C)(γ, 1) with estimate α̂_C
      *      - Ordinary T-Rex+Screening result A_p(0.5, 1) with estimate α̂
-     *      - Fallback T-Rex selector result
+     *      - Fallback T-Rex selector result, also when the chosen screening set is empty
      *
      * @param sctrex_result_bootstrap Result from bootstrap-CI T-Rex+Screening.
      * @param sctrex_result_ordinary Result from ordinary T-Rex+Screening.
@@ -496,6 +497,38 @@ protected:
     TRexBiobankScreeningResult run_fallback_trex_selector(
         const Eigen::VectorXd& y,
         std::size_t phenotype_idx
+    );
+
+
+    /**
+     * @brief Run the fallback because the accepted screening set is empty (Algorithm 1, Step 2.3).
+     *
+     * @param final_result The result with the diagnostics of the screening.
+     * @param y Phenotype vector.
+     * @param phenotype_index Index of the phenotype being screened.
+     *
+     * @return final_result with the selection of the fallback T-Rex selector.
+     */
+    TRexBiobankScreeningResult run_fallback_after_empty_set(
+        TRexBiobankScreeningResult& final_result,
+        const Eigen::VectorXd& y,
+        std::size_t phenotype_index
+    );
+
+
+    /**
+     * @brief Run the fallback T-Rex selector and merge its selection into a result.
+     *
+     * @param final_result The result with the diagnostics of the screening, which stay.
+     * @param y Phenotype vector.
+     * @param phenotype_index Index of the phenotype being screened.
+     *
+     * @return final_result with the selection, the target level and the method of the fallback.
+     */
+    TRexBiobankScreeningResult merge_fallback(
+        TRexBiobankScreeningResult& final_result,
+        const Eigen::VectorXd& y,
+        std::size_t phenotype_index
     );
 
 

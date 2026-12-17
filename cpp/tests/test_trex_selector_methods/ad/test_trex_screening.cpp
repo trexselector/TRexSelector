@@ -196,10 +196,10 @@ TEST_F(TRexScreeningTest, Validation_ThrowsOnInvalidBootstrapParameters) {
 
 
 /** @brief The estimated FDR is one over the number of selected variables, and
- *  1 when nothing is selected. A response orthogonal to the design and to the
- *  intercept leaves every variable behind the first dummy, so nothing is
- *  selected. */
-TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
+ *  0 when nothing is selected, because an empty selection makes no false
+ *  discovery. A response orthogonal to the design and to the intercept leaves
+ *  every variable behind the first dummy, so nothing is selected. */
+TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsZero) {
     std::mt19937 rng(21);
     std::normal_distribution<double> N01(0.0, 1.0);
     const Eigen::Index n = 80;
@@ -234,7 +234,8 @@ TEST(TRexScreeningEstimateTest, Estimate_EmptySelectionReportsOne) {
         const auto& result = selector.get_result();
 
         EXPECT_EQ(result.selected_var.sum(), 0);
-        EXPECT_DOUBLE_EQ(result.estimated_FDR, 1.0);
+        EXPECT_EQ(result.estimated_FDR, 0.0);
+        EXPECT_EQ(selector.get_estimated_FDR(), 0.0);
     }
 
     // With selections the estimate is one over their number.
@@ -497,7 +498,7 @@ TEST_F(TRexScreeningTest, Result_BaseGettersHoldTheFixedValuesOfAScreeningRun) {
     EXPECT_TRUE(selector.get_Phi_prime() == selector.get_Phi_mat().row(0).transpose());
 
     // The FDR estimate is a field of the result
-    EXPECT_DOUBLE_EQ(res.estimated_FDR, 1.0 / std::max(1.0, n_selected));
+    EXPECT_DOUBLE_EQ(res.estimated_FDR, std::min(1.0, n_selected) / std::max(1.0, n_selected));
 
     // The fields of the screening without bootstrap and without a filter
     EXPECT_FALSE(res.bootstrap_used);
@@ -729,7 +730,9 @@ TEST_F(TRexScreeningTest, Getters_ReadTheFieldsOfTheResult) {
         selector.select();
         const TRexScreeningResult& result = selector.get_result();
         EXPECT_EQ(selector.get_estimated_FDR(), result.estimated_FDR);
-        EXPECT_GT(selector.get_estimated_FDR(), 0.0);
+        // The value that select() computed, also for an empty selection of this data without signal
+        const double R = static_cast<double>(result.selected_var.sum());
+        EXPECT_EQ(selector.get_estimated_FDR(), std::min(1.0, R) / std::max(1.0, R));
         EXPECT_EQ(selector.get_bootstrap_used(), result.bootstrap_used);
         EXPECT_EQ(selector.get_confidence_level(), result.confidence_level);
         EXPECT_EQ(selector.get_corr_coef_used(), result.corr_coef_used);

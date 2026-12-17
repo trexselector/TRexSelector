@@ -7,14 +7,17 @@
 #' @title Biobank Screening with the T-Rex Selector
 #'
 #' @description Per phenotype the fast screening (T-Rex+Screening), and the T-Rex selector as
-#'   fallback when no FDR estimate of the screening lies in the accepted range.
+#'   fallback when no FDR estimate of the screening lies in the accepted range or the accepted
+#'   selection is empty.
 #'
 #' @section Decision rule per phenotype:
 #' The screening gives two FDR estimates, the one of its ordinary variant and the one of its
 #' bootstrap variant. A variant is accepted when its estimate lies in
 #' \code{[lower_bound_FDR, upper_bound_FDR]} of \code{\link{trex_biobank_screening_control}()}. Of two
 #' accepted variants the one with the larger estimate is taken, and the bootstrap variant on a tie.
-#' With no accepted variant the T-Rex selector runs at the target \code{tFDR} of the control.
+#' With no accepted variant the T-Rex selector runs at the target \code{tFDR} of the control, and so
+#' it does when the taken variant selected nothing (step 2.3 of Algorithm 1). The estimate of an
+#' empty selection is 0.
 #'
 #' Both estimates come from one set of K experiments. The screening runs once, and the bootstrap
 #' variant is derived from its coefficients.

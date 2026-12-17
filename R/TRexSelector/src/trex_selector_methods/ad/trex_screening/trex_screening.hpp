@@ -163,10 +163,11 @@ void validate_screening_control(const TRexScreeningControl& screening_control, s
  *  The screening runs at one stopping time, so T_stop and T_star are 1.
  */
 struct TRexScreeningResult : public tc::TRexResult {
-    /** @brief Estimated FDR = 1 / max(1, R) with R selected variables, so
-     *  an empty selection reports 1. It rests on the expected number of
-     *  false discoveries, about one, and is no bound on the FDP of a run
-     *  (see "A response without signal" in the class text). */
+    /** @brief Estimated FDR = min(1, R) / max(1, R) with R selected
+     *  variables: 1 / R for a selection, and 0 for an empty selection, which
+     *  makes no false discovery. It rests on the expected number of false
+     *  discoveries, about one, and is no bound on the FDP of a run (see "A
+     *  response without signal" in the class text). */
     double estimated_FDR = 0.0;
 
     /** @brief Whether the confidence-based screening (bootstrap) made the
@@ -231,8 +232,8 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
  *  is no bound on the FDP of a run: with two or more variables selected on
  *  noise it is 0.5 or less, while every one of them is false. The biobank
  *  screening accepts a screening result only when the estimate lies in its
- *  window and runs the T-Rex selector otherwise, which selected nothing on
- *  noise in about 99 % of the runs.
+ *  window and the selection is not empty, and runs the T-Rex selector
+ *  otherwise, which selected nothing on noise in about 99 % of the runs.
  *
  *  Supported dummy strategies: STANDARD, SEEDED, PERMUTATION, and
  *  PERMUTATION_SEEDED (single pass at L = p, T = 1 — the L-loop growth
@@ -408,7 +409,7 @@ public:
 
     // The getters below read one field of get_result() each. Before select() they give its defaults.
 
-    /** @brief Estimated FDR of the last run, 1 / max(1, R) with R selected variables. */
+    /** @brief Estimated FDR of the last run, 1 / R with R selected variables, and 0 for an empty selection. */
     double get_estimated_FDR() const noexcept { return screening_result_.estimated_FDR; }
 
     /** @brief Whether the confidence-based screening (bootstrap) made the selection of the last run. */
@@ -493,7 +494,7 @@ protected:
 
 
     /**
-     * @brief Compute estimated FDR = 1 / max(1, R).
+     * @brief Compute estimated FDR = min(1, R) / max(1, R): 1 / R, and 0 for an empty selection.
      *
      * @param result Reference to result object (read selected_var, write estimated_FDR).
      */

@@ -226,7 +226,7 @@ tc::TRexResult TRexScreeningSelector::select() {
         perform_ordinary_selection(Phi, screening_result_);
     }
 
-    // 6. Estimated FDR = 1 / max(1, R)
+    // 6. Estimated FDR = min(1, R) / max(1, R)
     compute_estimated_FDR(screening_result_);
 
     // 6b. Always store collected dummy betas in result (needed by biobank bootstrap reuse)
@@ -438,9 +438,10 @@ void TRexScreeningSelector::perform_ordinary_selection(
 void TRexScreeningSelector::compute_estimated_FDR(
     TRexScreeningResult& result_out
 ) const {
-    // One over the number of selected variables, and 1 for an empty selection.
+    // min(1, R) / max(1, R): one false discovery is expected, and R variables hold at most R of them,
+    // so an empty selection, which makes no false discovery, reports 0
     const double R = static_cast<double>(result_out.selected_var.sum());
-    result_out.estimated_FDR = 1.0 / std::max(1.0, R);
+    result_out.estimated_FDR = std::min(1.0, R) / std::max(1.0, R);
 }
 
 

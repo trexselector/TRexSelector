@@ -131,8 +131,10 @@ test_that("TRexBiobankScreeningSelector correctly triggers fallback T-Rex decisi
   # and the screening estimates stay in their own fields
   expect_equal(res$estimated_FDR, 0.1)
   expect_equal(res$method_used, "T-Rex (fallback)")
-  expect_true(res$estimated_FDR_ordinary > 0 && res$estimated_FDR_ordinary <= 1)
-  expect_true(res$estimated_FDR_bootstrap > 0 && res$estimated_FDR_bootstrap <= 1)
+  for (variant in c("ordinary", "bootstrap")) {
+    selected <- length(res[[paste0("selected_indices_", variant)]])
+    expect_identical(res[[paste0("estimated_FDR_", variant)]], min(1, selected) / max(1, selected))
+  }
 })
 
 
@@ -432,3 +434,29 @@ test_that("TRexBiobankScreeningSelector follows the documented decision rule", {
   expect_identical(run(0.05, 0.15, use_bootstrap_ci = TRUE), run(0.05, 0.15, use_bootstrap_ci = FALSE))
 })
 
+
+test_that("TRexBiobankScreeningSelector never accepts an empty screening result", {
+  # An empty screening result reports an estimated FDR of 0. An empty set that its window accepts goes
+  # to the T-Rex selector (step 2.3 of Algorithm 1), as does one outside the window. The windows from 0
+  # accept the estimate 0, the default one does not.
+  set.seed(23)
+  n <- 80
+  p <- 40
+  X <- matrix(rnorm(n * p), n, p)
+  noise <- rnorm(n)
+  # A response orthogonal to the design and to the intercept leaves every variable behind the first dummy
+  y <- as.numeric(resid(lm(noise ~ X)))
+  for (window in list(c(0, 0.15), c(0, 1), c(0.05, 0.15))) {
+    control <- trex_biobank_screening_control(lower_bound_FDR = window[1], upper_bound_FDR = window[2],
+                                              R_boot = 100, K = 5, seed = 5)
+    res <- trex_biobank_screening_selector(X + 0, y + 0, biobank_screening_control = control)$select()
+    label <- paste0("window [", window[1], ", ", window[2], "]")
+    expect_length(res$selected_indices_ordinary, 0)
+    expect_length(res$selected_indices_bootstrap, 0)
+    expect_identical(res$estimated_FDR_ordinary, 0, info = label)
+    expect_identical(res$estimated_FDR_bootstrap, 0, info = label)
+    expect_true(res$fallback_used, info = label)
+    expect_identical(res$method_used, "T-Rex (fallback)")
+    expect_equal(res$estimated_FDR, 0.1)   # a fallback result reports the target level tFDR
+  }
+})

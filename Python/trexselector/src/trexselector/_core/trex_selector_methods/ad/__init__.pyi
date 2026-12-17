@@ -1385,7 +1385,7 @@ class TRexBiobankScreeningSelector:
     """
     Biobank screening with the T-Rex selector: per phenotype the fast screening
     (T-Rex+Screening), and the T-Rex selector as fallback when no FDR estimate of the
-    screening lies in the accepted range.
+    screening lies in the accepted range or the accepted selection is empty.
 
     Notes
     -----
@@ -1393,7 +1393,9 @@ class TRexBiobankScreeningSelector:
     ordinary variant and the one of its bootstrap variant. A variant is accepted when its
     estimate lies in [lower_bound_FDR, upper_bound_FDR]. Of two accepted variants the one
     with the larger estimate is taken, and the bootstrap variant on a tie. With no accepted
-    variant the T-Rex selector runs at the target tFDR of the control.
+    variant the T-Rex selector runs at the target tFDR of the control, and so it does when the
+    taken variant selected nothing (step 2.3 of Algorithm 1). The estimate of an empty
+    selection is 0.
 
     Both estimates come from one set of K experiments. The screening runs once, and the
     bootstrap variant is derived from its coefficients.
@@ -2604,7 +2606,7 @@ class TRexScreeningResult(TRexResult):
     @property
     def estimated_FDR(self) -> float:
         """
-        Estimated false discovery rate, one over the number of selected variables. An empty selection reports 1. It rests on the expected number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of TRexScreeningSelector).
+        Estimated false discovery rate, one over the number of selected variables, and 0 for an empty selection, which makes no false discovery. It rests on the expected number of false discoveries, about one, and is no bound on the FDP of a run (see the notes of TRexScreeningSelector).
         """
 class TRexScreeningSelector(TRexSelector):
     """
@@ -2629,8 +2631,9 @@ class TRexScreeningSelector(TRexSelector):
     estimate, one over the number of selected variables, rests on that expected number of
     false discoveries and is no bound on the FDP of a run: with two or more variables selected
     on noise it is 0.5 or less, while every one of them is false. TRexBiobankScreeningSelector
-    accepts a screening result only when the estimate lies in its window and runs the T-Rex
-    selector otherwise, which selected nothing on noise in about 99 % of the runs.
+    accepts a screening result only when the estimate lies in its window and the selection is
+    not empty, and runs the T-Rex selector otherwise, which selected nothing on noise in about
+    99 % of the runs.
 
     L-loop strategies. The screening takes the strategies STANDARD (default), SEEDED,
     PERMUTATION and PERMUTATION_SEEDED. SEEDED gives the results of STANDARD and keeps one
@@ -2686,7 +2689,7 @@ class TRexScreeningSelector(TRexSelector):
         """
     def get_estimated_FDR(self) -> float:
         """
-        Estimated FDR of the last run, 1 / max(1, R) with R selected variables.
+        Estimated FDR of the last run, 1 / R with R selected variables, and 0 for an empty selection.
         """
     def get_result(self) -> TRexScreeningResult:
         """

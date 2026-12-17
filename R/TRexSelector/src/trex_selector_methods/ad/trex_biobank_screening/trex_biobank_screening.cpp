@@ -459,6 +459,10 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
         const double max_val_bootstrap = std::max(alpha_hat_C, alpha_hat_weighted);
 
         if (std::abs(max_val_bootstrap - alpha_hat_C) <= 1e-10) {
+            // Step 2.3: an accepted empty set goes to the fallback
+            if (final_result.selected_indices_bootstrap.empty()) {
+                return run_fallback_after_empty_set(final_result, y, phenotype_index);
+            }
             final_result.selected_indices = final_result.selected_indices_bootstrap;
             final_result.estimated_FDR = alpha_hat_C;
             final_result.method_used = "Screen-TRex (bootstrap-CI)";
@@ -478,6 +482,10 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
         const double max_val_ordinary = std::max(alpha_hat, alpha_hat_C_weighted);
 
         if (std::abs(max_val_ordinary - alpha_hat) <= 1e-10) {
+            // Step 2.3: an accepted empty set goes to the fallback
+            if (final_result.selected_indices_ordinary.empty()) {
+                return run_fallback_after_empty_set(final_result, y, phenotype_index);
+            }
             final_result.selected_indices = final_result.selected_indices_ordinary;
             final_result.estimated_FDR = alpha_hat;
             final_result.method_used = "Screen-TRex (ordinary)";
@@ -496,10 +504,30 @@ TRexBiobankScreeningResult TRexBiobankScreeningSelector::apply_decision_logic(
                   << ") outside bounds [" << alpha_l << ", " << alpha_u << "]. Running Fallback T-Rex..." );
     }
 
-    // Run fallback
+    return merge_fallback(final_result, y, phenotype_index);
+}
+
+
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::run_fallback_after_empty_set(
+    TRexBiobankScreeningResult& final_result,
+    const Eigen::VectorXd& y,
+    std::size_t phenotype_index
+) {
+    if (verbose_) {
+        TREX_INFO( "  [Info] The accepted T-Rex+Screening set is empty. Running Fallback T-Rex..." );
+    }
+    return merge_fallback(final_result, y, phenotype_index);
+}
+
+
+TRexBiobankScreeningResult TRexBiobankScreeningSelector::merge_fallback(
+    TRexBiobankScreeningResult& final_result,
+    const Eigen::VectorXd& y,
+    std::size_t phenotype_index
+) {
     TRexBiobankScreeningResult trex_res = run_fallback_trex_selector(y, phenotype_index);
 
-    // Merge results into existing object to preserve diagnostics
+    // The diagnostics of the screening stay, the selection is the one of the fallback
     final_result.selected_indices = trex_res.selected_indices;
     final_result.estimated_FDR = trex_res.estimated_FDR;
     final_result.method_used = trex_res.method_used;

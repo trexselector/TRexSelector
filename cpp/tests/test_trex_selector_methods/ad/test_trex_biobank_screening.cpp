@@ -256,10 +256,10 @@ TEST(TRexBiobankScreeningSeedTest, Execution_PhenotypesUseIndependentSeeds) {
 }
 
 
-/** @brief An empty screening result reports an estimated FDR of 1, which no
- *  acceptance window with an upper bound below 1 holds. With a lower bound of
- *  0 the workflow therefore falls back to the T-Rex selector instead of
- *  accepting the empty result. */
+/** @brief An empty screening result reports an estimated FDR of 0, and the
+ *  workflow never accepts it: an empty set that its window accepts goes to the
+ *  T-Rex selector (step 2.3 of Algorithm 1), as does one outside the window.
+ *  The windows from 0 accept the estimate 0, the default one does not. */
 TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
     std::srand(23);
     const Eigen::Index n = 80;
@@ -271,29 +271,35 @@ TEST(TRexBiobankScreeningEstimateTest, Execution_EmptyScreeningFallsBack) {
     // stays behind the first dummy, so the screening selects nothing.
     Eigen::MatrixXd basis(n, p + 1);
     basis << Eigen::VectorXd::Ones(n), X;
-    Eigen::VectorXd y = noise - basis * basis.colPivHouseholderQr().solve(noise);
+    const Eigen::VectorXd y = noise - basis * basis.colPivHouseholderQr().solve(noise);
 
-    Eigen::Map<Eigen::MatrixXd> X_map(X.data(), X.rows(), X.cols());
-    Eigen::Map<Eigen::VectorXd> y_map(y.data(), y.size());
+    // Each run gets its own copies, because a selector standardizes its data in place
+    const std::pair<double, double> windows[] = {{0.0, 0.15}, {0.0, 1.0}, {0.05, 0.15}};
+    for (const auto& [lower, upper] : windows) {
+        TRexBiobankScreeningControl control;
+        control.lower_bound_FDR = lower;
+        control.upper_bound_FDR = upper;
+        control.R_boot = 100;
+        control.K = 5;
 
-    TRexBiobankScreeningControl control;
-    control.lower_bound_FDR = 0.0;
-    control.upper_bound_FDR = 0.15;
-    control.R_boot = 100;
-    control.K = 5;
+        control.seed = 5;
+        Eigen::MatrixXd X_run = X;
+        Eigen::VectorXd y_run = y;
+        Eigen::Map<Eigen::MatrixXd> X_map(X_run.data(), X_run.rows(), X_run.cols());
+        Eigen::Map<Eigen::VectorXd> y_map(y_run.data(), y_run.size());
+        TRexBiobankScreeningSelector selector(X_map, y_map, control);
+        const auto result = selector.screen_phenotype();
 
-    control.seed = 5;
-    TRexBiobankScreeningSelector selector(X_map, y_map, control);
-    const auto result = selector.screen_phenotype();
+        EXPECT_TRUE(result.selected_indices_ordinary.empty()) << "window [" << lower << ", " << upper << "]";
+        EXPECT_TRUE(result.selected_indices_bootstrap.empty()) << "window [" << lower << ", " << upper << "]";
+        EXPECT_EQ(result.estimated_FDR_ordinary, 0.0);
+        EXPECT_EQ(result.estimated_FDR_bootstrap, 0.0);
+        EXPECT_TRUE(result.fallback_used) << "window [" << lower << ", " << upper << "]";
+        EXPECT_EQ(result.method_used, "T-Rex (fallback)");
 
-    EXPECT_TRUE(result.selected_indices_ordinary.empty());
-    EXPECT_DOUBLE_EQ(result.estimated_FDR_ordinary, 1.0);
-    EXPECT_DOUBLE_EQ(result.estimated_FDR_bootstrap, 1.0);
-    EXPECT_TRUE(result.fallback_used);
-    EXPECT_EQ(result.method_used, "T-Rex (fallback)");
-
-    // A fallback result reports the target level, and the flag marks it.
-    EXPECT_DOUBLE_EQ(result.estimated_FDR, 0.1);   // the target level tFDR of the selector
+        // A fallback result reports the target level, and the flag marks it.
+        EXPECT_DOUBLE_EQ(result.estimated_FDR, 0.1);   // the target level tFDR of the selector
+    }
 }
 
 

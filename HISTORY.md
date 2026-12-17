@@ -54,6 +54,38 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-17
 
+#### Fix: An empty screening selection reports the estimate 0, and the biobank screening never accepts it
+
+- The estimated FDR of T-Rex+Screening is `min(1, R) / max(1, R)` with R selected variables: one over their
+  number, and 0 for an empty selection, which makes no false discovery. 416cf1c9 (2026-11-12, released with R
+  2.0.2 and C++/Python 1.0.x) had set it to 1, after the estimator `1/(R ∨ 1)` of the screening paper (SSP
+  2023), so an empty selection, whose FDP is 0 for certain, reported the largest possible estimate (Fabian's
+  word, 2026-12-17: not acceptable, the fix comes before the uploads). Theorem 1 of the paper still holds,
+  because at R = 0 both sides are 0. The bootstrap estimate follows the same form on its own selection.
+- The biobank screening implements step 2.3 of Algorithm 1 of the paper: when the screening variant that the
+  decision takes selected nothing, the T-Rex selector runs. The code had no step 2.3, and the estimate 1 of
+  416cf1c9 stood in for it below an upper bound of 1. A probe with a response orthogonal to the design
+  (notes/research/screen_empty_estimate/) showed the gap: with the window 0 to 1 the selector accepted the empty
+  screening set as "Screen-TRex (bootstrap-CI)" and returned it without the fallback. With the default window of
+  0.05 to 0.15 the decisions are the same as before, and the two screening estimates of an empty selection move
+  from 1 to 0. An empty variant never wins over an accepted non-empty one, because its 0 drops out of the
+  comparison of the two estimates, as the 1 did.
+- The C++ header, the R help, the Python docstrings and stubs, page 6 of the guides on the three surfaces and
+  NEWS.md (under "Fixed") say so. Tests on the three surfaces: an empty selection reports 0, and the biobank
+  screening falls back on an empty result in the windows 0 to 0.15, 0 to 1 and 0.05 to 0.15. The C++ test of
+  the getters relied on the estimate 1 for its data without signal and checks the formula now.
+- Round bh on the working tree of the commit (2026-12-17, 17:15 to 18:29, build_2026-12-17c, logs in
+  notes/tools/platform/logs_round_bh_worktree_887b323e_2026-12-17), green on all eight steps: C++ 921 of 921 on
+  macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,075 on macOS and 5,060
+  on Ubuntu without a failure or a warning, pytest 1,446 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three
+  builds. After the round, one sentence of page 6 took the wording of Fabian (2026-12-17), and by his word a
+  targeted check of what reads that page replaced a second round: R CMD check --as-cran with the vignettes
+  rebuilt (Status OK, build_2026-12-17e, the tarball for R-hub, win-builder and CRAN), the Sphinx build and the
+  Doxygen build, both without a warning.
+
 #### Fix: The tests of a replaced memory-mapped file pass on the Windows of CRAN
 
 - The test of `mem_create()` with `overwrite = TRUE` read the file through a read-only `mem_matrix()` that it

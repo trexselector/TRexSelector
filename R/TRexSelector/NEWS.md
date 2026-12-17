@@ -373,6 +373,13 @@
 
 ## Fixed
 
+* The estimated FDR of an empty screening selection is 0 again, because an empty selection makes no
+  false discovery, and one over the number of selected variables otherwise. 2.0.2 had set it to 1.
+  `trex_biobank_screening_selector()` runs the T-Rex selector whenever the screening variant that it takes
+  selected nothing, as step 2.3 of Algorithm 1 of the screening paper says. An acceptance window that
+  reaches up to 1 accepted an empty screening result before and returned it. With the default window of
+  0.05 to 0.15 the decisions are those of 2.0.3, and the two screening estimates that a result reports for
+  an empty selection move from 1 to 0.
 * Help texts that said something else than the code are corrected. `max_dummy_multiplier` of
   `trex_biobank_screening_control()` is used by the fallback T-Rex selector, where the help said "Not used",
   and `use_bootstrap_ci` has no effect there. `exch_tie_floor` lies in `[0, 1)` and is clamped into it. The

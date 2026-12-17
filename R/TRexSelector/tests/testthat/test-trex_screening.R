@@ -151,7 +151,7 @@ test_that("TRexScreeningSelector replaces a cor_coef outside [-1, 1] by the esti
 
 
 
-test_that("TRexScreeningSelector reports an estimated FDR of 1 for an empty selection", {
+test_that("TRexScreeningSelector reports an estimated FDR of 0 for an empty selection", {
 
   set.seed(42)
   n <- 80
@@ -169,7 +169,7 @@ test_that("TRexScreeningSelector reports an estimated FDR of 1 for an empty sele
                                                                                    verbose = FALSE))
     selector$select()
     expect_equal(sum(selector$selected_var), 0)
-    expect_equal(selector$estimated_FDR, 1)
+    expect_identical(selector$estimated_FDR, 0)   # an empty selection makes no false discovery
   }
 
   # With selections the estimate is one over their number
@@ -453,7 +453,7 @@ test_that("TRexScreeningSelector holds the fixed values of a screening run in th
   expect_equal(dim(sel$FDP_hat_mat), c(1L, 1L))
   expect_identical(sel$FDP_hat_mat[1, 1], 0)
   expect_equal(as.numeric(sel$Phi_prime), as.numeric(sel$Phi_mat))
-  expect_identical(sel$estimated_FDR, 1 / max(1, n_selected))
+  expect_identical(sel$estimated_FDR, min(1, n_selected) / max(1, n_selected))
 
   # The fields of the screening without bootstrap and without a filter
   expect_false(sel$bootstrap_used)

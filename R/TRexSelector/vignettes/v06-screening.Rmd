@@ -33,10 +33,12 @@ T-Rex calibration on every phenotype is expensive, and most phenotypes yield no 
 T-Rex+Screening [@machkour2023screen] offers a fast first pass. It runs the random experiments once,
 without the L-loop and the T-loop, with $K$ experiments of $p$ dummies each, stopped at the first dummy.
 Instead of aiming to control the FDR at a target level, it estimates the FDR from the selection, as one
-over the number of selected variables, or 1 when there is none.
+over the number of selected variables, or 0 when there is none, because an empty selection makes no
+false discovery.
 
 Biobank screening wraps this fast pass in a decision rule per phenotype. If the estimated FDR falls inside
-an acceptance window, the screening result is kept. Otherwise, the full T-Rex selector runs as a fallback.
+an acceptance window and the selection is not empty, the screening result is kept. Otherwise, the full
+T-Rex selector runs as a fallback.
 
 # T-Rex+Screening
 
@@ -167,9 +169,9 @@ though fewer than one variable on average. A small selection is therefore no evi
 
 The estimated FDR rests on that expected number of false discoveries and does not bound the FDP of a
 single run. When two or more variables are selected on pure noise, the estimate drops to 0.5 or below,
-although every selected variable is false. Biobank screening guards against this, because it accepts a
-screening result only inside its FDR window and falls back to the full T-Rex selector otherwise. On pure
-noise, the fallback returned no variable in about 99 % of the runs.
+although every selected variable is false. Biobank screening guards against this, because it accepts
+only a non-empty screening result inside its FDR window and falls back to the full T-Rex selector
+otherwise. On pure noise, the fallback returned no variable in about 99 % of the runs.
 
 # Biobank screening
 
@@ -179,10 +181,10 @@ noise, the fallback returned no variable in about 99 % of the runs.
 Its control, `trex_biobank_screening_control()`, sets the acceptance window through `lower_bound_FDR` and
 `upper_bound_FDR`. It takes the screening and the base settings on one level, and the base settings serve
 both the screening runs and the fallback selector. The target level of the fallback is the argument `tFDR`
-of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and the bootstrap
-variant are always computed, and `"HCONCAT"` and `"SKIPL"` stay not allowed. Each variant whose estimate
-lies in the window is accepted. Of two accepted variants the one with the larger estimate is kept, and the
-bootstrap variant on a tie.
+of the control. `use_bootstrap_ci` has no effect here, because both the ordinary and the bootstrap variant
+are always computed, and `"HCONCAT"` and `"SKIPL"` stay not allowed. Each variant whose estimate lies in
+the window is accepted. Of two accepted variants the one with the larger estimate is kept, and the
+bootstrap variant on a tie. When the kept variant selected nothing, the fallback runs as well.
 
 The phenotypes draw independent dummies, because column `k` runs with `seed + k - 1`. A single-phenotype
 run with that seed reproduces it exactly. `select()` returns one record per phenotype, or a single record

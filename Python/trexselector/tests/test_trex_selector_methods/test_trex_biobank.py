@@ -305,3 +305,30 @@ def test_a_response_matrix_of_one_column_gives_a_list_of_one_result(signal_data)
     assert isinstance(results, list) and len(results) == 1
     single = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), TRexBiobankScreeningControl(seed=3)).select()
     assert list(results[0].selected_indices) == list(single.selected_indices)
+
+
+@pytest.mark.parametrize("lower, upper", [(0.0, 0.15), (0.0, 1.0), (0.05, 0.15)])
+def test_empty_screening_falls_back(lower, upper):
+    """An empty screening result reports an estimated FDR of 0, and the workflow never accepts it: an empty set
+    that its window accepts goes to the T-Rex selector (step 2.3 of Algorithm 1), as does one outside the
+    window. The windows from 0 accept the estimate 0, the default one does not."""
+    rng = np.random.default_rng(23)
+    n, p = 80, 40
+    X = np.asfortranarray(rng.standard_normal((n, p)))
+    noise = rng.standard_normal(n)
+    # A response orthogonal to the design and to the intercept leaves every variable behind the first dummy
+    basis = np.column_stack([np.ones(n), X])
+    y = noise - basis @ np.linalg.lstsq(basis, noise, rcond=None)[0]
+
+    ctrl = TRexBiobankScreeningControl()
+    ctrl.lower_bound_FDR = lower
+    ctrl.upper_bound_FDR = upper
+    ctrl.R_boot = 100
+    ctrl.K = 5
+    ctrl.seed = 5
+    res = TRexBiobankScreeningSelector(X.copy(order="F"), y.copy(), ctrl).select()
+    assert res.selected_indices_ordinary == [] and res.selected_indices_bootstrap == []
+    assert res.estimated_FDR_ordinary == 0.0 and res.estimated_FDR_bootstrap == 0.0
+    assert res.fallback_used is True
+    assert res.method_used == "T-Rex (fallback)"
+    assert res.estimated_FDR == pytest.approx(ctrl.tFDR)   # a fallback result reports the target level
