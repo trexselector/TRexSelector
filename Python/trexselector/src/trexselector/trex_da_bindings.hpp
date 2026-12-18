@@ -164,7 +164,12 @@ inline void bind_trex_da(py::module& m) {
 
     py::class_<TRexDAResult, TRexResult>(m, "TRexDAResult", "Result of "
         "T-Rex+DA: the TRexResult with the record of the dependency estimation. "
-        "It can be pickled, and the pickle loads in the version of the package that wrote it.")
+        "It can be pickled, and the pickle loads in the version of the package that wrote it.\n\n"
+        "mean_FDP_hat and sd_FDP_hat belong to the deflated FDP estimate of the selected cell. In the "
+        "jackknife each leave-one-out history gets its own deflation factors, and the deflated occurrences "
+        "of the full run hold the selection. With EQUI every variable is compared with all others, so a "
+        "selection is rare, and where one exists sd_FDP_hat of a single run is 0 in most runs and says "
+        "little.")
         .def_readonly("rho_thresh", &TRexDAResult::rho_thresh, "Correlation threshold of the "
             "selected cell of the calibration grid (BT, NN and PRIOR_GROUPS). -2 for AR1 and EQUI and when no cell "
             "meets the target.")

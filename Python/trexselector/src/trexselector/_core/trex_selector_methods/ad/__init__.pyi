@@ -1782,13 +1782,15 @@ class TRexDAControl(TRexControl):
 class TRexDAResult(TRexResult):
     """
     Result of T-Rex+DA: the TRexResult with the record of the dependency estimation. It can be pickled, and the pickle loads in the version of the package that wrote it.
+
+    mean_FDP_hat and sd_FDP_hat belong to the deflated FDP estimate of the selected cell. In the jackknife each leave-one-out history gets its own deflation factors, and the deflated occurrences of the full run hold the selection. With EQUI every variable is compared with all others, so a selection is rare, and where one exists sd_FDP_hat of a single run is 0 in most runs and says little.
     """
     @staticmethod
     def __repr__(record) -> str:
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], DAMethod, float, list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, float, float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], DAMethod, float, list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]], list[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"]]]:
         ...
     def __reduce_ex__(self, protocol):
         """
@@ -2114,7 +2116,7 @@ class TRexGVSResult(TRexResult):
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, GVSType, int, str, typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[str], Lambda2CVDiagnostics]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, float, float, GVSType, int, str, typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[str], Lambda2CVDiagnostics]:
         ...
     def __reduce_ex__(self, protocol):
         """
@@ -2246,7 +2248,7 @@ class TRexResult:
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, float]:
         ...
     def __reduce_ex__(self, protocol):
         """
@@ -2290,9 +2292,19 @@ class TRexResult:
         Dummy multiplier L determined by the L-loop.
         """
     @property
+    def mean_FDP_hat(self) -> float:
+        """
+        Mean of the FDP estimate of the selection over the K random experiments: the mean of the K jackknife pseudo-values at the cell (v_thresh, T_star), cut to [0, 1]. Each pseudo-value leaves one experiment out and keeps the selection of the run. 0 for an empty selection. It is no part of the selection rule and can lie above tFDR. NaN before select() and in a selector that does not compute it (T-Rex+Screening).
+        """
+    @property
     def num_dummies(self) -> int:
         """
         Total number of dummy variables used (L * p).
+        """
+    @property
+    def sd_FDP_hat(self) -> float:
+        """
+        Standard error of the FDP estimate of the selection with respect to the K random experiments: the standard deviation of the pseudo-values over sqrt(K). It describes the influence of the dummies on the estimate and carries no confidence level. It rests on K - 1 degrees of freedom. Under the permutation strategies of the L-loop the experiments share one base matrix, and it covers the permutations only. It is 0 when no left-out experiment moves the estimate, also for a selection that is not empty. 0 for an empty selection, and NaN where mean_FDP_hat is NaN.
         """
     @property
     def selected_indices(self) -> list[int]:
@@ -2381,7 +2393,7 @@ class TRexSPCAResult:
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], list[list[int]], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], list[list[int]], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]]:
         ...
     def __init__(self) -> None:
         ...
@@ -2415,6 +2427,16 @@ class TRexSPCAResult:
     def cumulative_explained_variance(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
         """
         Cumulative adjusted explained variance as a fraction of the total variance of the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true support.
+        """
+    @property
+    def mean_FDP_hat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Mean of the FDP estimate of the selection of each component over the K random experiments (length M): mean_FDP_hat of the T-Rex+GVS run of the component, the mean of its jackknife pseudo-values. 0 for a component without a selected variable. Empty before select().
+        """
+    @property
+    def sd_FDP_hat(self) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
+        """
+        Standard error of the FDP estimate of each component with respect to the K random experiments (length M): sd_FDP_hat of the T-Rex+GVS run of the component. It carries no confidence level. The M components belong to M responses, so the entries are not pooled. Empty before select().
         """
 class TRexSPCASelector:
     """
@@ -2570,7 +2592,7 @@ class TRexScreeningResult(TRexResult):
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, bool, float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, float, float, bool, float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float]:
         ...
     def __reduce_ex__(self, protocol):
         """
@@ -2622,7 +2644,9 @@ class TRexScreeningSelector(TRexSelector):
     num_dummies is p, v_thresh is 0.5 and tFDR is 0. R_mat is a 1 x 1 matrix with the number
     of selected variables, Phi_prime equals the relative occurrences, and FDP_hat_mat is a
     1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the
-    run is estimated_FDR of the result.
+    run is estimated_FDR of the result. mean_FDP_hat and sd_FDP_hat are NaN: the estimate
+    1 / R cannot move over the random experiments once the selection is held, so no
+    jackknife runs.
 
     A response without signal. The screening stops at the first dummy, so about one null
     variable is expected to enter before it. On a response of pure noise it selected at least
@@ -2767,6 +2791,10 @@ class TRexSelector:
         """
         Return the cap of the dummy multiplier (max_dummy_multiplier), a multiplier and not a number of dummies.
         """
+    def get_mean_FDP_hat(self) -> float:
+        """
+        Return mean_FDP_hat, the mean of the FDP estimate of the selection over the K random experiments, see TRexResult.mean_FDP_hat.
+        """
     def get_num_dummies(self) -> int:
         """
         Number of dummies used by the last select() (the L-loop's calibration).
@@ -2777,7 +2805,11 @@ class TRexSelector:
         """
     def get_result(self) -> TRexResult:
         """
-        Return the result of the run, as select() returned it. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once. Before select() the matrices are empty and T_stop and T_star are 0.
+        Return the result of the run, as select() returned it. It is assembled from the state of the selector at every call, so keep the returned object when it is read more than once. Before select() the matrices are empty, T_stop and T_star are 0, and mean_FDP_hat and sd_FDP_hat are NaN.
+        """
+    def get_sd_FDP_hat(self) -> float:
+        """
+        Return sd_FDP_hat, the standard error of the FDP estimate of the selection with respect to the K random experiments, see TRexResult.sd_FDP_hat.
         """
     def get_selected_indices(self) -> list[int]:
         """
@@ -2820,6 +2852,8 @@ class TRexSelector:
         Run the T-Rex algorithm and return a TRexResult. A selector runs once: select() gives X back when it ends, so a second call raises RuntimeError instead of running on a design that is no longer standardized. Construct a new selector to run again. A select() that ends with an error gives X back at once (original scale) and retires the selector as well.
 
         The T-loop raises the stopping time until the FDP estimate at the highest voting level exceeds tFDR, or until its bound or the stagnation stop ends it, and T_stop is where it stopped. The selection is the cell with the largest number of selected variables among the stopping times 1 to T_stop - 1 (the stopping time 1 for T_stop = 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the highest voting level wins, then the latest stopping time. The stopping time of the selection is therefore below T_stop, mostly by one and sometimes by more.
+
+        After the selection a jackknife over the K random experiments gives mean_FDP_hat and sd_FDP_hat: each experiment is left out once, and the FDP estimate of the selected cell is formed again from the others with the selection held. The step reads the outcomes of the experiments and changes no other result.
         """
 class TRexTikhonovControl(TRexControl):
     """
@@ -3032,7 +3066,7 @@ class TRexTikhonovResult(TRexResult):
         """
         The class of a record and one line per field.
         """
-    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, Lambda2CVDiagnostics, Lambda2PilotResult, DummyClusters]:
+    def __getstate__(self) -> tuple[typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], list[int], float, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], int, int, int, int, typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], float, float, float, Lambda2CVDiagnostics, Lambda2PilotResult, DummyClusters]:
         ...
     def __reduce_ex__(self, protocol):
         """

@@ -89,6 +89,8 @@ add_trex_test(test_sd_tsolvers test_tsolvers/sd/test_sd_tsolvers.cpp)
 
 # 5. Add tests for TRex Selector Methods
 add_trex_test(test_trex_core test_trex_selector_methods/ad/test_trex_core.cpp)
+# Jackknife of the FDP estimate over the K random experiments: the helper and the selectors.
+add_trex_test(test_trex_fdp_jackknife test_trex_selector_methods/ad/test_trex_fdp_jackknife.cpp)
 add_trex_test(test_trex_lloop_seeded test_trex_selector_methods/ad/test_trex_lloop_seeded.cpp)
 add_trex_test(test_trex_da test_trex_selector_methods/ad/test_trex_da.cpp)
 add_trex_test(test_trex_gvs test_trex_selector_methods/ad/test_trex_gvs.cpp)

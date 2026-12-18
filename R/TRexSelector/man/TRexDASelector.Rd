@@ -47,7 +47,10 @@ half to the even number and take one element lower for the grid lengths 6, 14, 2
 The selection then searches all cells of stopping time, voting level and threshold, and
 \code{rho_thresh} is the threshold of the cell it takes. The inherited fields \code{FDP_hat_mat},
 \code{Phi_mat} and \code{Phi_prime} therefore hold the values at the reference threshold, while
-\code{R_mat}, \code{v_thresh} and the selection belong to \code{rho_thresh}. The values at every
+\code{R_mat}, \code{v_thresh} and the selection belong to \code{rho_thresh}. \code{mean_FDP_hat} and
+\code{sd_FDP_hat} belong to the selected cell as well, and so to \code{rho_thresh}. With \code{"EQUI"}
+every variable is compared with all others, so a selection is rare, and where one exists
+\code{sd_FDP_hat} of a single run is 0 in most runs and says little. The values at every
 threshold are in \code{FDP_hat_array_bt}, \code{Phi_array_bt} and \code{R_array_bt}.
 }
 

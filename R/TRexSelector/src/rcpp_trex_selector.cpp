@@ -512,6 +512,26 @@ Eigen::VectorXd trex_selector_get_phi_prime(
 }
 
 
+//' @title Get the mean of the FDP estimate of the selection over the K random experiments
+//' @noRd
+// [[Rcpp::export]]
+double trex_selector_get_mean_fdp_hat(
+    XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
+) {
+    return r_ptr->get_mean_FDP_hat();
+}
+
+
+//' @title Get the standard error of the FDP estimate of the selection over the K random experiments
+//' @noRd
+// [[Rcpp::export]]
+double trex_selector_get_sd_fdp_hat(
+    XPtr<RTRexSelector> r_ptr // NOLINT (performance-unnecessary-value-param)
+) {
+    return r_ptr->get_sd_FDP_hat();
+}
+
+
 //' @title Get X Means
 //' @noRd
 // [[Rcpp::export]]

@@ -246,9 +246,9 @@ $\Phi_j(T) = \frac{1}{K} \sum_{\kappa=1}^{K} \mathbb{1}\big[j \in \hat{\mathcal{
 With $\phi_{j,t} = \Phi_j(t)$, $a_t = \sum_j \phi_{j,t}$,
 $\delta_t = \sum_{j: \Phi_j > 1/2} \phi_{j,t}$, and the step differences
 $\tilde\delta_t$, $\tilde\phi_{j,t}$, the estimator (parity with TRexVD /
-the T-Rex reference, incl. the $[0,1]$ clamp) is
+the T-Rex reference, with $\Phi_j'$ cut at 1 from above and free below) is
 
-$$\Phi_j' \;=\; \mathrm{clip}_{[0,1]}\Big( \sum_{t \le T} \tilde\phi_{j,t}\,
+$$\Phi_j' \;=\; \min\Big(1,\; \sum_{t \le T} \tilde\phi_{j,t}\,
 \Big[ 1 - \frac{(p - a_t) / (L - t + 1)}{\tilde\delta_t} \Big]_{\tilde\delta_t > \epsilon} \Big),$$
 
 $$\widehat{\mathrm{FDP}}(v, T) \;=\; \min\Big(1,\;
@@ -256,7 +256,7 @@ $$\widehat{\mathrm{FDP}}(v, T) \;=\; \min\Big(1,\;
 
 Selection maximizes $|\hat{\mathcal{S}}|$ over the grid
 $(T, v) \in \{1..T_{\mathrm{stop}}\} \times V$,
-$V = \{0.5, 0.5 + \tfrac{1}{K}, \dots, 1 - \epsilon\}$, subject to
+$V = \{0.5, 0.5 + \tfrac{1}{K}, \dots\}$ up to the last level below 1, subject to
 $\widehat{\mathrm{FDP}}(v, T) \le \alpha$; then
 $\hat{\mathcal{S}} = \{j : \Phi_j(T^*) > v^*\}$. Execution modes: fixed-T,
 posthoc, and strided early-stop (stop when
@@ -265,6 +265,36 @@ Two orthogonal inner-solver switches: the dummy law (`General` / `Pair` /
 `PairGeometric`) and the selection algorithm (`LARS` / `OMP` / `AFS` with
 blend `rho`, default 0.3) — nine combinations through one factory; every
 execution mode and the L-loop inherit them.
+
+**The selected cell and the jackknife of its estimate.** The result names
+the cell with `v_thresh` for $v^*$ and `T_star` for $T^*$. In the modes that
+search the $(T, v)$ grid, row `T_star - 1` of `FDP_hat_mat` and `Phi_mat` is
+the row of the cell. In the fixed-T modes the matrices hold one row and
+`T_star` equals `T_stop`. `T_star` is 0 when no cell meets the target, and
+the selection is then empty with `v_thresh` at 1.
+
+After the selection a jackknife over the $K$ experiments describes how much
+the estimate $\hat\theta = \widehat{\mathrm{FDP}}(v^*, T^*)$ depends on the
+single experiments. Experiment $\kappa$ is left out, the relative occurrences
+are formed from the other $K - 1$ experiments, and the estimate of the cell
+is evaluated again as $\hat\theta_{(-\kappa)}$. The selection
+$\{j : \Phi_j(T^*) > v^*\}$ and the set $\{j : \Phi_j(T^*) > 1/2\}$ stay as
+the full run found them. The pseudo-values are
+$f_\kappa = K \hat\theta - (K - 1)\, \hat\theta_{(-\kappa)}$. The result
+field `mean_FDP_hat` is their mean, cut to $[0, 1]$, and `sd_FDP_hat` is
+their standard deviation over $\sqrt{K}$, the standard error of the estimate
+with respect to the random experiments. It describes the influence of the
+dummies on the estimate of the given selection, and it carries no confidence
+level. `mean_FDP_hat` is no part of the selection rule and can lie above
+$\alpha$.
+
+The step keeps the outcome of every experiment of the final run per stopping
+time and runs no experiment again. It changes no other result, and its
+numbers do not depend on the thread count. An empty selection and a run
+without a feasible cell report 0 for both numbers. In the fixed-T modes the
+estimate is formed from the one column $\Phi(T)$, and the jackknife reads the
+same history of one column. The experiments of the L-loop are not kept,
+because the final run forms its own.
 
 ## 7. Computational profile
 

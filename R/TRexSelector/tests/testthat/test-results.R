@@ -37,7 +37,8 @@
   }, c("lambda2_used", "lambda2_cv_diagnostics", "lambda2_pilot", "dummy_clusters"))
 )
 .base_names <- c("selected_var", "selected_indices", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies",
-                 "dummy_multiplier_L", "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid")
+                 "dummy_multiplier_L", "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid", "mean_FDP_hat",
+                 "sd_FDP_hat")
 
 
 test_that("every selector gives its result as a record with the fields of the C++ result", {
@@ -48,6 +49,8 @@ test_that("every selector gives its result as a record with the fields of the C+
     expect_identical(class(before), c(cls, "trex_record"), info = cls)
     expect_identical(before$T_stop, 0L, info = cls)
     expect_identical(before$T_star, 0L, info = cls)
+    expect_true(is.nan(before$mean_FDP_hat), info = cls)
+    expect_true(is.nan(before$sd_FDP_hat), info = cls)
     expect_identical(before$selected_indices, integer(0), info = cls)
 
     selector$select()
@@ -82,9 +85,12 @@ test_that("the SPCA selector gives its result as a record", {
   before <- selector$get_result()
   expect_identical(class(before), c("TRexSPCAResult", "trex_record"))
   expect_identical(dim(before$V), c(0L, 0L))
+  expect_identical(before$mean_FDP_hat, numeric(0))
+  expect_identical(before$sd_FDP_hat, numeric(0))
   selector$select()
   result <- selector$get_result()
-  expect_named(result, c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance"))
+  expect_named(result, c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance",
+                         "mean_FDP_hat", "sd_FDP_hat"))
   for (name in names(result)) {
     expect_identical(result[[name]], selector[[name]], info = name)
   }

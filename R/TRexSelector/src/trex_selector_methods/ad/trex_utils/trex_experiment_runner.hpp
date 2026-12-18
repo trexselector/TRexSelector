@@ -49,12 +49,16 @@
 #include <trex_selector_methods/ad/trex_utils/trex_warm_start_manager.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_memmap_manager.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_dummy_generator.hpp>
+#include <trex_selector_methods/trex_utils/trex_fdp_jackknife.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_region_error.hpp>
 
 // ===================================================================================
 
 // Embedded into namespace trex::trex_selector_methods::ad::utils::experiment_runner
 namespace trex::trex_selector_methods::ad::utils::experiment_runner {
+
+// Namespace alias: the jackknife helper that the selector families share
+namespace fj = trex::trex_selector_methods::utils::fdp_jackknife;
 
 // Alias namespaces
 namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
@@ -271,6 +275,9 @@ public:
      */
     ExperimentResults run(const ExperimentRunnerConfig& cfg) {
 
+        // The outcomes of an earlier call are released before this one runs
+        last_records_.clear();
+
         // Initialize the checkpoint directory if serialized warm-starts are
         // requested (IN_MEMORY retention needs no disk space).
         if (cfg.use_warm_start
@@ -305,7 +312,28 @@ public:
         }
 
         // Merge the per-experiment summaries (k-order, deterministic)
-        return aggregate_results(summaries, cfg);
+        ExperimentResults results = aggregate_results(summaries, cfg);
+
+        // Keep the outcomes of this call for the jackknife of the FDP estimate
+        last_records_.resize(summaries.size());
+        for (std::size_t k = 0; k < summaries.size(); ++k) {
+            last_records_[k] = std::move(summaries[k].selected);
+        }
+        return results;
+    }
+
+    /**
+     * @brief Hand out the outcomes of the K experiments of the last run() call.
+     *
+     * @details records[k][t - 1] lists the original variables active in experiment k when t dummies
+     *          are included, for t up to the T_stop of that call. The runner keeps nothing afterwards.
+     *
+     * @return The records, empty when no call ran since the last hand-out.
+     */
+    fj::ExperimentRecords take_experiment_records() noexcept {
+        fj::ExperimentRecords records = std::move(last_records_);
+        last_records_.clear();
+        return records;
     }
 
 
@@ -329,6 +357,9 @@ private:
 
     /** @brief Optional MemmapManager for memory-mapped D storage. */
     mm::MemmapManager* memmap_mgr_;
+
+    /** @brief Outcomes of the K experiments of the last run() call, until they are handed out. */
+    fj::ExperimentRecords last_records_;
 
 
     // ==========================================================================

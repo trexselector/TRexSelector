@@ -220,6 +220,8 @@ using ScreenTRexSelectionResult [[deprecated("Use TRexScreeningResult")]] = TRex
  *  get_Phi_prime() equals the relative occurrences, and get_FDP_hat_mat() is a
  *  1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR
  *  estimate of the run is estimated_FDR of the result.
+ *  get_mean_FDP_hat() and get_sd_FDP_hat() are NaN: the estimate 1 / R cannot move
+ *  over the random experiments once the selection is held, so no jackknife runs.
  *
  *  A response without signal:
  *  --------------------------

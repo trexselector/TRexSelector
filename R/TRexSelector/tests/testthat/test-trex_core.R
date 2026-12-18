@@ -390,3 +390,146 @@ test_that("every selector refuses a control list with a field that the package d
     selector$select()
   }, refused("lower_bound", "trex_biobank_screening_control"), fixed = TRUE)
 })
+
+
+# =======================================================================================
+# The jackknife of the FDP estimate over the K random experiments: mean_FDP_hat and
+# sd_FDP_hat. The dummy draws differ between the standard libraries, so no test asks a
+# run for a selection or for an empty one. Every run is checked in the branch it takes.
+# =======================================================================================
+
+# Two strong variables among twelve
+.jackknife_data <- function() {
+  set.seed(8)
+  X <- matrix(rnorm(60 * 12), 60, 12)
+  list(X = X, y = X[, 1] * 3 + X[, 2] * 2 + rnorm(60))
+}
+
+# The selectors that compute the two numbers, each with a short seeded run
+.jackknife_selectors <- list(
+  TRexSelector = function(d, tFDR = 0.2, seed = 2, ...) {
+    trex_selector(d$X + 0, d$y, trex_control(tFDR = tFDR, K = 8, seed = seed, verbose = FALSE, ...))
+  },
+  TRexGVSSelector = function(d, tFDR = 0.2, seed = 2) {
+    trex_gvs_selector(d$X + 0, d$y, trex_gvs_control(tFDR = tFDR, K = 8, lambda2 = 1, seed = seed, verbose = FALSE))
+  },
+  TRexTikhonovSelector = function(d, tFDR = 0.2, seed = 2) {
+    trex_tikhonov_selector(d$X + 0, d$y, trex_tikhonov_control(tFDR = tFDR, tikhonov_K = diag(12), lambda2 = 1,
+                                                              K = 8, seed = seed, verbose = FALSE))
+  }
+)
+
+# The two numbers of a finished run. Without a selection both are 0. With one the mean lies in [0, 1]
+# and the standard error is not negative. The result carries the numbers of the fields.
+.expect_jackknife_numbers <- function(selector, info) {
+  result <- selector$get_result()
+  for (field in c("mean_FDP_hat", "sd_FDP_hat")) {
+    expect_type(selector[[field]], "double")
+    expect_length(selector[[field]], 1L)
+    expect_identical(result[[field]], selector[[field]], info = paste(info, field))
+  }
+  if (length(selector$selected_indices) == 0L) {
+    expect_identical(c(selector$mean_FDP_hat, selector$sd_FDP_hat), c(0, 0), info = info)
+  } else {
+    expect_true(is.finite(selector$mean_FDP_hat) && is.finite(selector$sd_FDP_hat), info = info)
+    expect_true(selector$mean_FDP_hat >= 0 && selector$mean_FDP_hat <= 1, info = info)
+    expect_true(selector$sd_FDP_hat >= 0, info = info)
+  }
+}
+
+test_that("mean_FDP_hat and sd_FDP_hat are NaN before select() and numbers of the run after it", {
+  d <- .jackknife_data()
+  for (cls in names(.jackknife_selectors)) {
+    # The target 0.2 makes a selection likely, and the target 0 an empty one
+    for (target in c(0.2, 0)) {
+      for (seed in 1:3) {
+        at <- paste(cls, "tFDR", target, "seed", seed)
+        selector <- .jackknife_selectors[[cls]](d, tFDR = target, seed = seed)
+        expect_true(is.nan(selector$mean_FDP_hat), info = at)
+        expect_true(is.nan(selector$sd_FDP_hat), info = at)
+        expect_identical(warning_texts(selector$select()), character(), info = at)
+        .expect_jackknife_numbers(selector, at)
+      }
+    }
+  }
+})
+
+test_that("a seeded run gives the same mean_FDP_hat and sd_FDP_hat whatever the thread options", {
+  d <- .jackknife_data()
+  numbers <- function(...) {
+    selector <- .jackknife_selectors$TRexSelector(d, ...)
+    selector$select()
+    c(selector$mean_FDP_hat, selector$sd_FDP_hat)
+  }
+  serial <- numbers()
+  expect_true(all(is.finite(serial)))
+  expect_identical(numbers(), serial)
+  expect_identical(numbers(parallel_rnd_experiments = TRUE, max_outer_threads = 2), serial)
+})
+
+test_that("mean_FDP_hat and sd_FDP_hat are 0 for a run without a selection on a response without signal", {
+  # A low target on noise makes an empty selection likely
+  set.seed(9)
+  X <- matrix(rnorm(100 * 40), 100, 40)
+  y <- rnorm(100)
+  for (seed in 1:5) {
+    selector <- trex_selector(X + 0, y, trex_control(tFDR = 0.05, K = 8, seed = seed, verbose = FALSE))
+    expect_identical(warning_texts(selector$select()), character(), info = paste("seed", seed))
+    .expect_jackknife_numbers(selector, paste("seed", seed))
+  }
+})
+
+test_that("T-Rex+DA computes mean_FDP_hat and sd_FDP_hat at its selected cell, for BT and for AR1", {
+  # An AR(1) design with three strong variables far apart
+  set.seed(10)
+  n <- 80
+  p <- 30
+  rho <- 0.5
+  X <- matrix(0, n, p)
+  X[, 1] <- rnorm(n)
+  for (j in 2:p) X[, j] <- rho * X[, j - 1] + sqrt(1 - rho^2) * rnorm(n)
+  y <- as.numeric(3 * (X[, 5] + X[, 15] + X[, 25]) + rnorm(n))
+  # AR1 with a supplied coefficient above rho_thresh_da, so its windows hold neighbors
+  controls <- list(
+    BT = function(target, seed) trex_da_control(tFDR = target, K = 8, seed = seed, verbose = FALSE),
+    AR1 = function(target, seed) {
+      trex_da_control(tFDR = target, K = 8, da_method = "AR1", corr_coef = rho, seed = seed, verbose = FALSE)
+    }
+  )
+  expect_gt(controls$AR1(0.2, 1)$corr_coef, controls$AR1(0.2, 1)$rho_thresh_da)
+  for (method in names(controls)) {
+    # The target 0.2 makes a selection likely, and the target 0 an empty one
+    for (target in c(0.2, 0)) {
+      for (seed in 1:3) {
+        at <- paste(method, "tFDR", target, "seed", seed)
+        selector <- trex_da_selector(X + 0, y, controls[[method]](target, seed))
+        expect_true(is.nan(selector$mean_FDP_hat), info = at)
+        expect_true(is.nan(selector$sd_FDP_hat), info = at)
+        expect_identical(warning_texts(selector$select()), character(), info = at)
+        expect_identical(selector$da_method_used, method, info = at)
+        .expect_jackknife_numbers(selector, at)
+      }
+    }
+  }
+})
+
+test_that("T-Rex+Screening reports NaN for mean_FDP_hat and sd_FDP_hat after a run", {
+  d <- .jackknife_data()
+  selector <- trex_screening_selector(d$X + 0, d$y, trex_screening_control(K = 8, seed = 2, verbose = FALSE))
+  expect_identical(warning_texts(selector$select()), character())
+  expect_false(selector$can_select())
+  result <- selector$get_result()
+  for (field in c("mean_FDP_hat", "sd_FDP_hat")) {
+    expect_true(is.nan(selector[[field]]), info = field)
+    expect_true(is.nan(result[[field]]), info = field)
+  }
+})
+
+test_that("mean_FDP_hat and sd_FDP_hat are read-only", {
+  d <- .jackknife_data()
+  for (cls in names(.jackknife_selectors)) {
+    selector <- .jackknife_selectors[[cls]](d)
+    expect_error(selector$mean_FDP_hat <- 1, paste0(cls, ": mean_FDP_hat is read-only."), fixed = TRUE)
+    expect_error(selector$sd_FDP_hat <- 1, paste0(cls, ": sd_FDP_hat is read-only."), fixed = TRUE)
+  }
+})

@@ -55,6 +55,11 @@ non-orthogonality by a QR decomposition of the scores. `adjusted_explained_varia
 variance of each component, and `cumulative_explained_variance` their running sum as a fraction of the
 total variance of the centered `X`.
 
+`mean_FDP_hat` and `sd_FDP_hat` hold one entry per component, the mean and the standard error of the FDP
+estimate of the selection of that component over the `K` random experiments, as the T-Rex selector
+reports them for one response. A component without a selected variable has 0 in both. The components
+belong to different responses, so the entries are not pooled.
+
 \snippet{trimleft} trex_spca.cpp fields
 \output{trex_spca.fields.txt}
 

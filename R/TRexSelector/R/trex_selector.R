@@ -88,10 +88,11 @@
     #'   fields of the result of the C++ library in their order: \code{selected_var},
     #'   \code{selected_indices} (1-based), \code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star},
     #'   \code{num_dummies},
-    #'   \code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime} and
-    #'   \code{voting_grid}. It is assembled from the fields at every call and holds no pointer,
-    #'   so it survives \code{saveRDS()} and the return from a parallel worker. Before
-    #'   \code{select()} the matrices are empty and \code{T_stop} and \code{T_star} are 0.
+    #'   \code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime},
+    #'   \code{voting_grid}, \code{mean_FDP_hat} and \code{sd_FDP_hat}. It is assembled from the
+    #'   fields at every call and holds no pointer, so it survives \code{saveRDS()} and the return
+    #'   from a parallel worker. Before \code{select()} the matrices are empty, \code{T_stop} and
+    #'   \code{T_star} are 0, and \code{mean_FDP_hat} and \code{sd_FDP_hat} are \code{NaN}.
     #' @return A list of class \code{TRexResult}.
     get_result = function() {
       .record(private$result_fields(), "TRexResult")
@@ -123,6 +124,12 @@
     #'   the highest voting level wins, then the latest stopping time. The
     #'   stopping time of the selection is therefore below \code{T_stop},
     #'   mostly by one and sometimes by more.
+    #'
+    #'   After the selection a jackknife over the K random experiments gives
+    #'   \code{mean_FDP_hat} and \code{sd_FDP_hat}: each experiment is left out
+    #'   once, and the FDP estimate of the selected cell is formed again from
+    #'   the others with the selection held. The step reads the outcomes of
+    #'   the experiments and changes no other result.
     #' @return invisible(self)
     select = function() {
       trex_selector_select(private$ptr)
@@ -224,6 +231,29 @@
       trex_selector_get_phi_prime(private$ptr)
     },
 
+    #' @field mean_FDP_hat Mean of the FDP estimate of the selection over the K random
+    #'   experiments: the mean of the K jackknife pseudo-values at the cell (\code{v_thresh},
+    #'   \code{T_star}), cut to \code{[0, 1]}. Each pseudo-value leaves one experiment out and keeps the
+    #'   selection of the run. 0 for an empty selection. It is no part of the selection rule and
+    #'   can lie above \code{tFDR}. \code{NaN} before \code{select()} and in a selector that does
+    #'   not compute it, which is T-Rex+Screening (see \code{\link{TRexScreeningSelector}}).
+    mean_FDP_hat = function(value) {
+      if (!missing(value)) .read_only(self, "mean_FDP_hat")
+      trex_selector_get_mean_fdp_hat(private$ptr)
+    },
+
+    #' @field sd_FDP_hat Standard error of the FDP estimate of the selection with respect to the
+    #'   K random experiments: the standard deviation of the pseudo-values over \code{sqrt(K)}.
+    #'   It describes the influence of the dummies on the estimate and carries no confidence
+    #'   level. It rests on K - 1 degrees of freedom. Under the permutation strategies of the
+    #'   L-loop the experiments share one base matrix, and it covers the permutations only.
+    #'   It is 0 when no left-out experiment moves the estimate, also for a selection that is
+    #'   not empty. 0 for an empty selection, and \code{NaN} as \code{mean_FDP_hat}.
+    sd_FDP_hat = function(value) {
+      if (!missing(value)) .read_only(self, "sd_FDP_hat")
+      trex_selector_get_sd_fdp_hat(private$ptr)
+    },
+
     #' @field X_means Column means of \code{X} that the selector subtracted
     #'   (zeros under \code{scaling_mode = "NONE"}).
     X_means = function(value) {
@@ -303,7 +333,7 @@
            R_mat = self$R_mat, T_stop = self$T_stop,
            T_star = self$T_star, num_dummies = self$num_dummies, dummy_multiplier_L = self$dummy_multiplier_L,
            FDP_hat_mat = self$FDP_hat_mat, Phi_mat = self$Phi_mat, Phi_prime = self$Phi_prime,
-           voting_grid = self$voting_grid)
+           voting_grid = self$voting_grid, mean_FDP_hat = self$mean_FDP_hat, sd_FDP_hat = self$sd_FDP_hat)
     }
   )
 )

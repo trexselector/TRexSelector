@@ -1,6 +1,7 @@
 """The results of the selectors: their fields, their printed form, their pickling and the state of a selector."""
 import contextlib
 import copy
+import math
 import pickle
 import subprocess
 import sys
@@ -121,6 +122,32 @@ def test_a_record_survives_pickling_field_by_field(records, name):
     assert isinstance(state, tuple) and len(state) == len(fields)
     with pytest.raises(RuntimeError, match="another number of fields"):
         type(record).__new__(type(record)).__setstate__(state[:-1])
+
+
+# The fields of TRexResult in the order of the C++ structure, with which its four derived results start
+BASE_FIELDS = ["selected_var", "selected_indices", "v_thresh", "R_mat", "T_stop", "T_star", "num_dummies",
+               "dummy_multiplier_L", "FDP_hat_mat", "Phi_mat", "Phi_prime", "voting_grid", "mean_FDP_hat",
+               "sd_FDP_hat"]
+
+
+@pytest.mark.parametrize("name", ["TRexResult", "TRexDAResult", "TRexGVSResult", "TRexScreeningResult",
+                                  "TRexTikhonovResult"])
+def test_the_base_fields_end_with_the_two_numbers_of_the_FDP_estimate_and_a_pickle_keeps_them(records, name):
+    """The mean and the standard error of the FDP estimate close the base fields, in the print and in the
+    state of the pickle, and a pickle or a copy gives them back as they were, a NaN as a NaN."""
+    record = records[name]
+    assert _printing.record_fields(type(record))[:len(BASE_FIELDS)] == BASE_FIELDS
+    numbers = (record.mean_FDP_hat, record.sd_FDP_hat)
+    state = record.__reduce_ex__(pickle.HIGHEST_PROTOCOL)[2]
+    assert _same(state[len(BASE_FIELDS) - 2:len(BASE_FIELDS)], numbers)
+    for back in (pickle.loads(pickle.dumps(record)), copy.deepcopy(record), copy.copy(record)):
+        assert _same((back.mean_FDP_hat, back.sd_FDP_hat), numbers)
+    # T-Rex+Screening computes no such numbers. The other four selectors give finite ones after every run
+    if name == "TRexScreeningResult":
+        assert all(math.isnan(number) for number in numbers)
+    else:
+        assert all(math.isfinite(number) for number in numbers)
+        assert 0.0 <= record.mean_FDP_hat <= 1.0 and record.sd_FDP_hat >= 0.0
 
 
 def test_the_two_old_pickle_protocols_end_no_process():

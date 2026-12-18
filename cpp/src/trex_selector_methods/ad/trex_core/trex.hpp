@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <exception>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -28,6 +29,7 @@
 
 // OpenMP compatibility layer
 #include <utils/number_text.hpp>
+#include <utils/fp_classify/fp_classify.hpp>
 #include <utils/openmp/utils_openmp.hpp>
 
 // TRex includes
@@ -37,6 +39,7 @@
 #include <trex_selector_methods/ad/trex_utils/trex_memmap_manager.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_dummy_generator.hpp>
 #include <trex_selector_methods/ad/trex_utils/trex_experiment_runner.hpp>
+#include <trex_selector_methods/trex_utils/trex_fdp_jackknife.hpp>
 
 // Dummy generation distribution type
 #include <utils/datageneration/utils_dummygen.hpp>
@@ -53,6 +56,7 @@ namespace wsm = trex::trex_selector_methods::ad::utils::warm_start_manager;
 namespace mm = trex::trex_selector_methods::ad::utils::memmap_manager;
 namespace disp = trex::trex_selector_methods::ad::utils::solver_dispatch;
 namespace er = trex::trex_selector_methods::ad::utils::experiment_runner;
+namespace fj = trex::trex_selector_methods::utils::fdp_jackknife;
 namespace dummygen = trex::utils::datageneration::dummygen;
 
 // ===================================================================================
@@ -469,7 +473,9 @@ inline std::vector<std::size_t> selected_indices_of(const Eigen::VectorXi& selec
 }
 
 /** @brief Result from variable selection. Before select() the vectors and matrices are empty and the
- *  numbers are 0, for the selector and for the selectors that derive from it. */
+ *  numbers are 0, for the selector and for the selectors that derive from it. mean_FDP_hat and
+ *  sd_FDP_hat are NaN before select() and in the selectors that do not compute them. Test them
+ *  with trex::utils::fp_classify::isnan(), which also works in a unit compiled with fast-math. */
 struct TRexResult {
 
     /** @brief Binary support vector (0/1, length p). */
@@ -523,6 +529,20 @@ struct TRexResult {
     /** @brief Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1
      *  (1 - 1/K for an even K). */
     Eigen::VectorXd voting_grid;
+
+    /** @brief Mean of the FDP estimate of the selection over the K random experiments: the mean of
+     *  the K jackknife pseudo-values at the cell (v_thresh, T_star), cut to [0, 1]. Each pseudo-value
+     *  leaves one experiment out and keeps the selection of the run. 0 for an empty selection. It is
+     *  no part of the selection rule and can lie above tFDR. */
+    double mean_FDP_hat = trex::utils::fp_classify::quiet_nan();
+
+    /** @brief Standard error of the FDP estimate of the selection with respect to the K random
+     *  experiments: the standard deviation of the pseudo-values over sqrt(K). It describes the
+     *  influence of the dummies on the estimate and carries no confidence level. It rests on K - 1
+     *  degrees of freedom. Under the permutation strategies of the L-loop the experiments share
+     *  one base matrix, and it covers the permutations only. It is 0 when no left-out experiment
+     *  moves the estimate, also for a selection that is not empty. */
+    double sd_FDP_hat = trex::utils::fp_classify::quiet_nan();
 
     virtual ~TRexResult() = default;
 };
@@ -690,6 +710,12 @@ protected:
 
     /** @brief Adjusted relative occurrences (p x 1). */
     Eigen::VectorXd Phi_prime_;
+
+    /** @brief Mean of the jackknife pseudo-values of the FDP estimate (TRexResult::mean_FDP_hat). */
+    double mean_FDP_hat_{trex::utils::fp_classify::quiet_nan()};
+
+    /** @brief Standard error of the FDP estimate over the experiments (TRexResult::sd_FDP_hat). */
+    double sd_FDP_hat_{trex::utils::fp_classify::quiet_nan()};
 
     /** @brief Optimization point for dummy calibration. */
     std::size_t opt_point_;
@@ -859,6 +885,12 @@ public:
      *  mostly by one and sometimes by more. When no cell satisfies the
      *  constraint the selection is empty, v_thresh is 1 and T_star is 0.
      *
+     *  After the selection a jackknife over the K random experiments gives
+     *  mean_FDP_hat and sd_FDP_hat: each experiment is left out once, and the
+     *  FDP estimate of the selected cell is formed again from the others with
+     *  the selection held. The step reads the outcomes of the experiments and
+     *  changes no other result.
+     *
      *  A select() that ends with an exception gives X back at once (original
      *  scale, claim released) and retires the selector as well.
      *
@@ -881,7 +913,8 @@ public:
      * @details The result is assembled from the state of the selector at
      *  every call, so no second copy of the matrices stays in the selector.
      *  Keep the returned object when it is read more than once. Before
-     *  select() the matrices are empty and T_stop and T_star are 0. The
+     *  select() the matrices are empty, T_stop and T_star are 0, and
+     *  mean_FDP_hat and sd_FDP_hat are NaN. The
      *  function is not virtual: a derived selector hides it with a
      *  get_result() that returns its own result type.
      *
@@ -990,6 +1023,14 @@ public:
 
     /** @brief Get Phi prime vector. */
     const Eigen::VectorXd& get_Phi_prime() const noexcept { return Phi_prime_; }
+
+    /** @brief Get the mean of the FDP estimate of the selection over the K random experiments
+     *  (TRexResult::mean_FDP_hat). NaN before select() and in a selector that does not compute it. */
+    double get_mean_FDP_hat() const noexcept { return mean_FDP_hat_; }
+
+    /** @brief Get the standard error of the FDP estimate of the selection with respect to the K
+     *  random experiments (TRexResult::sd_FDP_hat). NaN as get_mean_FDP_hat(). */
+    double get_sd_FDP_hat() const noexcept { return sd_FDP_hat_; }
 
     /** @brief Get dummy multiplier L. */
     std::size_t get_dummy_multiplier_L() const noexcept { return dummy_multiplier_L_; }
@@ -1192,6 +1233,29 @@ protected:
      *  @deprecated Use prepare_dummies_for_L_step(). */
     [[deprecated("Use prepare_dummies_for_L_step()")]]
     virtual void prepareDummiesForLStep(LStepContext& ctx) final { return prepare_dummies_for_L_step(ctx); }
+
+    /**
+     * @brief Outcomes of the K random experiments of the last step, for the jackknife.
+     *
+     * @details Default: the records of the last call of the experiment runner. A selector with a
+     *  K-loop of its own overrides it.
+     *
+     * @return records[k][t - 1], the original variables active in experiment k at t dummies.
+     */
+    virtual fj::ExperimentRecords take_experiment_records();
+
+    /**
+     * @brief Jackknife of the FDP estimate of the selected cell over the K random experiments.
+     *
+     * @details Called from `select()` after `store_results()`. It sets mean_FDP_hat and sd_FDP_hat
+     *  of the selector and of `result` and changes nothing else. Default: the estimate of
+     *  compute_Phi_prime() and compute_FDP_hat() at (v_thresh, T_star), with the relative
+     *  occurrences of the full run held for the selection. A selector with another estimate
+     *  overrides it.
+     *
+     * @param result The result of the run, which receives the two numbers.
+     */
+    virtual void run_FDP_hat_jackknife(TRexResult& result);
 
     /**
      * @brief Final result post-processing hook.

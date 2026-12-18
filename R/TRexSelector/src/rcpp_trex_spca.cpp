@@ -135,6 +135,10 @@ bool trex_spca_can_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr) { // NOLINT(perfo
 //'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
 //'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
 //'       the total variance (length M).
+//'     \item \code{mean_FDP_hat} Mean of the FDP estimate of the selection of each component over the K
+//'       random experiments (length M).
+//'     \item \code{sd_FDP_hat} Standard error of the FDP estimate of each component with respect to the
+//'       K random experiments (length M).
 //'   }
 //' @noRd
 // [[Rcpp::export]]
@@ -160,7 +164,9 @@ Rcpp::List trex_spca_select(Rcpp::XPtr<RTRexSPCASelector> r_ptr) { // NOLINT(per
             Rcpp::Named("V")            = res.V,
             Rcpp::Named("active_sets")  = active_sets_r,
             Rcpp::Named("adjusted_explained_variance")   = res.adjusted_explained_variance,
-            Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance
+            Rcpp::Named("cumulative_explained_variance") = res.cumulative_explained_variance,
+            Rcpp::Named("mean_FDP_hat") = res.mean_FDP_hat,
+            Rcpp::Named("sd_FDP_hat")   = res.sd_FDP_hat
         );
     });
 }

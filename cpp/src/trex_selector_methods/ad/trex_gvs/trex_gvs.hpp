@@ -717,6 +717,10 @@ protected:
     /** @brief Full GVS result of the last select() call. */
     TRexGVSResult gvs_result_;
 
+    /** @brief Outcomes of the K experiments of the last run_K_experiments() call:
+     *  last_records_[k][t - 1] lists the original variables active in experiment k at t dummies. */
+    tc::fj::ExperimentRecords last_records_;
+
     // ----- Per-experiment dummy-layer cache -----
 
     /** @brief Per-experiment list of MVN-drawn dummy layers.
@@ -913,6 +917,12 @@ protected:
                           tc::er::ExperimentStrategy strategy,
                           std::size_t                seed_factor,
                           std::size_t                existing_on_disk) override;
+
+    /**
+     * @brief Outcomes of the K experiments of the last `evaluate_step()`, for the jackknife of the
+     *        FDP estimate. The K-loop of this class keeps them, not the experiment runner.
+     */
+    tc::fj::ExperimentRecords take_experiment_records() override;
 
     /**
      * @brief Result widening + GVS-specific cleanup.

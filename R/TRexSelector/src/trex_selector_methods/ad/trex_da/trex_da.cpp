@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -20,6 +21,7 @@
 
 // T-Rex+DA header
 #include <trex_selector_methods/ad/trex_da/trex_da.hpp>
+#include <utils/fp_classify/fp_classify.hpp>
 
 // AR(1) window shared with the screening selector
 #include <trex_selector_methods/ad/trex_utils/trex_da_window.hpp>
@@ -325,6 +327,77 @@ void TRexDASelector::trim_T_accumulators(Eigen::Index n_rows) {
 // and the 3D (T, v, rho) selection for BT-style methods. Cleanup and X
 // denormalization remain with the inherited select().
 
+void TRexDASelector::run_FDP_hat_jackknife(tc::TRexResult& /*result*/) {
+    // The cell of this class is selected in finalize_selection_result(), which runs the jackknife
+}
+
+
+void TRexDASelector::jackknife_selected_cell() {
+
+    const tc::fj::ExperimentRecords records = take_experiment_records();
+
+    double mean = trex::utils::fp_classify::quiet_nan();
+    double se   = trex::utils::fp_classify::quiet_nan();
+
+    const std::size_t T = da_result_.T_star;
+    const bool use_bt = da_setup_.use_bt_style;
+
+    if (T == 0 || da_result_.selected_indices.empty()) {
+        // An empty selection has the estimate 0 from every set of experiments
+        mean = 0.0;
+        se   = 0.0;
+    } else if (records.size() >= 2) {
+
+        // Voting level and rho level of the selection on their grids
+        Eigen::Index v_idx = -1;
+        for (Eigen::Index i = 0; i < voting_grid_.size(); ++i) {
+            if (voting_grid_(i) == da_result_.v_thresh) { v_idx = i; break; }
+        }
+        Eigen::Index r_idx = use_bt ? -1 : 0;
+        if (use_bt) {
+            for (Eigen::Index i = 0; i < da_setup_.rho_grid.size(); ++i) {
+                if (da_setup_.rho_grid(i) == da_result_.rho_thresh) { r_idx = i; break; }
+            }
+        }
+
+        const auto row = static_cast<Eigen::Index>(T) - 1;
+        const bool has_row = use_bt
+            ? (r_idx >= 0 && static_cast<std::size_t>(r_idx) < phi_acc_bt_.size()
+               && row < phi_acc_bt_[static_cast<std::size_t>(r_idx)].rows())
+            : (row < Phi_mat_.rows());
+
+        if (v_idx >= 0 && has_row) {
+            // The deflated occurrences of the full run hold the selection and the set above 0.5
+            const Eigen::VectorXd Phi_held = use_bt
+                ? Eigen::VectorXd(phi_acc_bt_[static_cast<std::size_t>(r_idx)].row(row).transpose())
+                : Eigen::VectorXd(Phi_mat_.row(row).transpose());
+
+            const auto estimate = [&](const Eigen::MatrixXd& phi_T_mat) {
+                // Deflation factors from the occurrences of this history, as in evaluate_step()
+                const Eigen::VectorXd Phi_last = phi_T_mat.col(phi_T_mat.cols() - 1);
+                const DACorrectionResult da_corr = da_correct(
+                    phi_T_mat, Phi_last, T,
+                    use_bt ? std::optional<std::size_t>(static_cast<std::size_t>(r_idx)) : std::nullopt);
+                const Eigen::MatrixXd& deflated = use_bt
+                    ? da_corr.phi_T_array_bt[static_cast<std::size_t>(r_idx)]
+                    : da_corr.phi_T_mat;
+                const Eigen::VectorXd Phi_prime = compute_Phi_prime(deflated, Phi_held, num_dummies_);
+                return compute_FDP_hat(voting_grid_, Phi_held, Phi_prime)(v_idx);
+            };
+            const tc::fj::JackknifeResult jack =
+                tc::fj::jackknife_over_experiments(records, p_, T, estimate);
+            mean = std::max(0.0, std::min(1.0, jack.mean));
+            se   = jack.standard_error;
+        }
+    }
+
+    mean_FDP_hat_           = mean;
+    sd_FDP_hat_             = se;
+    da_result_.mean_FDP_hat = mean;
+    da_result_.sd_FDP_hat   = se;
+}
+
+
 tc::TRexResult TRexDASelector::finalize_selection_result(
     tc::TRexResult&& base_result)
 {
@@ -388,6 +461,10 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     // the inherited select() with the DA selection.
     store_results(da_result_);
 
+    // Jackknife of the deflated FDP estimate at the selected cell (reads the outcomes of the
+    // last step and the accumulators, changes no other result)
+    jackknife_selected_cell();
+
     if (verbose_) {
         print_progress("DA: Selection complete. Selected " +
                       std::to_string(get_num_selected()) + " variables.");
@@ -407,6 +484,8 @@ tc::TRexResult TRexDASelector::finalize_selection_result(
     base_result.Phi_mat        = da_result_.Phi_mat;
     base_result.Phi_prime      = da_result_.Phi_prime;
     base_result.voting_grid    = da_result_.voting_grid;
+    base_result.mean_FDP_hat   = da_result_.mean_FDP_hat;
+    base_result.sd_FDP_hat     = da_result_.sd_FDP_hat;
     return base_result;
 }
 
@@ -987,7 +1066,8 @@ std::vector<hac::MergeStep> TRexDASelector::cluster_columns(
 DACorrectionResult TRexDASelector::da_correct(
     const Eigen::MatrixXd& phi_T_mat,
     const Eigen::VectorXd& Phi,
-    std::size_t T_stop) const
+    std::size_t T_stop,
+    std::optional<std::size_t> only_level) const
 {
     DACorrectionResult result;
     result.phi_T_mat = phi_T_mat;  // copy, deflated below for AR1 and EQUI
@@ -1033,6 +1113,9 @@ DACorrectionResult TRexDASelector::da_correct(
     if (da_setup_.use_bt_style) {
         const std::size_t rho_grid_len = da_setup_.rho_grid_len;
 
+        // Levels to deflate: all of them, or the one a caller asks for
+        const auto wanted = [&only_level](std::size_t r) { return !only_level || *only_level == r; };
+
         // DA_delta_mat_BT: p x rho_grid_len.
         // delta = 1/Psi from Definition 1 of the T-Rex+DA paper (Machkour et
         // al., Signal Processing 234 (2025) 109990): Psi = 1/(2 - min |Phi_j -
@@ -1045,6 +1128,7 @@ DACorrectionResult TRexDASelector::da_correct(
 
         for (Eigen::Index j = 0; j < p; ++j) {
             for (std::size_t r = 0; r < rho_grid_len; ++r) {
+                if (!wanted(r)) { continue; }
                 const auto& group_mates = da_setup_.gr_j_list[j][r];
                 if (!group_mates.empty()) {
                     double min_diff = 2.0;
@@ -1065,6 +1149,7 @@ DACorrectionResult TRexDASelector::da_correct(
         // non-negative (see the class docs for the per-step alternative).
         result.phi_T_array_bt.resize(rho_grid_len);
         for (std::size_t r = 0; r < rho_grid_len; ++r) {
+            if (!wanted(r)) { continue; }
             result.phi_T_array_bt[r].resize(p, T);
             for (Eigen::Index j = 0; j < p; ++j) {
                 double d = delta_bt(j, static_cast<Eigen::Index>(r));
@@ -1076,9 +1161,11 @@ DACorrectionResult TRexDASelector::da_correct(
             }
         }
 
-        // Phi_bt: p x rho_grid_len
+        // Phi_bt: p x rho_grid_len (a level that is not wanted holds NaN)
         result.Phi_bt.resize(p, static_cast<Eigen::Index>(rho_grid_len));
+        if (only_level) { result.Phi_bt.setConstant(trex::utils::fp_classify::quiet_nan()); }
         for (std::size_t r = 0; r < rho_grid_len; ++r) {
+            if (!wanted(r)) { continue; }
             for (Eigen::Index j = 0; j < p; ++j) {
                 double d = delta_bt(j, static_cast<Eigen::Index>(r));
                 if (d > eps_) {

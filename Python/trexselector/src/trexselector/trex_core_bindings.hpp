@@ -200,6 +200,12 @@ public:
     /** @brief Get Phi prime vector. */
     const Eigen::VectorXd& get_Phi_prime() const { return selector_->get_Phi_prime(); }
 
+    /** @brief Get the mean of the FDP estimate of the selection (TRexResult::mean_FDP_hat). */
+    double get_mean_FDP_hat() const { return selector_->get_mean_FDP_hat(); }
+
+    /** @brief Get the standard error of the FDP estimate of the selection (TRexResult::sd_FDP_hat). */
+    double get_sd_FDP_hat() const { return selector_->get_sd_FDP_hat(); }
+
     /** @brief Get dummy multiplier L. */
     std::size_t get_dummy_multiplier_L() const { return selector_->get_dummy_multiplier_L(); }
 };
@@ -560,6 +566,19 @@ inline void bind_trex_core(py::module& m_tsm) {
             "possibly negative.")
         .def_readonly("voting_grid", &TRexResult::voting_grid,
             "Voting levels 0.5, 0.5 + 1/K, ... up to the last level below 1 (1 - 1/K for an even K).")
+        .def_readonly("mean_FDP_hat", &TRexResult::mean_FDP_hat,
+            "Mean of the FDP estimate of the selection over the K random experiments: the mean of the K "
+            "jackknife pseudo-values at the cell (v_thresh, T_star), cut to [0, 1]. Each pseudo-value leaves "
+            "one experiment out and keeps the selection of the run. 0 for an empty selection. It is no part "
+            "of the selection rule and can lie above tFDR. NaN before select() and in a selector that does "
+            "not compute it (T-Rex+Screening).")
+        .def_readonly("sd_FDP_hat", &TRexResult::sd_FDP_hat,
+            "Standard error of the FDP estimate of the selection with respect to the K random experiments: "
+            "the standard deviation of the pseudo-values over sqrt(K). It describes the influence of the "
+            "dummies on the estimate and carries no confidence level. It rests on K - 1 degrees of freedom. "
+            "Under the permutation strategies of the L-loop the experiments share one base matrix, and it "
+            "covers the permutations only. It is 0 when no left-out experiment moves the estimate, also for "
+            "a selection that is not empty. 0 for an empty selection, and NaN where mean_FDP_hat is NaN.")
         .def(trex_py::pickle_of<TRexResult>(
             TREX_PY_RESULT_MEMBERS));
 
@@ -603,13 +622,24 @@ inline void bind_trex_core(py::module& m_tsm) {
              "selected variables among the stopping times 1 to T_stop - 1 (the stopping time 1 for T_stop "
              "= 1) and the voting levels whose FDP estimate does not exceed tFDR. Among equal counts the "
              "highest voting level wins, then the latest stopping time. The stopping time of the selection "
-             "is therefore below T_stop, mostly by one and sometimes by more.")
+             "is therefore below T_stop, mostly by one and sometimes by more.\n\nAfter the selection a "
+             "jackknife over the K random experiments gives mean_FDP_hat and sd_FDP_hat: each experiment is "
+             "left out once, and the FDP estimate of the selected cell is formed again from the others with "
+             "the selection held. The step reads the outcomes of the experiments and changes no other "
+             "result.")
         .def("get_result", &PyTRexSelector::get_result,
             "Return the result of the run, as select() returned it. It is assembled from the state of the "
             "selector at every call, so keep the returned object when it is read more than once. Before "
-            "select() the matrices are empty and T_stop and T_star are 0.")
+            "select() the matrices are empty, T_stop and T_star are 0, and mean_FDP_hat and sd_FDP_hat are "
+            "NaN.")
         .def("get_T_star", &PyTRexSelector::get_T_star,
             "Return T_star, the stopping time of the selection, see TRexResult.T_star.")
+        .def("get_mean_FDP_hat", &PyTRexSelector::get_mean_FDP_hat,
+            "Return mean_FDP_hat, the mean of the FDP estimate of the selection over the K random "
+            "experiments, see TRexResult.mean_FDP_hat.")
+        .def("get_sd_FDP_hat", &PyTRexSelector::get_sd_FDP_hat,
+            "Return sd_FDP_hat, the standard error of the FDP estimate of the selection with respect to "
+            "the K random experiments, see TRexResult.sd_FDP_hat.")
         .def("get_tFDR", &PyTRexSelector::get_tFDR, "Return the target FDR.")
         .def("get_K", &PyTRexSelector::get_K, "Return K: the number of random experiments.")
         .def("get_max_dummy_multiplier", &PyTRexSelector::get_max_dummy_multiplier,

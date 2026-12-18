@@ -270,7 +270,8 @@ def test_the_compiled_selector_classes_carry_the_method_names_of_cpp():
         camel = [m for m in dir(cls) if re.match(r"[a-z]+[A-Z]", m)]
         assert camel == [], f"{name}: {camel}"
     for method in ("get_tFDR", "get_K", "get_T_stop", "get_T_star", "get_X_scales", "get_selected_indices",
-                   "get_max_dummy_multiplier", "get_use_max_T_stop", "get_tloop_stagnation_stop", "get_result"):
+                   "get_max_dummy_multiplier", "get_use_max_T_stop", "get_tloop_stagnation_stop", "get_result",
+                   "get_mean_FDP_hat", "get_sd_FDP_hat"):
         assert callable(getattr(core.TRexSelector, method)), method
     assert callable(core.TRexBiobankScreeningSelector.screen_phenotype)
     assert callable(core.TRexBiobankScreeningSelector.screen_phenotypes)

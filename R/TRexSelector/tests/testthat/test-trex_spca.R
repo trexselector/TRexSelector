@@ -399,7 +399,9 @@ test_that("the fields of the SPCA selector are empty before select(), as get_res
   fx <- local_fixture()
   spca <- trex_spca_selector(fx$X + 0, spca_control = modifyList(ctrl, list(tFDR = tFDR, M = M, seed = 1L)))
   before <- spca$get_result()
-  fields <- c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance")
+  fields <- c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance",
+              "mean_FDP_hat", "sd_FDP_hat")
+  expect_named(before, fields)
   for (name in fields) {
     expect_identical(spca[[name]], before[[name]], info = name)
   }
@@ -408,6 +410,8 @@ test_that("the fields of the SPCA selector are empty before select(), as get_res
   expect_identical(spca$active_sets, list())
   expect_identical(spca$adjusted_explained_variance, numeric(0))
   expect_identical(spca$cumulative_explained_variance, numeric(0))
+  expect_identical(spca$mean_FDP_hat, numeric(0))
+  expect_identical(spca$sd_FDP_hat, numeric(0))
 
   spca$select()
   result <- spca$get_result()
@@ -415,4 +419,70 @@ test_that("the fields of the SPCA selector are empty before select(), as get_res
     expect_identical(spca[[name]], result[[name]], info = name)
   }
   expect_identical(dim(spca$Z), c(fx$n, M))
+})
+
+
+# =============================================================================
+# The jackknife of the FDP estimate of each component: mean_FDP_hat and sd_FDP_hat.
+# The dummy draws differ between the standard libraries, so no test asks a component
+# for a selection or for an empty one. Every component is checked in the branch it takes.
+# =============================================================================
+
+# The two vectors of a finished run with M components. A component without a selection has 0 in both.
+# One with a selection has a mean in [0, 1] and a standard error that is not negative.
+.expect_component_numbers <- function(sel, M, info) {
+  result <- sel$get_result()
+  for (field in c("mean_FDP_hat", "sd_FDP_hat")) {
+    expect_type(sel[[field]], "double")
+    expect_null(dim(sel[[field]]))
+    expect_length(sel[[field]], M)
+    # The result carries the vector of the field
+    expect_identical(result[[field]], sel[[field]], info = paste(info, field))
+  }
+  for (m in seq_len(M)) {
+    at <- paste(info, "component", m)
+    if (length(sel$active_sets[[m]]) == 0L) {
+      expect_identical(c(sel$mean_FDP_hat[m], sel$sd_FDP_hat[m]), c(0, 0), info = at)
+    } else {
+      expect_true(is.finite(sel$mean_FDP_hat[m]) && is.finite(sel$sd_FDP_hat[m]), info = at)
+      expect_true(sel$mean_FDP_hat[m] >= 0 && sel$mean_FDP_hat[m] <= 1, info = at)
+      expect_true(sel$sd_FDP_hat[m] >= 0, info = at)
+    }
+  }
+}
+
+test_that("TRexSPCASelector reports mean_FDP_hat and sd_FDP_hat of each component", {
+  # Two factors of three variables each among twenty variables
+  set.seed(12)
+  n <- 60
+  p <- 20
+  X <- matrix(rnorm(n * p), n, p)
+  X[, 1:3] <- X[, 1:3] + 3 * rnorm(n)
+  X[, 4:6] <- X[, 4:6] + 2 * rnorm(n)
+  # The target 0.2 makes a selection likely for a component, and the target 0 an empty one
+  for (target in c(0.2, 0)) {
+    for (seed in 1:3) {
+      at <- paste("tFDR", target, "seed", seed)
+      sel <- trex_spca_selector(X + 0, trex_spca_control(tFDR = target, M = 2, K = 8, lambda2 = 0.05, seed = seed))
+      expect_identical(warning_texts(sel$select()), character(), info = at)
+      .expect_component_numbers(sel, 2L, at)
+    }
+  }
+})
+
+test_that("TRexSPCASelector: a component with an empty active set has mean_FDP_hat 0 and sd_FDP_hat 0", {
+  # The rule holds for every component, whatever is selected. The low targets make empty active sets likely
+  for (target in c(0, 0.05, 0.2)) {
+    d <- local_fixture()
+    sel <- trex_spca_selector(d$X, spca_control = modifyList(ctrl, list(tFDR = target, M = 3L, seed = 1L)))
+    expect_identical(warning_texts(sel$select()), character(), info = paste("tFDR", target))
+    .expect_component_numbers(sel, 3L, paste("tFDR", target))
+  }
+})
+
+test_that("mean_FDP_hat and sd_FDP_hat of the SPCA selector are read-only", {
+  d <- local_fixture()
+  sel <- trex_spca_selector(d$X + 0, spca_control = modifyList(ctrl, list(tFDR = tFDR, M = M, seed = 1L)))
+  expect_error(sel$mean_FDP_hat <- 1, "TRexSPCASelector: mean_FDP_hat is read-only.", fixed = TRUE)
+  expect_error(sel$sd_FDP_hat <- 1, "TRexSPCASelector: sd_FDP_hat is read-only.", fixed = TRUE)
 })

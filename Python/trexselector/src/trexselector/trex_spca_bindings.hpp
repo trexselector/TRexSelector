@@ -188,9 +188,20 @@ inline void bind_trex_spca(py::module& m) {
                        "the centered X (length M), between 0 and 1. It is not the PEV of Definition 1 "
                        "of the paper, whose denominator (signal EV plus mixed EV) needs the true "
                        "support.")
+        .def_readonly("mean_FDP_hat", &TRexSPCAResult::mean_FDP_hat,
+                       "Mean of the FDP estimate of the selection of each component over the K random "
+                       "experiments (length M): mean_FDP_hat of the T-Rex+GVS run of the component, the "
+                       "mean of its jackknife pseudo-values. 0 for a component without a selected "
+                       "variable. Empty before select().")
+        .def_readonly("sd_FDP_hat", &TRexSPCAResult::sd_FDP_hat,
+                       "Standard error of the FDP estimate of each component with respect to the K random "
+                       "experiments (length M): sd_FDP_hat of the T-Rex+GVS run of the component. It "
+                       "carries no confidence level. The M components belong to M responses, so the "
+                       "entries are not pooled. Empty before select().")
         .def(trex_py::pickle_of<TRexSPCAResult>(
             &TRexSPCAResult::Z, &TRexSPCAResult::V, &TRexSPCAResult::active_sets,
-            &TRexSPCAResult::adjusted_explained_variance, &TRexSPCAResult::cumulative_explained_variance));
+            &TRexSPCAResult::adjusted_explained_variance, &TRexSPCAResult::cumulative_explained_variance,
+            &TRexSPCAResult::mean_FDP_hat, &TRexSPCAResult::sd_FDP_hat));
 
 
     // =========================================================================

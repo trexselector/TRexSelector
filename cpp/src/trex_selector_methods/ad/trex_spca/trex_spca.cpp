@@ -232,6 +232,8 @@ const TRexSPCAResult& TRexSPCASelector::select() {
     result_.V = Eigen::MatrixXd::Zero(p, M_);
     result_.Z = Eigen::MatrixXd::Zero(n, M_);
     result_.active_sets.resize(static_cast<std::size_t>(M_));
+    result_.mean_FDP_hat = Eigen::VectorXd::Zero(M_);
+    result_.sd_FDP_hat   = Eigen::VectorXd::Zero(M_);
 
     // 0. Center X column-wise (mean subtraction only, no L2 scaling).
     //    Covariance PCA: column scales carry the factor signal, so they must
@@ -273,6 +275,10 @@ const TRexSPCAResult& TRexSPCASelector::select() {
             tg::TRexGVSSelector gvs(*X_, z_map, gvs_control);
             quiet.restore();
             gvs.select();
+
+            // Jackknife of the FDP estimate of this component over its random experiments
+            result_.mean_FDP_hat(m) = gvs.get_mean_FDP_hat();
+            result_.sd_FDP_hat(m)   = gvs.get_sd_FDP_hat();
 
             // X is column-normalized here; extract indices before restoration.
             const auto& raw_indices = gvs.get_selected_indices();

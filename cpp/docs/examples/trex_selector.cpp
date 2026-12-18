@@ -83,6 +83,7 @@ int main() {
     std::cout << "T_star:   " << sel.get_T_star() << '\n';
     std::cout << "L/p:      " << sel.get_dummy_multiplier_L() << '\n';
     std::cout << "v_thresh: " << sel.get_v_thresh() << '\n';
+    std::cout << "mean_FDP_hat: " << sel.get_mean_FDP_hat() << ", sd_FDP_hat: " << sel.get_sd_FDP_hat() << '\n';
     std::cout << std::setprecision(2) << "voting grid: " << sel.get_voting_grid().transpose() << '\n';
     //! [result-fields]
 

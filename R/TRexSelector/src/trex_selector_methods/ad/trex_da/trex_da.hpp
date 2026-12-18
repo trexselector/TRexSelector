@@ -284,6 +284,13 @@ struct DACorrectionResult {
  * @details For BT, NN and PRIOR_GROUPS the calibration picks a cell of
  *  voting level, correlation threshold and stopping time, and v_thresh,
  *  rho_thresh and T_star are its three coordinates.
+ *
+ *  mean_FDP_hat and sd_FDP_hat belong to the deflated FDP estimate of that
+ *  cell. In the jackknife each leave-one-out history gets its own deflation
+ *  factors, and the deflated occurrences of the full run hold the selection.
+ *  With EQUI every variable is compared with all others, so a selection is
+ *  rare, and where one exists sd_FDP_hat of a single run is 0 in most runs
+ *  and says little.
  */
 struct TRexDAResult : public tc::TRexResult {
     /** @brief Correlation threshold of the selected cell of the calibration
@@ -649,6 +656,22 @@ protected:
     tc::TRexResult finalize_selection_result(tc::TRexResult&& base_result) override;
 
     /**
+     * @brief Override: nothing at this point. The cell of this class is known only in
+     *        finalize_selection_result(), which runs the jackknife on the deflated estimate.
+     */
+    void run_FDP_hat_jackknife(tc::TRexResult& result) override;
+
+    /**
+     * @brief Jackknife of the deflated FDP estimate at the selected cell over the K random experiments.
+     *
+     * @details The cell is (v_thresh, T_star), and the rho level of the selection for the methods with
+     *  a rho grid. Every leave-one-out history is deflated anew by da_correct(), while the deflated
+     *  occurrences of the full run hold the selection. Sets mean_FDP_hat and sd_FDP_hat of the
+     *  selector and of the result of this class.
+     */
+    void jackknife_selected_cell();
+
+    /**
      * @brief Override: run experiment, apply DA deflation, compute FDP.
      *
      * @details
@@ -735,13 +758,16 @@ protected:
      * @param Phi       Relative occurrence vector at T_stop (p x 1), the last
      *                  column of `phi_T_mat`.
      * @param T_stop    Current stopping time.
+     * @param only_level BT-style only: deflate this rho level alone (the jackknife reads one level).
+     *                  The other levels keep an empty history and NaN in Phi_bt. Default: every level.
      *
      * @return DACorrectionResult with deflated values.
      */
     DACorrectionResult da_correct(
         const Eigen::MatrixXd& phi_T_mat,
         const Eigen::VectorXd& Phi,
-        std::size_t T_stop) const;
+        std::size_t T_stop,
+        std::optional<std::size_t> only_level = std::nullopt) const;
 
 
     // ============================================================

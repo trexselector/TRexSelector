@@ -814,6 +814,9 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
             ? tsolvers::ad::TSolverScalingMode::ZSCORE
             : tsolvers::ad::TSolverScalingMode::L2;
 
+    // The outcomes of an earlier call are released before this one runs
+    last_records_.clear();
+
     // Per-experiment phi_T contributions; summed after the parallel section.
     std::vector<Eigen::MatrixXd> phi_T_per_k(K);
 
@@ -987,6 +990,21 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
         phi_T_acc += phi_T_per_k[k];
     }
 
+    // Keep the outcomes of this call for the jackknife of the FDP estimate
+    // (the 0/1 tables as index lists, read only)
+    last_records_.assign(K, {});
+    for (std::size_t k = 0; k < K; ++k) {
+        const Eigen::MatrixXd& contrib = phi_T_per_k[k];
+        last_records_[k].resize(static_cast<std::size_t>(contrib.cols()));
+        for (Eigen::Index t = 0; t < contrib.cols(); ++t) {
+            for (Eigen::Index j = 0; j < contrib.rows(); ++j) {
+                if (contrib(j, t) != 0.0) {
+                    last_records_[k][static_cast<std::size_t>(t)].push_back(static_cast<std::size_t>(j));
+                }
+            }
+        }
+    }
+
     // Average over K experiments.
     phi_T_acc /= static_cast<double>(K);
 
@@ -995,6 +1013,17 @@ TRexGVSSelector::ExpAgg TRexGVSSelector::run_K_experiments(
     out.phi_T_mat = std::move(phi_T_acc);
     out.Phi       = out.phi_T_mat.col(T_idx - 1);
     return out;
+}
+
+
+// ===================================================================================
+// take_experiment_records override -- the outcomes of the last K-loop
+// ===================================================================================
+
+tc::fj::ExperimentRecords TRexGVSSelector::take_experiment_records() {
+    tc::fj::ExperimentRecords records = std::move(last_records_);
+    last_records_.clear();
+    return records;
 }
 
 
@@ -1270,6 +1299,8 @@ tc::TRexResult TRexGVSSelector::finalize_selection_result(
     gvs_result_.voting_grid    = base_result.voting_grid;
     gvs_result_.FDP_hat_mat    = base_result.FDP_hat_mat;
     gvs_result_.Phi_mat        = base_result.Phi_mat;
+    gvs_result_.mean_FDP_hat   = base_result.mean_FDP_hat;
+    gvs_result_.sd_FDP_hat     = base_result.sd_FDP_hat;
 
     // GVS-specific fields.
     gvs_result_.lambda2_used   = lambda2_;

@@ -102,6 +102,15 @@ its stopping time `T_star`, which in most runs lies one step before `T_stop` and
 no cell meets the target, the selection is empty, `v_thresh` is 1, above every level of the grid, and
 `T_star` is 0.
 
+After the selection the selector reports how much the FDP estimate of the selected cell depends on the
+random experiments. A jackknife leaves each of the $K$ experiments out once and forms the estimate
+again from the others, while the selection of the run stays as it is. `mean_FDP_hat` is the mean of the
+$K$ resulting pseudo-values, cut to the range from 0 to 1, and `sd_FDP_hat` is the standard error of
+the estimate with respect to the experiments, the standard deviation of the pseudo-values divided by
+$\sqrt{K}$. The two numbers describe the influence of the dummies on the estimate for the selection of
+the run, and they carry no confidence level. They are 0 for an empty selection and NaN before
+`select()`. The selection rule does not use them, and the mean can lie above the target.
+
 `tloop_stagnation_stop` ends the T-loop early when the selection at the highest feasible voting level
 has not grown for `tloop_max_stagnant_steps` steps in a row {cite}`scheidt2026greedy`. It defaults to
 `None`, which resolves to off for the equiangular path solvers (T-LARS, T-LASSO, the elastic nets and
@@ -130,6 +139,8 @@ The two tables map the symbols onto the settings of `TRexControl` and onto the a
 | $\Phi_T(j)$                               | relative occurrences per stopping time                | `Phi_mat`                                         |
 | $\Phi'_T(j)$                              | deflated occurrences, at most 1, possibly negative    | `Phi_prime`                                       |
 | $\widehat{\operatorname{FDP}}(v, T)$      | FDP estimate per stopping time and voting level       | `FDP_hat_mat`, `voting_grid`                      |
+|                                           | mean of that estimate at the selection (jackknife)    | `mean_FDP_hat`                                    |
+|                                           | its standard error over the random experiments        | `sd_FDP_hat`                                      |
 | $\lvert\widehat{\mathcal{A}}(v, T)\rvert$ | selected variables per stopping time and voting level | `R_mat`                                           |
 |                                           | centering and scaling constants                       | `X_means`, `X_scales`, `y_mean`                   |
 
@@ -201,6 +212,7 @@ print("T_stop:  ", sel.T_stop)
 print("T_star:  ", sel.T_star)
 print("L/p:     ", sel.dummy_multiplier_L)
 print("v_thresh:", sel.v_thresh)
+print(f"mean_FDP_hat: {sel.mean_FDP_hat:.6g}, sd_FDP_hat: {sel.sd_FDP_hat:.6g}")
 print("voting grid:", np.round(sel.voting_grid, 2))
 ```
 

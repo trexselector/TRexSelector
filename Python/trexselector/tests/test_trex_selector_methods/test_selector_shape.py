@@ -695,6 +695,8 @@ def test_the_numbers_of_a_result_are_zero_before_select(name):
     result = getattr(tsn, name)(X.copy(order="F"), y.copy(), control).get_result()
     assert (result.T_stop, result.T_star, result.num_dummies, result.dummy_multiplier_L) == (0, 0, 0, 0)
     assert result.v_thresh == 0.0
+    # The mean and the standard error of the FDP estimate are "not computed" before a run
+    assert np.isnan(result.mean_FDP_hat) and np.isnan(result.sd_FDP_hat)
 
 
 @pytest.mark.parametrize("tol", [0.0, -1e-6, float("nan"), float("inf")])

@@ -1,6 +1,8 @@
 """
 Tests for TRexSPCASelector (trexselector.TRexSPCASelector).
 """
+import copy
+import pickle
 import warnings
 
 import numpy as np
@@ -462,6 +464,7 @@ def test_spca_component_without_selection_is_zero(spca_fixture):
                 assert not sel.Z[:, m].any()
                 assert sel.adjusted_explained_variance[m] == 0.0
                 assert sel.cumulative_explained_variance[m] == previous
+                assert sel.mean_FDP_hat[m] == 0.0 and sel.sd_FDP_hat[m] == 0.0
             else:
                 assert np.isclose(np.linalg.norm(sel.V[:, m]), 1.0, atol=1e-12)
             previous = sel.cumulative_explained_variance[m]
@@ -515,11 +518,63 @@ def test_spca_get_result_gives_the_result_of_the_last_select(spca_fixture):
 
 
 # ---------------------------------------------------------------------------
+# The jackknife of the FDP estimate per component: mean_FDP_hat and sd_FDP_hat
+# ---------------------------------------------------------------------------
+
+def _same_vector(a, b):
+    return a.dtype == b.dtype and a.shape == b.shape and np.array_equal(a, b)
+
+
+def test_spca_gives_the_mean_and_the_standard_error_of_the_FDP_estimate_per_component(spca_fixture, warning_texts):
+    """One entry per component: finite, the mean in [0, 1], a standard error that is not negative, and 0 in
+    both for a component without a selected variable. The result, get_result(), the properties, a pickle
+    and a second seeded run hold the same vectors. lambda2 is supplied, so no rule of lambda2 runs that
+    could warn, and the runs of the test hold a component that selects."""
+    X, _, _ = spca_fixture
+    components = 3
+
+    def selector(target):
+        control = make_ctrl(K=6, lambda2=1.0)
+        control.tFDR = target
+        control.M = components
+        control.seed = 1
+        return TRexSPCASelector(X.copy(order="F"), control)
+
+    selecting = 0
+    for target in (0.0, 0.05, 0.2):
+        sel = selector(target)
+        res, texts = warning_texts(sel.select)
+        assert texts == [], (target, texts)
+
+        mean, se = res.mean_FDP_hat, res.sd_FDP_hat
+        for vector in (mean, se):
+            assert isinstance(vector, np.ndarray) and vector.dtype == np.float64
+            assert vector.shape == (components,) and not vector.flags.writeable
+            assert np.all(np.isfinite(vector)), (target, vector)
+        assert np.all(mean >= 0.0) and np.all(mean <= 1.0) and np.all(se >= 0.0), (target, mean, se)
+        for m in range(components):
+            if res.active_sets[m]:
+                selecting += 1
+            else:
+                assert mean[m] == 0.0 and se[m] == 0.0, (target, m)
+
+        again = selector(target).select()
+        for holder in (sel, sel.get_result(), pickle.loads(pickle.dumps(res)), copy.deepcopy(res), again):
+            assert _same_vector(holder.mean_FDP_hat, mean), target
+            assert _same_vector(holder.sd_FDP_hat, se), target
+        with pytest.raises(AttributeError):
+            res.mean_FDP_hat = np.zeros(components)
+        with pytest.raises(AttributeError):
+            sel.sd_FDP_hat = np.zeros(components)
+    assert selecting > 0
+
+
+# ---------------------------------------------------------------------------
 # The state of the selector before select()
 # ---------------------------------------------------------------------------
 
 def test_spca_fields_are_empty_before_select(spca_fixture):
-    """Before select() the result and the five properties are empty, as for every other selector and
+    """Before select() the result and the seven properties are empty, as for every other selector and
     as the C++ library gives them. After it the properties hold the fields of the result."""
     X, n, p = spca_fixture
     selector_control = make_ctrl()
@@ -529,9 +584,11 @@ def test_spca_fields_are_empty_before_select(spca_fixture):
     sel = TRexSPCASelector(X, selector_control)
     before = sel.get_result()
     assert before.Z.size == 0 and before.V.size == 0 and before.active_sets == []
+    assert before.mean_FDP_hat.shape == (0,) and before.sd_FDP_hat.shape == (0,)
     assert sel.Z.size == 0 and sel.V.size == 0
     assert sel.active_sets == []
     assert sel.adjusted_explained_variance.size == 0 and sel.cumulative_explained_variance.size == 0
+    assert sel.mean_FDP_hat.shape == (0,) and sel.sd_FDP_hat.shape == (0,)
 
     res = sel.select()
     assert sel.Z.shape == (n, M) and sel.V.shape == (p, M)
@@ -540,6 +597,9 @@ def test_spca_fields_are_empty_before_select(spca_fixture):
     assert sel.active_sets == res.active_sets
     np.testing.assert_array_equal(sel.adjusted_explained_variance, res.adjusted_explained_variance)
     np.testing.assert_array_equal(sel.cumulative_explained_variance, res.cumulative_explained_variance)
+    assert sel.mean_FDP_hat.shape == (M,) and sel.sd_FDP_hat.shape == (M,)
+    np.testing.assert_array_equal(sel.mean_FDP_hat, res.mean_FDP_hat)
+    np.testing.assert_array_equal(sel.sd_FDP_hat, res.sd_FDP_hat)
 
 
 def test_the_result_is_a_copy_that_python_owns(spca_fixture):

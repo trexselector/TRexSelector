@@ -146,6 +146,7 @@ threshold, which sits at three quarters of the grid (the fifteenth of the defaul
 then searches all cells of stopping time, voting level and threshold, and `rho_thresh` belongs to the
 cell it takes. The attributes `FDP_hat_mat`, `Phi_mat` and `Phi_prime` of the selector therefore hold
 the values at the reference threshold, while `R_mat`, `v_thresh` and the selection belong to
+`rho_thresh`. `mean_FDP_hat` and `sd_FDP_hat` belong to the selected cell as well, and so to
 `rho_thresh`. The values at every threshold are in `FDP_hat_array_bt`, `Phi_array_bt` and `R_array_bt`
 of the result, whose `FDP_hat_mat` and `Phi_mat` are empty for these methods.
 
@@ -157,7 +158,9 @@ correlation `abs(corr_coef)**lag` has fallen to `rho_thresh_da`, a threshold in 
 
 The equi-correlated method is made for variables that all share one correlation, a model that
 {cite}`machkour2025datrex` names among those T-Rex+DA can take in. It compares a variable with all
-others and is skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`.
+others and is skipped when `abs(corr_coef)` does not exceed `rho_thresh_da`. A selection is rare with
+this method, because the active variables are compared with each other and deflate each other, and
+where one exists `sd_FDP_hat` of a single run is 0 in most runs and says little.
 
 The autoregressive and equi-correlated methods use the magnitude of `corr_coef`. Setting it to `-2`
 estimates the coefficient from the data, and any other value outside $[-1, 1]$ gives a warning and is

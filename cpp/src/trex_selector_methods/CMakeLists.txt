@@ -4,8 +4,8 @@
 # Definer file. Populator files are defined in subdirectories.
 #
 # This library contains the T-Rex selector variants, organized as one peer
-# folder per dummy mechanism (the three families share no code, and no class
-# serves more than one mechanism):
+# folder per dummy mechanism (no class serves more than one mechanism, and a
+# helper that more than one family needs lies in trex_utils/ beside them):
 #
 #   ad/   augmented (appended) dummies, solvers run on [X, D]:
 #         - Classical T-Rex                (trex_core)
@@ -20,6 +20,8 @@
 #         - Virtual-Dummy T-Rex            (trex_vd)
 #   sd/   sparse virtual dummies:
 #         - Sparse-Dummy T-Rex             (trex_sd)
+#   trex_utils/   helpers of more than one family:
+#         - Jackknife of the FDP estimate  (trex_fdp_jackknife)
 #
 # Placement rule: a file lives at the level of its lowest common user; it is
 # promoted to a shared folder only when a second family needs it.
@@ -76,8 +78,10 @@ target_compile_definitions(trex_selector_methods PUBLIC
     $<$<BOOL:${TREX_USE_BLAS_LAPACK}>:EIGEN_USE_BLAS>
 )
 
-# All correlation sentinels use AUTO_ESTIMATE_CORRELATION (−2.0) instead of NaN.
-# If you add new NaN/isnan usage, use a numeric sentinel or __builtin_isnan.
+# The correlation sentinels use AUTO_ESTIMATE_CORRELATION (−2.0) instead of NaN. The two
+# numbers of the jackknife (mean_FDP_hat, sd_FDP_hat) are NaN when they are not computed.
+# A NaN in a header comes from utils/fp_classify (quiet_nan, isnan), which keeps its bits
+# in a unit that a consumer compiles with fast-math.
 trex_set_compile_options(trex_selector_methods)
 # ==================================================================================
 
@@ -110,6 +114,7 @@ target_sources(trex_selector_methods PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_utils/trex_solver_dispatch.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_utils/trex_temp_dir_manager.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/ad/trex_utils/trex_warm_start_manager.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/trex_utils/trex_fdp_jackknife.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/vd/trex_vd/trex_vd.hpp
         ${CMAKE_CURRENT_SOURCE_DIR}/sd/trex_sd/trex_sd.hpp
 )

@@ -15,7 +15,9 @@
 #' \code{v_thresh} is 0.5 and \code{tFDR} is 0. \code{R_mat} is a 1 x 1 matrix with the number of
 #' selected variables, \code{Phi_prime} equals the relative occurrences, and \code{FDP_hat_mat} is a
 #' 1 x 1 matrix with 0, because no FDP is estimated per voting level. The FDR estimate of the run is
-#' \code{estimated_FDR}.
+#' \code{estimated_FDR}. \code{mean_FDP_hat} and \code{sd_FDP_hat} are \code{NaN} after a run as well,
+#' because the estimate, one over the number of selected variables, cannot move over the random
+#' experiments once the selection is held, so no jackknife runs.
 #'
 #' @section A response without signal:
 #' The screening stops at the first dummy, so about one null variable is expected to enter before it.

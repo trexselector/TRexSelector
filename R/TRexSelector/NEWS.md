@@ -646,6 +646,21 @@
   copy of the data, and refuses a writer that holds its matrices preprocessed for other ones.
 * Every selector has the field `T_star`, the stopping time of the selection, as the C++ library and the
   Python package have it.
+* `$select()` of a T-Rex selector ends with a jackknife of its FDP estimate over the K random experiments,
+  which gives the two new fields `mean_FDP_hat` and `sd_FDP_hat`. The jackknife leaves each experiment out
+  once and forms the estimate of the selected cell (`v_thresh`, `T_star`) again from the others, with the
+  selection of the run held. `mean_FDP_hat` is the mean of the K pseudo-values, cut to the range from 0
+  to 1, and `sd_FDP_hat` is the standard error of the estimate with respect to the random experiments, the
+  standard deviation of the pseudo-values over the square root of K. It describes the influence of the
+  dummies on the estimate and carries no confidence level. The step has no option of the control, reads
+  the outcomes of the experiments and changes no other result. T-Rex, T-Rex+Tikhonov, T-Rex+GVS and
+  T-Rex+DA compute the two numbers, T-Rex+DA at its selected cell. Both are `NaN` before `$select()`, and
+  T-Rex+Screening reports `NaN` after a run as well, because its estimate, one over the number of selected
+  variables, cannot move over the random experiments once the selection is held. A run with an empty
+  selection reports 0 for both. `$get_result()` holds the two fields behind `voting_grid`, and the C++
+  library and the Python package have the same fields. T-Rex+SPCA reports one pair per component, in two
+  vectors of length `M` beside `active_sets`, which are empty before `$select()` and hold 0 for a component
+  without a selected variable.
 * Every selector with `$select()` has `$get_result()`, which returns the result as a plain list of the class
   of the C++ library, such as `TRexDAResult`, with the fields of that result in their order. The list holds
   no pointer, so it survives `saveRDS()` and the return from a parallel worker. For the methods `"BT"`,

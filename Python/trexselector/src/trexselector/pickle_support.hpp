@@ -42,7 +42,9 @@
     &trex::trex_selector_methods::ad::trex_core::TRexResult::FDP_hat_mat, \
     &trex::trex_selector_methods::ad::trex_core::TRexResult::Phi_mat, \
     &trex::trex_selector_methods::ad::trex_core::TRexResult::Phi_prime, \
-    &trex::trex_selector_methods::ad::trex_core::TRexResult::voting_grid
+    &trex::trex_selector_methods::ad::trex_core::TRexResult::voting_grid, \
+    &trex::trex_selector_methods::ad::trex_core::TRexResult::mean_FDP_hat, \
+    &trex::trex_selector_methods::ad::trex_core::TRexResult::sd_FDP_hat
 
 namespace trex_py {
 

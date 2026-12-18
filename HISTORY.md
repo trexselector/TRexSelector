@@ -54,6 +54,92 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-18
 
+#### New feature: The selectors report a mean and a standard error of the FDP estimate over the K random experiments
+
+- Fabian asked for a mean and a spread of the internal FDP estimate from the outcomes of the K random
+  experiments, as part of the algorithm and without a change of the estimator. A T-Rex selector forms its
+  estimate once, from the votes of all K experiments, and holds no estimate per experiment. `select()` now
+  ends with a jackknife: every experiment is left out once, the estimate of the selected cell (`v_thresh`,
+  `T_star`) is formed again from the others with the selection of the run held, and the K results give
+  pseudo-values. `mean_FDP_hat` is their mean, cut to [0, 1], and `sd_FDP_hat` is their standard deviation
+  over the square root of K, the standard error of the estimate with respect to the experiments. The two
+  numbers are fields of the result and of the selector on the three surfaces, with `get_mean_FDP_hat()` and
+  `get_sd_FDP_hat()` in C++.
+- Decided by Fabian: the step runs in every `select()` and has no option, `sd_FDP_hat` is the standard error
+  of the estimate, and "not computed" is NaN, before `select()` and where no jackknife applies. These are the
+  first NaN among the result numbers. An empty selection reports 0 for both. The mean is no part of the
+  selection rule and can lie above the target.
+- The selectors. T-Rex and T-Rex+Tikhonov compute the numbers in the base class, and T-Rex+GVS hands over the
+  outcomes of its own K-loop. T-Rex+DA computes them at its selected cell for every method (AR1, EQUI, BT, NN
+  and the prior groups, with `rho_thresh` for the last three) and forms its deflation factors again in every
+  leave-one-out step with `da_correct()`, while the deflated occurrences of the full run hold the selection.
+  T-Rex+SPCA reports one pair per component, in two vectors of length M beside `active_sets`, from the
+  T-Rex+GVS run of each component. T-Rex+Screening reports NaN, because its estimate, one over the number of
+  selected variables, cannot move once the selection is held, and the result of the biobank screening holds
+  no such field.
+- VD and SD (C++ alone, not bound). `TRexVD` and `TRexSD` end every run with the same step on their own
+  estimator functions, in each execution path (fixed T, post hoc, early stop). Their results gain `T_star`,
+  the stopping time of the selected cell, which they did not store, and `mean_FDP_hat` and `sd_FDP_hat`. Both
+  classes got a virtual destructor and a protected virtual step for the tests.
+- The code. The new header `trex_fdp_jackknife.hpp` holds the jackknife over the experiments for an estimate
+  that is passed as a callable. The estimator functions use the vote vector only to form the set above 0.5
+  and the selection, so the callable calls them with the votes of the full run and the history without one
+  experiment, and no formula is repeated. The three selector families use the header, so it lies in the new
+  shared folder `trex_selector_methods/trex_utils/` beside `ad/`, `vd/` and `sd/`, as the placement rule of
+  the library asks, with the namespace `trex::trex_selector_methods::utils::fdp_jackknife`. The experiment
+  runner had the outcomes of the experiments, `ExperimentSummary::selected`, and dropped them after the sum.
+  It now keeps those of its last call until the selector takes them. Two hooks of the selector,
+  `take_experiment_records()` and `run_FDP_hat_jackknife()`, carry the step. `da_correct()` takes an optional
+  rho level, so the step deflates the level of the selection alone.
+- The existing results stay bit for bit. Two comparison tools (notes/research/fdp_hat_jackknife/ab) write
+  every result, the getters and the fields of the derived results as hexadecimal floats. The first runs 349
+  selections of the seven selectors of the main family, with their solvers, the six L-loop strategies, one to
+  four threads and memory-mapped dummies. The second runs 2,190 selections of `TRexVD` and `TRexSD` in every
+  calibration mode. The library of a4c623c8 and the changed library give the same 9,035,774 and 11,672,386
+  bytes.
+- The trial before the code (notes/research/fdp_hat_jackknife/ANALYSIS.md, the experiments run outside the
+  library with the bound T-LARS solver, 115 datasets, 200 batches of 20 experiments each). The jackknife
+  standard error is 0.97 to 0.98 of the real spread of the estimate over the dummies. A nominal 95 % band
+  covers 84 % to 92 % for a selection held in advance and less for the selection of the run, so the texts
+  claim no confidence level. Values written down per experiment without the leave-one-out step have the mean
+  FDP_hat and a spread three to eight times too small, because the estimate holds a ratio of two means.
+- The trial for T-Rex+DA (da_modes.md there), with the comparison sets of the five methods rebuilt and
+  confirmed against the library bit for bit. With the deflation factors formed again the standard error is
+  0.92 to 0.94 of the real spread at SNR 2 and 0.79 to 0.88 at SNR 0.5 for AR1, NN, BT and the prior groups.
+  With the factors held it is 0.49 to 0.73. EQUI selects nothing on an equicorrelated design, and on a
+  design built to give cells it selects one variable with a standard error of 0 in most runs.
+- One agent check of the change, in two passes, found no wrong result, crash or data race. Its findings are
+  cured here. The step of T-Rex+DA deflated all rho levels in every leave-one-out run and took 29 % to 37 %
+  of a selection with BT, and it now deflates the selected level alone. An empty selection skips the step
+  in the three families. The outcomes of an earlier call are released before the next one runs. Tests that
+  rested on one dummy draw were rewritten. The NaN of the two numbers comes from
+  `fp_classify::quiet_nan()`, which keeps its bits in a unit that a consumer compiles with fast-math, where
+  a NaN literal in a header arrived as 0.
+- Tests. C++: the helper on hand-computed examples, and for every stopping time, voting level and rho level
+  of a run the estimator on the kept outcomes equal to the stored estimate bit for bit (two solvers on the six
+  L-loop strategies, and the five methods of T-Rex+DA). The two numbers are compared with a recomputation
+  from scratch, and further tests cover a run without a cell, NaN before `select()` in every selector, the
+  thread counts, T-Rex+SPCA and the execution paths of VD and SD. No assertion rests on one draw, since the
+  data and the dummies differ between the standard libraries: a run that can go either way is checked in
+  both branches, and the one demand that needs a draw (a positive estimate under EQUI) sums over ten
+  designs. The changed test programs pass in the Ubuntu container as on macOS. R and Python carry the same
+  checks through their fields, the pickle of Python included. The suites on macOS: C++ 954 tests, R 5,626
+  expectations, Python 1,466 tests.
+- Measured share of the step in the time of `select()`: 0.07 % to 0.23 % for the plain selector on four sizes
+  up to p = 20,000 and K = 100, and 0.04 % to 0.21 % for T-Rex+DA with AR1, BT and NN at p = 2,000 and 6,000.
+  EQUI compares every variable with all others, and the 21 evaluations of its step took 3 % to 7 % of a
+  selection at these sizes.
+- Texts: the headers, the R help and the Python docstrings, guide pages 3, 4 and 7 on the three surfaces,
+  NEWS and the release text. The stubs, the Rd pages, RcppExports and the vendored copy are regenerated.
+- Round bi on the working tree of the commit (2026-12-18, 18:14 to 19:11, build_2026-12-18bi, logs in
+  notes/tools/platform/logs_round_bi_worktree_9d541eb0_2026-12-18), green on all eight steps: C++ 954 of 954 on
+  macOS (also under ASan and UBSan, no sanitizer report), Ubuntu arm64 and x86-64, R 5,626 on macOS and 5,609
+  on Ubuntu without a failure or a warning, pytest 1,466 on macOS, Ubuntu and the five manylinux wheels of
+  trexselector 1.1.0, R CMD check Status OK on macOS for TRexSelector_2.1.0.tar.gz, R-devel --as-cran with its
+  two NOTEs of the container, Doxygen and Sphinx without a warning, the objects of the R package under clang 14
+  with libc++ and under MinGW-w64, and the stand-in for CRAN's clang flavors with FAIL 0 and WARN 0 in its three
+  builds. The 364 files of the tarball that git knows agree with the working tree, apart from DESCRIPTION.
+
 #### The root README points to the migration guide
 
 - Fabian chose the wording. The section "Repository Layout" of README.md lists MIGRATION.md after the three

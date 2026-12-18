@@ -1482,6 +1482,18 @@ trex_selector_get_phi_prime <- function(r_ptr) {
     .Call(`_TRexSelector_trex_selector_get_phi_prime`, r_ptr)
 }
 
+#' @title Get the mean of the FDP estimate of the selection over the K random experiments
+#' @noRd
+trex_selector_get_mean_fdp_hat <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_selector_get_mean_fdp_hat`, r_ptr)
+}
+
+#' @title Get the standard error of the FDP estimate of the selection over the K random experiments
+#' @noRd
+trex_selector_get_sd_fdp_hat <- function(r_ptr) {
+    .Call(`_TRexSelector_trex_selector_get_sd_fdp_hat`, r_ptr)
+}
+
 #' @title Get X Means
 #' @noRd
 trex_selector_get_x_means <- function(r_ptr) {
@@ -1571,6 +1583,10 @@ trex_spca_can_select <- function(r_ptr) {
 #'     \item \code{adjusted_explained_variance} Adjusted explained variance per component (length M).
 #'     \item \code{cumulative_explained_variance} Cumulative adjusted explained variance as a fraction of
 #'       the total variance (length M).
+#'     \item \code{mean_FDP_hat} Mean of the FDP estimate of the selection of each component over the K
+#'       random experiments (length M).
+#'     \item \code{sd_FDP_hat} Standard error of the FDP estimate of each component with respect to the
+#'       K random experiments (length M).
 #'   }
 #' @noRd
 trex_spca_select <- function(r_ptr) {

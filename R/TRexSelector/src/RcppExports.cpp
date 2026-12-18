@@ -2110,6 +2110,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// trex_selector_get_mean_fdp_hat
+double trex_selector_get_mean_fdp_hat(XPtr<RTRexSelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_selector_get_mean_fdp_hat(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexSelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_selector_get_mean_fdp_hat(r_ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// trex_selector_get_sd_fdp_hat
+double trex_selector_get_sd_fdp_hat(XPtr<RTRexSelector> r_ptr);
+RcppExport SEXP _TRexSelector_trex_selector_get_sd_fdp_hat(SEXP r_ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< XPtr<RTRexSelector> >::type r_ptr(r_ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(trex_selector_get_sd_fdp_hat(r_ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // trex_selector_get_x_means
 Eigen::VectorXd trex_selector_get_x_means(XPtr<RTRexSelector> r_ptr);
 RcppExport SEXP _TRexSelector_trex_selector_get_x_means(SEXP r_ptrSEXP) {
@@ -3666,6 +3688,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_TRexSelector_trex_selector_get_phi_mat", (DL_FUNC) &_TRexSelector_trex_selector_get_phi_mat, 1},
     {"_TRexSelector_trex_selector_get_r_mat", (DL_FUNC) &_TRexSelector_trex_selector_get_r_mat, 1},
     {"_TRexSelector_trex_selector_get_phi_prime", (DL_FUNC) &_TRexSelector_trex_selector_get_phi_prime, 1},
+    {"_TRexSelector_trex_selector_get_mean_fdp_hat", (DL_FUNC) &_TRexSelector_trex_selector_get_mean_fdp_hat, 1},
+    {"_TRexSelector_trex_selector_get_sd_fdp_hat", (DL_FUNC) &_TRexSelector_trex_selector_get_sd_fdp_hat, 1},
     {"_TRexSelector_trex_selector_get_x_means", (DL_FUNC) &_TRexSelector_trex_selector_get_x_means, 1},
     {"_TRexSelector_trex_selector_get_x_l2_norms", (DL_FUNC) &_TRexSelector_trex_selector_get_x_l2_norms, 1},
     {"_TRexSelector_trex_selector_get_y_mean", (DL_FUNC) &_TRexSelector_trex_selector_get_y_mean, 1},

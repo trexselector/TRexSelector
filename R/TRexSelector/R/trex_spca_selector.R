@@ -264,17 +264,19 @@ trex_spca_control <- function(tFDR = 0.1,
     },
 
     #' @description The result of the run as a plain list of class \code{TRexSPCAResult}, with
-    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
-    #'   \code{cumulative_explained_variance}, in the order of the C++ library. Before \code{select()}
-    #'   the matrices and vectors are empty.
+    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance},
+    #'   \code{cumulative_explained_variance}, \code{mean_FDP_hat} and \code{sd_FDP_hat}, in the order
+    #'   of the C++ library. Before \code{select()} the matrices and vectors are empty.
     #' @return A list of class \code{TRexSPCAResult}.
     get_result = function() {
       r <- private$result_
       if (is.null(r)) {
         r <- list(Z = matrix(numeric(0), 0, 0), V = matrix(numeric(0), 0, 0), active_sets = list(),
-                  adjusted_explained_variance = numeric(0), cumulative_explained_variance = numeric(0))
+                  adjusted_explained_variance = numeric(0), cumulative_explained_variance = numeric(0),
+                  mean_FDP_hat = numeric(0), sd_FDP_hat = numeric(0))
       }
-      .record(r[c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance")],
+      .record(r[c("Z", "V", "active_sets", "adjusted_explained_variance", "cumulative_explained_variance",
+                  "mean_FDP_hat", "sd_FDP_hat")],
               "TRexSPCAResult")
     },
 
@@ -289,8 +291,8 @@ trex_spca_control <- function(tFDR = 0.1,
     #'   T-Rex selectors: a second call stops with an error.
     #'
     #' @return Invisible \code{self} for method chaining. The results are in the fields
-    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
-    #'   \code{cumulative_explained_variance}.
+    #'   \code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance},
+    #'   \code{cumulative_explained_variance}, \code{mean_FDP_hat} and \code{sd_FDP_hat}.
     select = function() {
       private$result_ <- .r_positions(trex_spca_select(private$ptr))
       invisible(self)
@@ -299,7 +301,7 @@ trex_spca_control <- function(tFDR = 0.1,
   active = list(
 
     #' @field Z Scores of the sparse components (n x M): column m is the centered \code{X}
-    #'   times column m of \code{V}. Before \code{select()} this field and the four that follow
+    #'   times column m of \code{V}. Before \code{select()} this field and the six that follow
     #'   are empty, as \code{get_result()} gives them.
     Z = function(value) {
       if (!missing(value)) .read_only(self, "Z")
@@ -339,6 +341,24 @@ trex_spca_control <- function(tFDR = 0.1,
     cumulative_explained_variance = function(value) {
       if (!missing(value)) .read_only(self, "cumulative_explained_variance")
       self$get_result()$cumulative_explained_variance
+    },
+
+    #' @field mean_FDP_hat Mean of the FDP estimate of the selection of each component over the K
+    #'   random experiments (length M): \code{mean_FDP_hat} of the T-Rex+GVS run of the component
+    #'   (see \code{\link{TRexSelector}}), the mean of its jackknife pseudo-values. 0 for a
+    #'   component without a selected variable.
+    mean_FDP_hat = function(value) {
+      if (!missing(value)) .read_only(self, "mean_FDP_hat")
+      self$get_result()$mean_FDP_hat
+    },
+
+    #' @field sd_FDP_hat Standard error of the FDP estimate of each component with respect to the
+    #'   K random experiments (length M): \code{sd_FDP_hat} of the T-Rex+GVS run of the component.
+    #'   It carries no confidence level. The M components belong to M responses, so the entries
+    #'   are not pooled.
+    sd_FDP_hat = function(value) {
+      if (!missing(value)) .read_only(self, "sd_FDP_hat")
+      self$get_result()$sd_FDP_hat
     }
   )
 )

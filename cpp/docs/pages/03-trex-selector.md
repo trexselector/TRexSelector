@@ -75,6 +75,15 @@ equal counts the highest voting level wins, then the latest stopping time. Its v
 sometimes earlier. When no cell meets the target, the selection is empty, `v_thresh` is 1, above every
 level of the grid, and `T_star` is 0.
 
+After the selection the selector reports how much the FDP estimate of the selected cell depends on the
+random experiments. A jackknife leaves each of the \f$K\f$ experiments out once and forms the estimate
+again from the others, while the selection of the run stays as it is. `get_mean_FDP_hat()` is the mean of
+the \f$K\f$ resulting pseudo-values, cut to the range from 0 to 1, and `get_sd_FDP_hat()` is the standard
+error of the estimate with respect to the experiments, the standard deviation of the pseudo-values
+divided by \f$\sqrt{K}\f$. The two numbers describe the influence of the dummies on the estimate for the
+selection of the run, and they carry no confidence level. They are 0 for an empty selection and NaN
+before `select()`. The selection rule does not use them, and the mean can lie above the target.
+
 `tloop_stagnation_stop` ends the T-loop early when the selection at the highest feasible voting level
 has not grown for `tloop_max_stagnant_steps` steps in a row \cite scheidt2026greedy. It is a
 `std::optional<bool>` that defaults to `std::nullopt`, which resolves to off for the equiangular path
@@ -104,6 +113,8 @@ The two tables map the symbols onto the fields of `TRexControl` and onto the get
 | \f$\Phi_T(j)\f$                               | relative occurrences per stopping time                | `get_Phi_mat()`                                                   |
 | \f$\Phi'_T(j)\f$                              | deflated occurrences, at most 1, possibly negative    | `get_Phi_prime()`                                                 |
 | \f$\widehat{\operatorname{FDP}}(v, T)\f$      | FDP estimate per stopping time and voting level       | `get_FDP_hat_mat()`, `get_voting_grid()`                          |
+|                                               | mean of that estimate at the selection (jackknife)    | `get_mean_FDP_hat()`                                              |
+|                                               | its standard error over the random experiments        | `get_sd_FDP_hat()`                                                |
 | \f$\lvert\widehat{\mathcal{A}}(v, T)\rvert\f$ | selected variables per stopping time and voting level | `get_R_mat()`                                                     |
 |                                               | centering and scaling constants                       | `get_X_means()`, `get_X_scales()`, `get_y_mean()`                 |
 

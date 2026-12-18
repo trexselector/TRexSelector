@@ -7,9 +7,11 @@
 // std includes
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <iostream>
 #include <limits>
 #include <random>
+#include <vector>
 
 // ===================================================================================
 
@@ -196,6 +198,7 @@ TRexSD::SelectResult TRexSD::select_var_(
     }
 
     result.v_thresh = V(best_j);
+    result.T_star   = best_t + 1;   // the stopping time of the winning cell
     std::vector<int> sel;
     for (int i = 0; i < p; ++i)
         if (Phi_mat(best_t, i) > result.v_thresh) sel.push_back(i);
@@ -205,13 +208,75 @@ TRexSD::SelectResult TRexSD::select_var_(
 }
 
 // ========================================================================
-// Mask helper: which original variables are active in a solver
+// Jackknife of the FDP estimate of the selected cell over the K experiments
+// ========================================================================
+void TRexSD::run_FDP_hat_jackknife_(
+    const fj::ExperimentRecords& records, int T_history, TRexSDResult& out)
+{
+    double mean = trex::utils::fp_classify::quiet_nan();
+    double se   = trex::utils::fp_classify::quiet_nan();
+
+    if (out.T_star == 0) {
+        // No feasible cell: the selection is empty and its estimate is 0
+        mean = 0.0;
+        se   = 0.0;
+    } else if (records.size() >= 2 && T_history >= 1 && T_history <= (int)out.Phi_mat.rows()) {
+
+        // Voting level of the selection on the grid (v_thresh is one of its entries)
+        Eigen::Index v_idx = -1;
+        for (Eigen::Index i = 0; i < out.V.size(); ++i) {
+            if (out.V(i) == out.v_thresh) { v_idx = i; break; }
+        }
+
+        if (v_idx >= 0) {
+            const int p = (int)out.Phi_mat.cols();
+            // The occurrences of the full run at the cell hold the selection and the set above 0.5
+            const Eigen::VectorXd Phi_held = out.Phi_mat.row(T_history - 1).transpose();
+            if ((Phi_held.array() > out.v_thresh).count() == 0) {
+                // An empty selection has the estimate 0 from every set of experiments
+                mean = 0.0;
+                se   = 0.0;
+            } else {
+                const auto estimate = [&](const Eigen::MatrixXd& phi_T_mat) {
+                    const Eigen::VectorXd Phi_prime =
+                        Phi_prime_fun_(p, T_history, out.num_dummies, phi_T_mat, Phi_held);
+                    return fdp_hat_(out.V, Phi_held, Phi_prime)(v_idx);
+                };
+                const fj::JackknifeResult jack = fj::jackknife_over_experiments(
+                    records, (std::size_t)p, (std::size_t)T_history, estimate);
+                mean = std::max(0.0, std::min(1.0, jack.mean));
+                se   = jack.standard_error;
+            }
+        }
+    }
+
+    out.mean_FDP_hat = mean;
+    out.sd_FDP_hat   = se;
+}
+
+// ========================================================================
+// Mask helpers: which original variables are active in a solver
 // ========================================================================
 namespace {
 inline void fill_mask_(const tsolvers::sd::SDTSolver_Base& solver, int p,
                        Eigen::VectorXd& mask) {
     for (std::size_t j : solver.get_selected_originals())
         if (j < (std::size_t)p) mask((Eigen::Index)j) = 1.0;
+}
+
+/**
+ * @brief Original variables whose entry of a 0/1 mask is set.
+ *
+ * @param mask Mask of one experiment at one stopping time (length p).
+ *
+ * @return The indices of the set entries, each once and in rising order.
+ */
+template <class Mask>
+std::vector<std::size_t> active_originals_(const Mask& mask) {
+    std::vector<std::size_t> active;
+    for (Eigen::Index j = 0; j < mask.size(); ++j)
+        if (mask(j) != 0.0) active.push_back(static_cast<std::size_t>(j));
+    return active;
 }
 }  // namespace
 
@@ -233,6 +298,9 @@ TRexSDResult TRexSD::run_fixed_T_(
 
     Eigen::VectorXd Phi = Eigen::VectorXd::Zero(p);
 
+    // Outcome of each experiment at T_fixed, kept for the jackknife of the FDP estimate
+    fj::ExperimentRecords records(opt_.K);
+
     #ifdef _OPENMP
     #pragma omp parallel for num_threads(n_threads) schedule(dynamic)
     #endif
@@ -240,6 +308,8 @@ TRexSDResult TRexSD::run_fixed_T_(
         solvers[k]->execute_step((std::size_t)T_fixed, true);
         Eigen::VectorXd mask = Eigen::VectorXd::Zero(p);
         fill_mask_(*solvers[k], p, mask);
+        // Entry k belongs to this experiment alone
+        records[k].push_back(active_originals_(mask));
         #ifdef _OPENMP
         #pragma omp critical
         #endif
@@ -281,6 +351,7 @@ TRexSDResult TRexSD::run_fixed_T_(
     for (int k = 0; k < (int)sel.size(); ++k) out.selected_var(k) = sel[k];
     out.v_thresh    = best_v;
     out.T_stop      = T_fixed;
+    out.T_star      = (best_j >= 0) ? T_fixed : 0;
     out.num_dummies = num_dummies;
     out.V           = V;
     out.FDP_hat_mat.resize(1, n_v);
@@ -289,6 +360,9 @@ TRexSDResult TRexSD::run_fixed_T_(
     out.Phi_mat.row(0) = Phi.transpose();
     out.Phi_prime   = std::move(pp);
     out.K           = opt_.K;
+
+    // The estimate of this path reads a history of one column, and so does its jackknife
+    run_FDP_hat_jackknife_(records, 1, out);
     return out;
 }
 
@@ -330,6 +404,14 @@ TRexSDResult TRexSD::run_posthoc_(
     Eigen::MatrixXd phi_T_mat = Eigen::MatrixXd::Zero(p, Tstop);
     for (int k = 0; k < opt_.K; ++k) phi_T_mat += per_solver_phi[k];
     phi_T_mat.array() /= double(opt_.K);
+
+    // Outcome of each experiment per stopping time, kept for the jackknife of the FDP estimate
+    fj::ExperimentRecords records(opt_.K);
+    for (int k = 0; k < opt_.K; ++k) {
+        records[k].reserve(Tstop);
+        for (int t = 0; t < Tstop; ++t)
+            records[k].push_back(active_originals_(per_solver_phi[k].col(t)));
+    }
     per_solver_phi.clear();
 
     Eigen::MatrixXd FDP_hat_mat(Tstop, n_v);
@@ -351,12 +433,16 @@ TRexSDResult TRexSD::run_posthoc_(
     out.selected_var = sel.selected_var;
     out.v_thresh     = sel.v_thresh;
     out.T_stop       = Tstop;
+    out.T_star       = sel.T_star;
     out.num_dummies  = num_dummies;
     out.V            = V;
     out.FDP_hat_mat  = std::move(FDP_hat_mat);
     out.Phi_mat      = std::move(Phi_mat);
     out.Phi_prime    = std::move(Phi_prime);
     out.K            = opt_.K;
+
+    // The estimate of the cell reads the history up to T_star
+    run_FDP_hat_jackknife_(records, out.T_star, out);
     return out;
 }
 
@@ -388,6 +474,9 @@ TRexSDResult TRexSD::run_early_stop_(
     int stale_count = 0;
     int prev_n_above = 0;
 
+    // Outcome of each experiment per stopping time, kept for the jackknife of the FDP estimate
+    fj::ExperimentRecords records(opt_.K);
+
     while (T_stop < Tstop) {
         const int T_next = std::min(T_stop + SW, Tstop);
         const int steps  = T_next - T_stop;
@@ -414,6 +503,11 @@ TRexSDResult TRexSD::run_early_stop_(
             Phi_t.array() /= double(opt_.K);
             phi_T_mat.col(T_stop + s) = Phi_t;
         }
+
+        // The masks of this stride end here: keep the outcomes of its steps
+        for (int k = 0; k < opt_.K; ++k)
+            for (int s = 0; s < steps; ++s)
+                records[k].push_back(active_originals_(local_masks[k].col(s)));
 
         T_stop = T_next;
 
@@ -475,12 +569,16 @@ TRexSDResult TRexSD::run_early_stop_(
     out.selected_var = sel.selected_var;
     out.v_thresh     = sel.v_thresh;
     out.T_stop       = T_rows;
+    out.T_star       = sel.T_star;
     out.num_dummies  = num_dummies;
     out.V            = V;
     out.FDP_hat_mat  = std::move(FDP_hat_mat);
     out.Phi_mat      = std::move(Phi_mat);
     out.Phi_prime    = std::move(Phi_prime);
     out.K            = opt_.K;
+
+    // The estimate of the cell reads the history up to T_star
+    run_FDP_hat_jackknife_(records, out.T_star, out);
     return out;
 }
 

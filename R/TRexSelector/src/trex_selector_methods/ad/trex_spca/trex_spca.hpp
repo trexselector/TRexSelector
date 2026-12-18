@@ -104,6 +104,18 @@ struct TRexSPCAResult {
      *  not the PEV of Definition 1 of the paper, whose denominator (signal
      *  EV plus mixed EV) needs the true support. */
     Eigen::VectorXd cumulative_explained_variance;
+
+    /** @brief Mean of the FDP estimate of the selection of each component over the K random
+     *  experiments (length M): mean_FDP_hat of the T-Rex+GVS run of the component, the mean of
+     *  its jackknife pseudo-values. 0 for a component without a selected variable. Empty
+     *  before select(). */
+    Eigen::VectorXd mean_FDP_hat;
+
+    /** @brief Standard error of the FDP estimate of each component with respect to the K
+     *  random experiments (length M): sd_FDP_hat of the T-Rex+GVS run of the component. It
+     *  carries no confidence level. The M components belong to M responses, so the entries
+     *  are not pooled. Empty before select(). */
+    Eigen::VectorXd sd_FDP_hat;
 };
 
 
@@ -357,6 +369,14 @@ public:
     const Eigen::VectorXd& get_cumulative_explained_variance() const noexcept {
         return result_.cumulative_explained_variance;
     }
+
+    /** @brief Mean of the FDP estimate of the selection of each component over the K random
+     *  experiments (length M, TRexSPCAResult::mean_FDP_hat). Empty before select(). */
+    const Eigen::VectorXd& get_mean_FDP_hat() const noexcept { return result_.mean_FDP_hat; }
+
+    /** @brief Standard error of the FDP estimate of each component with respect to the K random
+     *  experiments (length M, TRexSPCAResult::sd_FDP_hat). Empty before select(). */
+    const Eigen::VectorXd& get_sd_FDP_hat() const noexcept { return result_.sd_FDP_hat; }
 
 
 protected:

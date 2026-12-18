@@ -122,6 +122,21 @@ time \code{T_stop} is not part of it, and one row for
     \item{\code{Phi_prime}}{Calibrated relative occurrences used by the FDP
 estimate (length p), at most 1 and possibly negative.}
 
+    \item{\code{mean_FDP_hat}}{Mean of the FDP estimate of the selection over the K random
+experiments: the mean of the K jackknife pseudo-values at the cell (\code{v_thresh},
+\code{T_star}), cut to \code{[0, 1]}. Each pseudo-value leaves one experiment out and keeps the
+selection of the run. 0 for an empty selection. It is no part of the selection rule and
+can lie above \code{tFDR}. \code{NaN} before \code{select()} and in a selector that does
+not compute it, which is T-Rex+Screening (see \code{\link{TRexScreeningSelector}}).}
+
+    \item{\code{sd_FDP_hat}}{Standard error of the FDP estimate of the selection with respect to the
+K random experiments: the standard deviation of the pseudo-values over \code{sqrt(K)}.
+It describes the influence of the dummies on the estimate and carries no confidence
+level. It rests on K - 1 degrees of freedom. Under the permutation strategies of the
+L-loop the experiments share one base matrix, and it covers the permutations only.
+It is 0 when no left-out experiment moves the estimate, also for a selection that is
+not empty. 0 for an empty selection, and \code{NaN} as \code{mean_FDP_hat}.}
+
     \item{\code{X_means}}{Column means of \code{X} that the selector subtracted
 (zeros under \code{scaling_mode = "NONE"}).}
 
@@ -227,10 +242,11 @@ garbage-collected.
 fields of the result of the C++ library in their order: \code{selected_var},
 \code{selected_indices} (1-based), \code{v_thresh}, \code{R_mat}, \code{T_stop}, \code{T_star},
 \code{num_dummies},
-\code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime} and
-\code{voting_grid}. It is assembled from the fields at every call and holds no pointer,
-so it survives \code{saveRDS()} and the return from a parallel worker. Before
-\code{select()} the matrices are empty and \code{T_stop} and \code{T_star} are 0.
+\code{dummy_multiplier_L}, \code{FDP_hat_mat}, \code{Phi_mat}, \code{Phi_prime},
+\code{voting_grid}, \code{mean_FDP_hat} and \code{sd_FDP_hat}. It is assembled from the
+fields at every call and holds no pointer, so it survives \code{saveRDS()} and the return
+from a parallel worker. Before \code{select()} the matrices are empty, \code{T_stop} and
+\code{T_star} are 0, and \code{mean_FDP_hat} and \code{sd_FDP_hat} are \code{NaN}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSelector$get_result()}
@@ -280,6 +296,12 @@ whose FDP estimate does not exceed \code{tFDR}. Among equal counts
 the highest voting level wins, then the latest stopping time. The
 stopping time of the selection is therefore below \code{T_stop},
 mostly by one and sometimes by more.
+
+After the selection a jackknife over the K random experiments gives
+\code{mean_FDP_hat} and \code{sd_FDP_hat}: each experiment is left out
+once, and the FDP estimate of the selected cell is formed again from
+the others with the selection held. The step reads the outcomes of
+the experiments and changes no other result.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSelector$select()}

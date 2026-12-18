@@ -1,6 +1,9 @@
 """
 Tests for TRexSelector: properties, type checks, and consistency.
 """
+import copy
+import math
+import pickle
 import re
 
 import numpy as np
@@ -896,6 +899,186 @@ def test_voting_grid_ends_at_the_last_point_below_one(signal_data):
         assert np.array_equal(grid, expected)
         assert sel.FDP_hat_mat.shape[1] == grid.size
         assert sel.v_thresh in grid or (sel.v_thresh == 1.0 and sel.T_star == 0)
+
+
+# ---------------------------------------------------------------------------
+# The jackknife of the FDP estimate: mean_FDP_hat and sd_FDP_hat
+# ---------------------------------------------------------------------------
+
+def _jackknife_selector(name, X, y, K=10, tFDR=0.2, seed=42):
+    """A selector of the family on its own copy of the data, with K random experiments and no output."""
+    fields = {"K": K, "seed": seed, "verbose": False}
+    if name != "TRexScreeningSelector":
+        fields["tFDR"] = tFDR
+    if name == "TRexGVSSelector":
+        fields["lambda2"] = 1.0
+    if name == "TRexTikhonovSelector":
+        fields.update(tikhonov_K=np.eye(X.shape[1]), lambda2=1.0)
+    control = getattr(trexselector, name.removesuffix("Selector") + "Control")(**fields)
+    return getattr(trexselector, name)(X.copy(order="F"), y.copy(), control)
+
+
+def _both_nan(holder):
+    """Whether the two numbers of a selector or of a result are floats that are NaN."""
+    values = (holder.mean_FDP_hat, holder.sd_FDP_hat)
+    return all(isinstance(value, float) and math.isnan(value) for value in values)
+
+
+@pytest.mark.parametrize("name", ["TRexSelector", "TRexDASelector", "TRexGVSSelector", "TRexTikhonovSelector",
+                                  "TRexScreeningSelector"])
+def test_the_mean_and_the_standard_error_of_the_FDP_estimate_are_nan_before_select(name):
+    X, y = _run_data()
+    sel = _jackknife_selector(name, X, y)
+    assert _both_nan(sel)
+    assert _both_nan(sel.get_result())
+    # A selector that gave X back without a run has computed nothing either
+    sel.restore()
+    assert _both_nan(sel)
+    assert _both_nan(sel.get_result())
+
+
+@pytest.mark.parametrize("name", ["TRexSelector", "TRexGVSSelector", "TRexTikhonovSelector"])
+def test_select_gives_the_mean_and_the_standard_error_of_the_FDP_estimate(name):
+    """Every run gives finite numbers, the mean in [0, 1] and a standard error that is not negative. Three
+    seeds draw three sets of dummies, and the runs of the test hold a run that selects, so that the two
+    numbers come from the jackknife there and not from an empty selection."""
+    X, y = _run_data()
+    selecting_runs = 0
+    for seed in (42, 43, 44):
+        sel = _jackknife_selector(name, X, y, seed=seed)
+        returned = sel.select()
+        if returned.selected_indices:
+            assert returned.T_star > 0, seed
+            selecting_runs += 1
+        else:
+            assert (sel.mean_FDP_hat, sel.sd_FDP_hat) == (0.0, 0.0), seed
+
+        assert isinstance(sel.mean_FDP_hat, float) and isinstance(sel.sd_FDP_hat, float)
+        assert math.isfinite(sel.mean_FDP_hat) and math.isfinite(sel.sd_FDP_hat), seed
+        assert 0.0 <= sel.mean_FDP_hat <= 1.0, seed
+        assert sel.sd_FDP_hat >= 0.0, seed
+        # The result of select(), get_result() and the properties carry the same two numbers
+        for result in (returned, sel.get_result()):
+            assert result.mean_FDP_hat == sel.mean_FDP_hat, seed
+            assert result.sd_FDP_hat == sel.sd_FDP_hat, seed
+
+        # A seeded run repeats the two numbers bit for bit
+        again = _jackknife_selector(name, X, y, seed=seed)
+        again.select()
+        assert (again.mean_FDP_hat, again.sd_FDP_hat) == (sel.mean_FDP_hat, sel.sd_FDP_hat), seed
+    assert selecting_runs > 0
+
+
+def test_the_mean_and_the_standard_error_do_not_depend_on_the_threads_of_the_experiments():
+    """The jackknife leaves the experiments out in their order, so a run with two or four threads of the
+    K-loop gives the two numbers of the serial run bit for bit, beside the same result."""
+    X, y = _run_data()
+
+    def run(threads):
+        ctrl = trexselector.TRexControl(K=10, tFDR=0.2, seed=42, verbose=False)
+        if threads > 1:
+            ctrl.parallel_rnd_experiments = True
+            ctrl.max_outer_threads = threads
+        return trexselector.TRexSelector(X.copy(order="F"), y.copy(), ctrl).select()
+
+    serial = run(1)
+    assert math.isfinite(serial.mean_FDP_hat) and math.isfinite(serial.sd_FDP_hat)
+    for threads in (2, 4):
+        threaded = run(threads)
+        _same_result(serial, threaded)
+        assert (threaded.mean_FDP_hat, threaded.sd_FDP_hat) == (serial.mean_FDP_hat, serial.sd_FDP_hat), threads
+
+
+def test_an_empty_selection_reports_zero_for_the_mean_and_the_standard_error():
+    """A response of pure noise at a low target: every run with an empty selection reports 0 and 0, and
+    the runs of the test hold such a run."""
+    empty_runs = 0
+    for seed in range(5):
+        rng = np.random.default_rng(100 + seed)
+        X = np.asfortranarray(rng.standard_normal((100, 80)))
+        y = rng.standard_normal(100)
+        sel = trexselector.TRexSelector(X, y, trexselector.TRexControl(K=20, tFDR=0.01, seed=seed, verbose=False))
+        result = sel.select()
+        assert math.isfinite(result.mean_FDP_hat) and math.isfinite(result.sd_FDP_hat)
+        if not result.selected_indices:
+            empty_runs += 1
+            assert (result.mean_FDP_hat, result.sd_FDP_hat) == (0.0, 0.0)
+            assert (sel.mean_FDP_hat, sel.sd_FDP_hat) == (0.0, 0.0)
+    assert empty_runs > 0
+
+
+def test_the_screening_reports_nan_for_the_mean_and_the_standard_error_after_a_run():
+    """The estimate of T-Rex+Screening is 1 / R at one stopping time, so the two numbers are not computed."""
+    X, y = _run_data()
+    sel = _jackknife_selector("TRexScreeningSelector", X, y)
+    returned = sel.select()
+    assert returned.T_stop == 1 and sel.can_select() is False       # the run took place
+    assert _both_nan(returned)
+    assert _both_nan(sel.get_result())
+    assert _both_nan(sel)
+
+
+def _ar1_design(seed, n=150, p=60, rho=0.7):
+    """A design whose neighboring columns are correlated, AR(1), with three active variables far apart."""
+    rng = np.random.default_rng(seed)
+    X = np.zeros((n, p), order="F")
+    X[:, 0] = rng.standard_normal(n)
+    for j in range(1, p):
+        X[:, j] = rho * X[:, j - 1] + np.sqrt(1 - rho**2) * rng.standard_normal(n)
+    beta = np.zeros(p)
+    beta[[9, 29, 49]] = 2.0
+    return X, X @ beta + rng.standard_normal(n)
+
+
+@pytest.mark.parametrize("method", ["BT", "AR1"])
+def test_the_dependency_aware_selector_gives_the_two_numbers_at_its_selected_cell(method, warning_texts):
+    """T-Rex+DA with its default method BT and with AR1 at a supplied coefficient above rho_thresh_da: every
+    run gives finite numbers, the same in the result, in get_result(), in the properties and behind a
+    pickle. A run with an empty selection reports 0 and 0, and the runs of the test hold a run that selects."""
+    def selector(X, y, seed):
+        fields = {"K": 10, "tFDR": 0.2, "seed": seed, "verbose": False}
+        if method == "AR1":
+            fields.update(da_method=trexselector.DAMethod.AR1, corr_coef=0.7)
+            assert fields["corr_coef"] > trexselector.TRexDAControl().rho_thresh_da
+        return trexselector.TRexDASelector(X.copy(order="F"), y.copy(), trexselector.TRexDAControl(**fields))
+
+    designs = [(seed, *_ar1_design(seed)) for seed in range(1, 7)] + [(42, *_run_data())]
+    selecting_runs = 0
+    for seed, X, y in designs:
+        sel = selector(X, y, seed)
+        returned, texts = warning_texts(sel.select)
+        assert texts == [], (seed, texts)
+        assert sel.da_method_used == getattr(trexselector.DAMethod, method)
+
+        numbers = (sel.mean_FDP_hat, sel.sd_FDP_hat)
+        assert all(isinstance(number, float) and math.isfinite(number) for number in numbers), (seed, numbers)
+        assert 0.0 <= sel.mean_FDP_hat <= 1.0 and sel.sd_FDP_hat >= 0.0, (seed, numbers)
+        for result in (returned, sel.get_result(), pickle.loads(pickle.dumps(returned)), copy.deepcopy(returned)):
+            assert isinstance(result, trexselector.TRexDAResult)
+            assert (result.mean_FDP_hat, result.sd_FDP_hat) == numbers, seed
+        if returned.selected_indices:
+            selecting_runs += 1
+        else:
+            assert numbers == (0.0, 0.0), seed
+
+        # A seeded run repeats the two numbers bit for bit
+        again = selector(X, y, seed)
+        again.select()
+        assert (again.mean_FDP_hat, again.sd_FDP_hat) == numbers, seed
+    assert selecting_runs > 0
+
+
+def test_the_mean_and_the_standard_error_of_the_FDP_estimate_are_read_only():
+    X, y = _run_data()
+    sel = _jackknife_selector("TRexSelector", X, y)
+    result = sel.select()
+    for holder in (sel, result):
+        kept = (holder.mean_FDP_hat, holder.sd_FDP_hat)
+        assert all(math.isfinite(value) for value in kept)
+        for field in ("mean_FDP_hat", "sd_FDP_hat"):
+            with pytest.raises(AttributeError):
+                setattr(holder, field, 0.5)
+        assert (holder.mean_FDP_hat, holder.sd_FDP_hat) == kept
 
 
 @pytest.mark.parametrize("name", ["TRexControl", "TRexDAControl", "TRexGVSControl", "TRexScreeningControl",

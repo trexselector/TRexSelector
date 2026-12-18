@@ -9,6 +9,7 @@
 #include <Eigen/Dense>
 
 // std includes
+#include <cmath>
 #include <algorithm>
 #include <limits>
 #include <random>
@@ -235,6 +236,46 @@ TEST_F(TRexSPCATest, ActiveSets_IndicesInBounds) {
             EXPECT_GE(idx, 0);
             EXPECT_LT(idx, p);
         }
+    }
+}
+
+
+// ========================================================================================
+// Jackknife of the FDP estimate per component
+// ========================================================================================
+
+/** @brief Every component reports the mean and the standard error of the FDP estimate of its
+ *  T-Rex+GVS run: one entry per component, the mean in [0, 1], a standard error that is not
+ *  negative, 0 for a component without a selected variable, and the getters give the vectors of
+ *  the result. Before select() the vectors are empty. */
+TEST_F(TRexSPCATest, Jackknife_OnePairPerComponent) {
+    auto spca_control = fast_ctrl();
+    spca_control.M = M;
+    spca_control.K = 6;
+    spca_control.tFDR = 0.2;
+    spca_control.seed = seed;
+    TRexSPCASelector spca(X_map, spca_control);
+    EXPECT_EQ(spca.get_mean_FDP_hat().size(), 0);
+    EXPECT_EQ(spca.get_sd_FDP_hat().size(), 0);
+    const auto result = spca.select();
+
+    ASSERT_EQ(result.mean_FDP_hat.size(), M);
+    ASSERT_EQ(result.sd_FDP_hat.size(), M);
+    for (Eigen::Index m = 0; m < M; ++m) {
+        SCOPED_TRACE(testing::Message() << "component " << m);
+        const double mean = result.mean_FDP_hat(m);
+        const double se   = result.sd_FDP_hat(m);
+        EXPECT_TRUE(std::isfinite(mean));
+        EXPECT_TRUE(std::isfinite(se));
+        EXPECT_GE(mean, 0.0);
+        EXPECT_LE(mean, 1.0);
+        EXPECT_GE(se, 0.0);
+        if (result.active_sets[static_cast<std::size_t>(m)].empty()) {
+            EXPECT_EQ(mean, 0.0);
+            EXPECT_EQ(se, 0.0);
+        }
+        EXPECT_EQ(mean, spca.get_mean_FDP_hat()(m));
+        EXPECT_EQ(se, spca.get_sd_FDP_hat()(m));
     }
 }
 

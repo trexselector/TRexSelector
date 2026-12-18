@@ -168,6 +168,12 @@ class TRexSelector:
         satisfies the constraint the selection is empty, ``v_thresh`` is 1
         and ``T_star`` is 0.
 
+        After the selection a jackknife over the K random experiments gives
+        ``mean_FDP_hat`` and ``sd_FDP_hat``: each experiment is left out once,
+        and the FDP estimate of the selected cell is formed again from the
+        others with the selection held. The step reads the outcomes of the
+        experiments and changes no other result.
+
         Returns
         -------
         TRexResult
@@ -207,8 +213,9 @@ class TRexSelector:
 
         The result is assembled from the state of the selector at every call,
         so keep the returned object when it is read more than once. Before
-        ``select()`` the matrices are empty and ``T_stop`` and ``T_star`` are 0.
-        A derived selector returns its own result type.
+        ``select()`` the matrices are empty, ``T_stop`` and ``T_star`` are 0,
+        and ``mean_FDP_hat`` and ``sd_FDP_hat`` are NaN. A derived selector
+        returns its own result type.
 
         Returns
         -------
@@ -325,6 +332,29 @@ class TRexSelector:
         """Calibrated relative occurrences that enter the FDP estimate (length p),
         at most 1 and possibly negative."""
         return self._selector.get_Phi_prime()
+
+    @property
+    def mean_FDP_hat(self) -> float:
+        """Mean of the FDP estimate of the selection over the K random experiments:
+        the mean of the K jackknife pseudo-values at the cell (``v_thresh``,
+        ``T_star``), cut to [0, 1]. Each pseudo-value leaves one experiment out and
+        keeps the selection of the run. 0 for an empty selection and NaN before a
+        run. It is no part of the selection rule and can lie above ``tFDR``.
+        T-Rex+DA, T-Rex+GVS and T-Rex+Tikhonov compute it at the cell of their
+        selection, and T-Rex+Screening reports NaN (see its notes)."""
+        return self._selector.get_mean_FDP_hat()
+
+    @property
+    def sd_FDP_hat(self) -> float:
+        """Standard error of the FDP estimate of the selection with respect to the K
+        random experiments: the standard deviation of the pseudo-values over
+        sqrt(K). It describes the influence of the dummies on the estimate and
+        carries no confidence level. It rests on K - 1 degrees of freedom. Under
+        the permutation strategies of the L-loop the experiments share one base
+        matrix, and it covers the permutations only. It is 0 when no left-out
+        experiment moves the estimate, also for a selection that is not empty. 0
+        for an empty selection, and NaN where ``mean_FDP_hat`` is NaN."""
+        return self._selector.get_sd_FDP_hat()
 
     @property
     def X_means(self) -> np.ndarray:
@@ -1109,9 +1139,10 @@ class TRexSPCASelector:
         Returns
         -------
         TRexSPCAResult
-            The scores ``Z``, the sparse loadings ``V``, the ``active_sets`` and
-            the two explained variances. The properties of the selector hold
-            the same values.
+            The scores ``Z``, the sparse loadings ``V``, the ``active_sets``,
+            the two explained variances and, per component, ``mean_FDP_hat``
+            and ``sd_FDP_hat``. The properties of the selector hold the same
+            values.
         """
         values = {name: value for name, value in (("M", M), ("tFDR", tFDR)) if value is not None}
         if values:
@@ -1127,8 +1158,9 @@ class TRexSPCASelector:
 
     def get_result(self) -> TRexSPCAResult:
         """The ``TRexSPCAResult`` of the last ``select()``: the scores, the sparse
-        loadings, the active sets and the two explained variances. Before
-        ``select()`` its fields are empty, and so are the five properties of the
+        loadings, the active sets, the two explained variances and, per
+        component, the mean and the standard error of the FDP estimate. Before
+        ``select()`` its fields are empty, and so are the seven properties of the
         selector."""
         return self._result
 
@@ -1170,6 +1202,22 @@ class TRexSPCASelector:
         PEV of Definition 1 of the paper, whose denominator (signal EV plus
         mixed EV) needs the true support."""
         return self._result.cumulative_explained_variance
+
+    @property
+    def mean_FDP_hat(self) -> np.ndarray:
+        """Mean of the FDP estimate of the selection of each component over the K
+        random experiments (length M): ``mean_FDP_hat`` of the T-Rex+GVS run of
+        the component, the mean of its jackknife pseudo-values. 0 for a component
+        without a selected variable. Empty before ``select()``."""
+        return self._result.mean_FDP_hat
+
+    @property
+    def sd_FDP_hat(self) -> np.ndarray:
+        """Standard error of the FDP estimate of each component with respect to the
+        K random experiments (length M): ``sd_FDP_hat`` of the T-Rex+GVS run of
+        the component. It carries no confidence level. The M components belong to
+        M responses, so the entries are not pooled. Empty before ``select()``."""
+        return self._result.sd_FDP_hat
 
 
 __all__ = [

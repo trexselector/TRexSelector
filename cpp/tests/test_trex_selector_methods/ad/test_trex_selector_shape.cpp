@@ -16,6 +16,7 @@
 #include <Eigen/Dense>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <new>
@@ -291,6 +292,9 @@ void expectAnEmptyResultBeforeSelect(const Data& d, Control control, const char*
     EXPECT_EQ(result.dummy_multiplier_L, 0u) << name;
     EXPECT_EQ(result.selected_var.size(), 0) << name;
     EXPECT_TRUE(result.selected_indices.empty()) << name;
+    // The mean and the standard error of the FDP estimate are "not computed" before a run
+    EXPECT_TRUE(std::isnan(result.mean_FDP_hat)) << name;
+    EXPECT_TRUE(std::isnan(result.sd_FDP_hat)) << name;
     selector->~Selector();
     ::operator delete(memory, std::align_val_t(alignof(Selector)));
 }

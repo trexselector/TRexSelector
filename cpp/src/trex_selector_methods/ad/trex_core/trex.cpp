@@ -500,12 +500,18 @@ TRexResult TRexSelector::select() {
     result.voting_grid = voting_grid_;
 
     store_results(result);
+
+    // 5a. Jackknife of the FDP estimate over the K random experiments
+    //     (reads the outcomes of the last step, changes no other result)
+    // -----------------------------------------------------
+    run_FDP_hat_jackknife(result);
+
     if (verbose_) {
         print_progress("Selection complete. Selected "
                       + std::to_string(get_num_selected()) + " variables.");
     }
 
-    // 5a. Variant-specific result widening / cleanup hook (default: returns
+    // 5b. Variant-specific result widening / cleanup hook (default: returns
     //     `result` unchanged). Fires while X is still normalized so subclasses
     //     can rely on `*X_` reflecting the operating data.
     // -----------------------------------------------------
@@ -1012,6 +1018,50 @@ void TRexSelector::prepare_dummies_for_L_step(LStepContext& ctx) {
             throw std::logic_error(selector_name_ + ": unsupported L-loop strategy.");
         }
     }
+}
+
+
+fj::ExperimentRecords TRexSelector::take_experiment_records() {
+    return experiment_runner_->take_experiment_records();
+}
+
+
+void TRexSelector::run_FDP_hat_jackknife(TRexResult& result) {
+
+    const fj::ExperimentRecords records = take_experiment_records();
+
+    double mean = trex::utils::fp_classify::quiet_nan();
+    double se   = trex::utils::fp_classify::quiet_nan();
+
+    if (T_star_ == 0 || selected_indices_.empty()) {
+        // An empty selection has the estimate 0 from every set of experiments
+        mean = 0.0;
+        se   = 0.0;
+    } else if (records.size() >= 2 && static_cast<Eigen::Index>(T_star_) <= Phi_mat_.rows()) {
+
+        // Voting level of the selection on the grid (v_thresh_ is one of its entries)
+        Eigen::Index v_idx = -1;
+        for (Eigen::Index i = 0; i < voting_grid_.size(); ++i) {
+            if (voting_grid_(i) == v_thresh_) { v_idx = i; break; }
+        }
+
+        if (v_idx >= 0) {
+            // The occurrences of the full run at T_star hold the selection and the set above 0.5
+            const Eigen::VectorXd Phi_held = Phi_mat_.row(static_cast<Eigen::Index>(T_star_) - 1).transpose();
+            const auto estimate = [&](const Eigen::MatrixXd& phi_T_mat) {
+                const Eigen::VectorXd Phi_prime = compute_Phi_prime(phi_T_mat, Phi_held, num_dummies_);
+                return compute_FDP_hat(voting_grid_, Phi_held, Phi_prime)(v_idx);
+            };
+            const fj::JackknifeResult jack = fj::jackknife_over_experiments(records, p_, T_star_, estimate);
+            mean = std::max(0.0, std::min(1.0, jack.mean));
+            se   = jack.standard_error;
+        }
+    }
+
+    mean_FDP_hat_       = mean;
+    sd_FDP_hat_         = se;
+    result.mean_FDP_hat = mean;
+    result.sd_FDP_hat   = se;
 }
 
 
@@ -1535,6 +1585,8 @@ TRexResult TRexSelector::get_result() const {
     result.Phi_mat = Phi_mat_;
     result.Phi_prime = Phi_prime_;
     result.voting_grid = voting_grid_;
+    result.mean_FDP_hat = mean_FDP_hat_;
+    result.sd_FDP_hat = sd_FDP_hat_;
     return result;
 }
 

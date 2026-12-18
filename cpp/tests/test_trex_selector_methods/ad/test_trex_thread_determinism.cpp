@@ -22,6 +22,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
 
@@ -116,6 +118,11 @@ void expectSameSelection(const TRexResult& ref,
     expectBitwiseEqual(ref.FDP_hat_mat, run.FDP_hat_mat, "FDP_hat_mat");
     expectBitwiseEqual(ref.R_mat, run.R_mat, "R_mat");
     expectBitwiseEqual(ref.Phi_prime, run.Phi_prime, "Phi_prime");
+    // The jackknife of the FDP estimate runs over the experiments in their order
+    EXPECT_TRUE(ref.mean_FDP_hat == run.mean_FDP_hat
+                || (std::isnan(ref.mean_FDP_hat) && std::isnan(run.mean_FDP_hat))) << "mean_FDP_hat";
+    EXPECT_TRUE(ref.sd_FDP_hat == run.sd_FDP_hat
+                || (std::isnan(ref.sd_FDP_hat) && std::isnan(run.sd_FDP_hat))) << "sd_FDP_hat";
 }
 
 /** @brief Run every setting and compare it with the first. */

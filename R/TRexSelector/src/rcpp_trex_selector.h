@@ -172,6 +172,12 @@ public:
     /** @brief Get Phi prime vector. */
     const Eigen::VectorXd& get_Phi_prime() const noexcept { return selector_->get_Phi_prime(); }
 
+    /** @brief Get the mean of the FDP estimate of the selection over the K random experiments. */
+    double get_mean_FDP_hat() const noexcept { return selector_->get_mean_FDP_hat(); }
+
+    /** @brief Get the standard error of the FDP estimate of the selection over the K random experiments. */
+    double get_sd_FDP_hat() const noexcept { return selector_->get_sd_FDP_hat(); }
+
     /** @brief Get dummy multiplier L. */
     std::size_t get_dummy_multiplier_L() const noexcept { return selector_->get_dummy_multiplier_L(); }
 };

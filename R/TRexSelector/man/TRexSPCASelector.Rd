@@ -94,7 +94,7 @@ Other T-Rex selectors and controls:
 the new field.}
 
     \item{\code{Z}}{Scores of the sparse components (n x M): column m is the centered \code{X}
-times column m of \code{V}. Before \code{select()} this field and the four that follow
+times column m of \code{V}. Before \code{select()} this field and the six that follow
 are empty, as \code{get_result()} gives them.}
 
     \item{\code{V}}{Sparse loadings (p x M), each column of unit L2 norm. In \code{"ACTIVE_SET"}
@@ -115,6 +115,16 @@ not orthogonal.}
 variance of the centered \code{X} (length M), between 0 and 1. It is not the PEV of
 Definition 1 of the paper, whose denominator (signal EV plus mixed EV) needs the true
 support.}
+
+    \item{\code{mean_FDP_hat}}{Mean of the FDP estimate of the selection of each component over the K
+random experiments (length M): \code{mean_FDP_hat} of the T-Rex+GVS run of the component
+(see \code{\link{TRexSelector}}), the mean of its jackknife pseudo-values. 0 for a
+component without a selected variable.}
+
+    \item{\code{sd_FDP_hat}}{Standard error of the FDP estimate of each component with respect to the
+K random experiments (length M): \code{sd_FDP_hat} of the T-Rex+GVS run of the component.
+It carries no confidence level. The M components belong to M responses, so the entries
+are not pooled.}
   }
   \if{html}{\out{</div>}}
 }
@@ -162,9 +172,9 @@ that the selector refuses stops the construction.}
 \if{latex}{\out{\hypertarget{method-TRexSPCASelector-get_result}{}}}
 \subsection{\code{TRexSPCASelector$get_result()}}{
   The result of the run as a plain list of class \code{TRexSPCAResult}, with
-\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
-\code{cumulative_explained_variance}, in the order of the C++ library. Before \code{select()}
-the matrices and vectors are empty.
+\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance},
+\code{cumulative_explained_variance}, \code{mean_FDP_hat} and \code{sd_FDP_hat}, in the order
+of the C++ library. Before \code{select()} the matrices and vectors are empty.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TRexSPCASelector$get_result()}
@@ -204,8 +214,8 @@ T-Rex selectors: a second call stops with an error.
   }
   \subsection{Returns}{
     Invisible \code{self} for method chaining. The results are in the fields
-\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance} and
-\code{cumulative_explained_variance}.
+\code{Z}, \code{V}, \code{active_sets}, \code{adjusted_explained_variance},
+\code{cumulative_explained_variance}, \code{mean_FDP_hat} and \code{sd_FDP_hat}.
   }
 }
 
