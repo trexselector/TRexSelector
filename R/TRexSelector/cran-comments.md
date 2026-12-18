@@ -38,13 +38,33 @@ NEWS.md lists every change, the corrections under "Fixed". The package has no re
   without a warning.
 * The MinGW-w64 cross compiler (GCC 13, x86_64) with the flags of R on Windows: the 33 compilation units
   compile without a warning from the package's own sources.
+* win-builder, R-release (R 4.6.2) and R-devel (2026-12-16 r91107), both with GCC 14.3 on Windows Server
+  2022: `R CMD check --as-cran`, the vignettes built there as well.
+* The 20 containers that the R-hub project provides for CRAN's Linux flavors and additional checks
+  (x86_64, R-devel 2026-11-18 r90935, R 4.6.2 Patched in `ubuntu-next`, R 4.6.2 in `ubuntu-release` and
+  `lto`), each with the check settings of its image and `OMP_THREAD_LIMIT=2`:
+  * `ubuntu-clang`, `ubuntu-gcc16`, `ubuntu-next` and `ubuntu-release` (the counterparts of debian-clang,
+    debian-gcc, r-patched-linux and r-release-linux), `clang23` (clang 23 with libc++ and the flags of
+    the fedora-clang flavor), `debian-clang`, `gcc16`, `atlas`, `blis`, `mkl`, `nold`, `lto`, `donttest`
+    and `nosuggests`: no ERROR and no WARNING, and the testthat suite passes.
+  * `clang-asan`, `clang-ubsan` and `gcc-asan`: Status OK, and no sanitizer report in any output.
+  * `valgrind`: Status OK. The examples run without a record, and the tests without an invalid access,
+    a use of an uninitialised value or a definite leak. The one record, 384 bytes "possibly lost" below
+    `pthread_create` in libgomp, is the thread-local storage of the OpenMP worker thread. A ten-line
+    OpenMP program without code of the package shows it in this image as well.
+  * `rchk`: no report for a source file of the package. The reported lines are in Rcpp's headers.
+  * `vnu`: the HTML of the help pages validates (errors 0, warnings 0).
 * The package's GitHub Actions jobs: install, the testthat suite and `R CMD check` with the vignettes
   built and re-built on Ubuntu, macOS and Windows (R release), the sequential build without OpenMP on
   Ubuntu, and Windows with the daily R-devel snapshot.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes on macOS.
+0 errors | 0 warnings | 0 notes on macOS. win-builder reports the incoming-feasibility NOTE alone on
+R-release and on R-devel. Its URL check got a 404 for MIGRATION.md on the main branch of the GitHub
+repository, because the file is new in this release and the branch receives it before the submission. On
+R-devel `www.gnu.org` did not answer in time. In a separate test the server refused new connections from
+one address for several minutes after a few quick ones, and the link itself is valid.
 
 Two NOTEs in the R-devel container, both from the container itself:
 
@@ -52,6 +72,10 @@ Two NOTEs in the R-devel container, both from the container itself:
   `-Werror=format-security` and `-Wformat`. They come from the Makeconf of Debian's R-devel build,
   not from the package's configure or Makevars.
 * checking HTML version of manual ... NOTE: math rendering skipped, as V8 is unavailable there.
+
+The R-hub containers report one NOTE at most, from the container itself: the math rendering NOTE above
+in `ubuntu-clang`, `ubuntu-gcc16`, `ubuntu-next`, `ubuntu-release` and `lto`, and in `debian-clang` the
+non-portable flag `-Wp,-D_FORTIFY_SOURCE=3` that the image sets and the package does not.
 
 Two NOTEs on Ubuntu:
 
