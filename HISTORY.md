@@ -54,6 +54,14 @@ and the block below lists what changes for code of the earlier versions. The ver
 
 ### 2026-12-18
 
+#### The root README points to the migration guide
+
+- Fabian chose the wording. The section "Repository Layout" of README.md lists MIGRATION.md after the three
+  components and says what it holds: every name that changed in C++ 1.1.0, R 2.1.0 and Python 1.1.0, and what
+  stays for one release.
+- The READMEs of the C++ library, of the Python package and of the R package pointed to MIGRATION.md already.
+  A reader who starts at the repository page now finds it there as well. Text only.
+
 #### Investigation: R selects as C++ and Python do near the null, and the gaps came from the fixed datasets
 
 - The reduced reruns of the Examples (25 trials per cell, on a4c623c8) showed R selecting more often than C++

@@ -67,6 +67,8 @@ documentation:
 * **R package** — [`R/TRexSelector/`](R/TRexSelector), documented in
   [R/TRexSelector/README.md](R/TRexSelector/README.md): installation, quick start, and
   the thirteen vignettes. Distributed on CRAN as `TRexSelector`.
+* **Migration guide** — [MIGRATION.md](MIGRATION.md) lists every name that changed in C++ 1.1.0, R 2.1.0 and
+  Python 1.1.0, and says what stays for one release.
 
 ---
 
