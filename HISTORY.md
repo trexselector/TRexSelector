@@ -52,6 +52,43 @@ and the block below lists what changes for code of the earlier versions. The ver
   screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
   the library are R warnings, so `options(warn = 2)` turns them into errors.
 
+### 2026-12-18
+
+#### Investigation: R selects as C++ and Python do near the null, and the gaps came from the fixed datasets
+
+- The reduced reruns of the Examples (25 trials per cell, on a4c623c8) showed R selecting more often than C++
+  and Python: T-Rex under the global null (a selection in 27 of 33 cells against 4 and 0), T-Rex+Screening at
+  SNR 0.01 and 0.1 (an FDR 0.10 to 0.13 higher) and T-LARS at SNR 5 (an FDR of 0.038 to 0.065 against 0.014 to
+  0.028). Fabian: "As long as we keep the threshold I am happy, but yes, we should investigate it." Nothing in
+  the library changes. The record is notes/research/r_near_null/ANALYSIS.md.
+- The same data and the same seed give the same result on the three surfaces. R wrote its datasets to files,
+  and R, Python and C++ read them. The result files are byte-identical: 100 of 100 runs of T-Rex under the null
+  (L, `T_stop`, `T_star`, `v_thresh` and the selected indices), 100 of 100 runs of T-Rex+Screening with the
+  ordinary and the bootstrap rule (the selected indices and `estimated_FDR` in 17 digits) and 25 of 25 runs of
+  the T-LARS cell at SNR 5.
+- The gaps came from the datasets. Each language draws its data with its own generator, and the demos of a
+  language share their 25 datasets, so the cells that agreed were one observation. The R dataset of seed 25
+  holds two null columns with correlations of 0.283 and 0.269 to the response, the most extreme of 2,000 R
+  datasets, and the R seeds 6024 to 6048 of the SNR 5 cell give a mean FDP of 0.057 on every surface.
+- On fresh seeds the languages agree. T-Rex+Screening on 3,000 datasets per cell and language shows R nowhere
+  above C++ and Python. T-LARS at SNR 5 on 600 datasets per language gives a mean FDP of 0.024 (R), 0.027
+  (Python) and 0.025 (C++). Over 2,000 seeds each, the best null correlation of the R and of the NumPy
+  generator follows its null distribution.
+- The L-loop adds dummies while the FDP estimate at T = 1 exceeds the target, so the calibrated L follows the
+  target on every surface. It showed in R alone because only the R datasets held null columns that stayed
+  ahead of the dummies.
+- The controls that reach the core are the same on the three surfaces for these calls, by a run-time dump of 19
+  configurations. One field differs, `lambda2` of two C++ demos, and their solvers do not read it.
+- A note for later comparisons of the surfaces. The solver coefficients of the R package differ from those of
+  C++ and Python in the last digits, by at most 5.4e-13 relative in three probed runs, while C++ and Python
+  agree in every printed digit. The standardization and Phi' are bit-identical, the difference starts in the
+  T-LARS coefficients, and none of the 200 compared selections changes. The different Eigen versions may cause
+  it. The R package compiles against Eigen 3.4.0 of RcppEigen 0.3.4.0.2, and the local builds of the C++
+  library and of the Python package against Eigen 5.0.1. The dot products of the two versions differ by one to
+  two units in the last place in 816 of 1,000 columns of one dataset, while the optimization level and the BLAS
+  change nothing. That the Eigen version is the whole cause is not proven. An R build against Eigen 5.0.1
+  would show it.
+
 ### 2026-12-17
 
 #### Fix: An empty screening selection reports the estimate 0, and the biobank screening never accepts it
