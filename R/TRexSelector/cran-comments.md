@@ -38,7 +38,7 @@ NEWS.md lists every change, the corrections under "Fixed". The package has no re
   without a warning.
 * The MinGW-w64 cross compiler (GCC 13, x86_64) with the flags of R on Windows: the 33 compilation units
   compile without a warning from the package's own sources.
-* win-builder, R-release (R 4.6.2) and R-devel (2026-12-16 r91107), both with GCC 14.3 on Windows Server
+* win-builder, R-release (R 4.6.2) and R-devel (2026-12-17 r91109), both with GCC 14.3 on Windows Server
   2022: `R CMD check --as-cran`, the vignettes built there as well.
 * The 20 containers that the R-hub project provides for CRAN's Linux flavors and additional checks
   (x86_64, R-devel 2026-11-18 r90935, R 4.6.2 Patched in `ubuntu-next`, R 4.6.2 in `ubuntu-release` and
@@ -62,9 +62,9 @@ NEWS.md lists every change, the corrections under "Fixed". The package has no re
 
 0 errors | 0 warnings | 0 notes on macOS. win-builder reports the incoming-feasibility NOTE alone on
 R-release and on R-devel. Its URL check got a 404 for MIGRATION.md on the main branch of the GitHub
-repository, because the file is new in this release and the branch receives it before the submission. On
-R-devel `www.gnu.org` did not answer in time. In a separate test the server refused new connections from
-one address for several minutes after a few quick ones, and the link itself is valid.
+repository, because the file is new in this release and the branch receives it before the submission.
+`www.gnu.org`, which timed out in two earlier R-devel checks, answered this time. It refuses one address for
+several minutes after a few quick connections, and the link is valid.
 
 Two NOTEs in the R-devel container, both from the container itself:
 
