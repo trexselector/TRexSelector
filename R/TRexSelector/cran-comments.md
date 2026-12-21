@@ -17,6 +17,10 @@ A feature release after 2.0.3, which is on CRAN since 2026-11-20 with OK on ever
   lambda2 rule of `trex_gvs_selector()` has 100 points instead of 1,000, and `trex_spca_selector()` derives
   the seed of each component in another way.
 
+* The package no longer calls `strip --strip-debug`. The mail of the CRAN Team of 2026-12-21 ("CRAN packages
+  calling strip --strip-debug") named the rule of `src/Makevars.in` that removed the debug symbols of the
+  shared object on Linux. The rule is gone, and the shared object keeps its symbols on every platform.
+
 NEWS.md lists every change, the corrections under "Fixed". The package has no reverse dependencies on CRAN.
 
 ## Test environments
@@ -38,7 +42,7 @@ NEWS.md lists every change, the corrections under "Fixed". The package has no re
   without a warning.
 * The MinGW-w64 cross compiler (GCC 13, x86_64) with the flags of R on Windows: the 33 compilation units
   compile without a warning from the package's own sources.
-* win-builder, R-release (R 4.6.2) and R-devel (2026-12-17 r91109), both with GCC 14.3 on Windows Server
+* win-builder, R-release (R 4.6.2) and R-devel (2026-12-18 r91115), both with GCC 14.3 on Windows Server
   2022: `R CMD check --as-cran`, the vignettes built there as well.
 * The 20 containers that the R-hub project provides for CRAN's Linux flavors and additional checks
   (x86_64, R-devel 2026-11-18 r90935, R 4.6.2 Patched in `ubuntu-next`, R 4.6.2 in `ubuntu-release` and
@@ -62,9 +66,10 @@ NEWS.md lists every change, the corrections under "Fixed". The package has no re
 
 0 errors | 0 warnings | 0 notes on macOS. win-builder reports the incoming-feasibility NOTE alone on
 R-release and on R-devel. Its URL check got a 404 for MIGRATION.md on the main branch of the GitHub
-repository, because the file is new in this release and the branch receives it before the submission.
-`www.gnu.org`, which timed out in two earlier R-devel checks, answered this time. It refuses one address for
-several minutes after a few quick connections, and the link is valid.
+repository, because the file is new in this release and the branch receives it before the submission. On
+R-release `www.gnu.org` did not answer in time, and the check on R-devel reached it. In a separate test the
+server refused new connections from one address for several minutes after a few quick ones, and the link
+itself is valid.
 
 Two NOTEs in the R-devel container, both from the container itself:
 
@@ -79,9 +84,11 @@ non-portable flag `-Wp,-D_FORTIFY_SOURCE=3` that the image sets and the package 
 
 Two NOTEs on Ubuntu:
 
-* checking installed package size ... NOTE: installed size is 8.7 MB, sub-directories of 1 MB or more:
-  libs 5.6 MB, R 2.1 MB. The compiled backend (the Eigen template instantiations of the solvers)
-  accounts for the first. The shared object is stripped on Linux (src/Makevars.in).
+* checking installed package size ... NOTE: installed size is 194.7 MB, sub-directories of 1 MB or more:
+  libs 191.6 MB, R 2.1 MB. The shared object keeps its debug symbols now, as the CRAN policy asks, and R
+  compiles with `-g`. The debug information of the Eigen template instantiations of the solvers accounts
+  for the size, and the stripped shared object of 2.0.3 had 5.6 MB. R-devel reports the size as INFO,
+  209.0 MB with the vignettes in the R-devel container, of which libs holds 203.0 MB.
 * checking DESCRIPTION meta-information ... NOTE: 'LinkingTo' for 'BH' is unused as it has no
   'include' directory. An artifact of Ubuntu's r-cran-bh binary, which ships no headers. The CRAN BH
   package has them, and the sources include the Boost headers through it.
