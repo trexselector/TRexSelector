@@ -17,17 +17,13 @@ CXXFLAGS=`"${R_HOME}/bin/R" CMD config CXXFLAGS`
 #      process maps exactly one OpenMP runtime.
 #   3. macOS: Homebrew's libomp alone.
 #   4. None: sequential build (utils_openmp.hpp stubs report one thread).
-# TREX_OPENMP=no (environment or --configure-vars) forces the sequential build
-# and silences the inactive pragmas (-Wno-unknown-pragmas, a local choice: R CMD
-# check lists it as non-portable, so the automatic fallback does not add it).
+# TREX_OPENMP=no (environment or --configure-vars) forces the sequential build.
 AC_ARG_VAR([TREX_OPENMP], [set to "no" to compile without OpenMP (single-threaded)])
 OPENMP_CXXFLAGS=""
 OPENMP_LIBS=""
-OPENMP_NOPRAGMA_FLAGS=""
 
 if test "x${TREX_OPENMP}" = "xno"; then
   AC_MSG_NOTICE([TREX_OPENMP=no: OpenMP disabled])
-  OPENMP_NOPRAGMA_FLAGS="-Wno-unknown-pragmas"
 else
   # Step 1: R's native OpenMP flags. Makeconf defines SHLIB_OPENMP_CXXFLAGS
   # (empty where R has no OpenMP, as CRAN's R on macOS); R CMD config does not
@@ -91,7 +87,6 @@ fi
 # Substitute into Makevars.in
 AC_SUBST(OPENMP_CXXFLAGS)
 AC_SUBST(OPENMP_LIBS)
-AC_SUBST(OPENMP_NOPRAGMA_FLAGS)
 
 AC_CONFIG_FILES([src/Makevars])
 AC_OUTPUT

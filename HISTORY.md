@@ -52,6 +52,28 @@ and the block below lists what changes for code of the earlier versions. The ver
   screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
   the library are R warnings, so `options(warn = 2)` turns them into errors.
 
+### 2026-12-21
+
+#### Fix: The R package no longer strips the debug symbols of its shared object on Linux
+
+- A mail of the CRAN Team of 2026-12-21 named the call of `strip --strip-debug` as a violation of the CRAN
+  policy, which says "Packages should not attempt to disable compiler diagnostics, nor to remove other
+  diagnostic information such as symbols in shared objects.", and asked for a correction.
+- The rule `strippedLib` of `src/Makevars.in` stood in every version since 2.0.0. It ran
+  `/usr/bin/strip --strip-debug` on the shared object after linking on Linux and did nothing elsewhere.
+  `tools/bundle_for_cran.sh` writes that file and no longer writes the rule, so `Makevars.in` ends with its
+  `OBJECTS` list, as `Makevars.win` does.
+- The rule was there for the installed size. R compiles with `-g`, and on Linux the debug information of the
+  Eigen template instantiations is linked into the shared object. At 2.0.0 the package took 292 MB on Ubuntu
+  without the rule, against 5.6 MB for the stripped shared object. Without the rule the package now takes
+  194.7 MB on Ubuntu 24.04 (arm64, R 4.3.3, `libs` 191.6 MB) and 209.0 MB under R-devel (x86_64, with the
+  vignettes, `libs` 203.0 MB). R 4.3.3 reports the size as a NOTE and R-devel as INFO.
+- `configure.ac` loses the variable `OPENMP_NOPRAGMA_FLAGS`, which held `-Wno-unknown-pragmas` under
+  `TREX_OPENMP=no`. No template read the variable, so no build ever got the flag, and `configure` is
+  regenerated without it. The package names no flag that silences a compiler diagnostic.
+- No source file, no result and no test changes. NEWS.md lists the correction under "Fixed", and
+  cran-comments.md names it in its summary.
+
 ### 2026-12-18
 
 #### New feature: The selectors report a mean and a standard error of the FDP estimate over the K random experiments

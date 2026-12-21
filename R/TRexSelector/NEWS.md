@@ -373,6 +373,10 @@
 
 ## Fixed
 
+* The shared object of the package keeps its debug symbols on Linux. Up to 2.0.3 a rule of `src/Makevars`
+  removed them after linking with `strip --strip-debug`, and the CRAN policy asks packages not to remove
+  diagnostic information such as symbols in shared objects. The installed package is larger on Linux for
+  it. The code and the results do not change.
 * The estimated FDR of an empty screening selection is 0 again, because an empty selection makes no
   false discovery, and one over the number of selected variables otherwise. 2.0.2 had set it to 1.
   `trex_biobank_screening_selector()` runs the T-Rex selector whenever the screening variant that it takes
