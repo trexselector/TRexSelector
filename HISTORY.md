@@ -1,8 +1,8 @@
 # TRexSelector changelog
 
-## TRexSelector C++ 1.1.0 / R 2.1.0 / Python 1.1.0 (in preparation)
+## TRexSelector C++ 1.1.0 / R 2.1.0 / Python 1.1.0
 
-The feature release after C++ 1.0.3, R 2.0.3 and Python 1.0.3, not published yet. The coordinate-descent
+The feature release after C++ 1.0.3, R 2.0.3 and Python 1.0.3. The coordinate-descent
 solver family is excluded from the three packages, as their deprecation texts announced. A naming pass
 gives the three packages one set of names, C++ first. C++ users have to rename, and MIGRATION.md lists
 every name that changed, with a script that rewrites the old names in user code. Some results change as well,
@@ -51,6 +51,23 @@ and the block below lists what changes for code of the earlier versions. The ver
   `grid_index` of `lambda2_cv_diagnostics` counts from 1. The records of the lambda2 rules and of the biobank
   screening carry the names of C++ and Python, and an old element name warns for one release. The warnings of
   the library are R warnings, so `options(warn = 2)` turns them into errors.
+
+### 2026-12-22
+
+#### The citation file names the release day of C++ 1.1.0 and Python 1.1.0
+
+- `date-released` of CITATION.cff names 2026-12-22, the day of the GitHub release `v1.1.0`. It named
+  2026-11-22, the release day of 1.0.3. The header of this section loses "(in preparation)" and "not
+  published yet", because TRexSelector 2.1.0 is on CRAN since 2026-12-21.
+- The dry run went through before it. The workflow Python Wheels ran on main (25aca198) with the target
+  `testpypi` and uploaded the 18 wheels and the source archive of trexselector 1.1.0 to TestPyPI. In the first
+  run the Windows job stopped after 1 h 24 min with "The hosted runner lost communication with the server",
+  after three wheels had passed, and the re-run of the job went green.
+- The source archive on TestPyPI is the file that the local check of 2026-12-21 built and checked, with 1,433,946
+  bytes and the same sha256. The wheel for CPython 3.12 on macOS arm64 was fetched from TestPyPI into a fresh
+  environment on a machine outside the runner, with the sha256 that TestPyPI lists, and the 1,466 Python tests
+  passed against it.
+- The release dates in the header of this section follow at the close, as for 1.0.3.
 
 ### 2026-12-21
 
